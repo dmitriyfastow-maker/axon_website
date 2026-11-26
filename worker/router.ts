@@ -27,20 +27,25 @@ export const POOL_SHARE = 0.4;
 // 16.11 (Dmitry): no spending before revenue — free accounts stay on the free models; Claude only for paying clients.
 export const FREE_CAP = { user: 0, ip: 0, all: 0 };
 
-// USD per 1M tokens: input, output, cache read, cache write (5 minutes). Anthropic price list (Haiku: prompts ≤100K).
+// USD per 1M tokens: input, output, cache read, cache write (5 minutes). Checked against the Anthropic price list 26.11.2026:
+// Sonnet 5.5 cache reads are $0.10 (0.05x), Opus 5.5 $0.20; Haiku 5.5 costs 5x more when the prompt is over 100K tokens.
 const PRICE: Record<string, [number, number, number, number]> = {
   'claude-haiku-5-5': [0.1, 0.5, 0.01, 0.125],
-  'claude-sonnet-5-5': [2, 10, 0.2, 2.5],
+  'claude-sonnet-5-5': [2, 10, 0.1, 2.5],
   'claude-opus-5-5': [4, 20, 0.2, 5],
   'claude-sonnet-5': [2, 10, 0.2, 2.5],
   'claude-opus-5': [5, 25, 0.5, 6.25],
 };
+const HAIKU_LONG = 100_000; // prompt tokens; above this Haiku 5.5 is $0.50 / $2.50
+const UNKNOWN = PRICE['claude-opus-5']; // an unlisted model is never counted as free
 
 export type Usage = { input_tokens?: number | null; output_tokens?: number | null; cache_read_input_tokens?: number | null; cache_creation_input_tokens?: number | null };
 
 export function costUsd(model: string, u: Usage): number {
-  const [i, o, r, w] = PRICE[model] ?? [0, 0, 0, 0];
-  return ((u.input_tokens ?? 0) * i + (u.output_tokens ?? 0) * o + (u.cache_read_input_tokens ?? 0) * r + (u.cache_creation_input_tokens ?? 0) * w) / 1e6;
+  const inp = u.input_tokens ?? 0, out = u.output_tokens ?? 0, rd = u.cache_read_input_tokens ?? 0, wr = u.cache_creation_input_tokens ?? 0;
+  const [i, o, r, w] = PRICE[model] ?? UNKNOWN;
+  const k = model === HAIKU && inp + rd + wr > HAIKU_LONG ? 5 : 1;
+  return (k * (inp * i + out * o + rd * r + wr * w)) / 1e6;
 }
 
 /** What the paying clients of this month put into the pool, in USD. */

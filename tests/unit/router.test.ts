@@ -39,8 +39,15 @@ describe('monthPool', () => {
 describe('costUsd', () => {
   it('uses the price list', () => {
     expect(costUsd('claude-sonnet-5-5', { input_tokens: 1e6, output_tokens: 1e6 })).toBe(12);
-    expect(costUsd('claude-haiku-5-5', { input_tokens: 1e6, output_tokens: 1e6 })).toBeCloseTo(0.6);
-    expect(costUsd('unknown', { input_tokens: 1e6 })).toBe(0);
+    expect(costUsd('claude-haiku-5-5', { input_tokens: 1e5, output_tokens: 1e6 })).toBeCloseTo(0.51);
+    expect(costUsd('claude-sonnet-5-5', { cache_read_input_tokens: 1e6 })).toBeCloseTo(0.1);
+    expect(costUsd('claude-opus-5-5', { cache_read_input_tokens: 1e6, cache_creation_input_tokens: 1e6 })).toBeCloseTo(5.2);
+  });
+  it('Haiku over 100K prompt tokens costs 5x', () => {
+    expect(costUsd('claude-haiku-5-5', { input_tokens: 1e6, output_tokens: 1e6 })).toBeCloseTo(3);
+  });
+  it('an unknown model is never free', () => {
+    expect(costUsd('unknown', { input_tokens: 1e6 })).toBe(5);
   });
 });
 
