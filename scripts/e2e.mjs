@@ -24,7 +24,8 @@ ok('partners: USDT payouts in FAQ', /USDT/.test(partners));
 
 // 2. Guest workspace + endpoints
 ok('ws state as guest', (await get('/api/ws')).status === 200);
-ok('tts needs sign-in', (await get('/api/tts', { method: 'POST', body: '{}' })).status === 401);
+// 20.11: guests get a few live phrases a day on the home page, so no 401 any more — only check it does not crash.
+ok('tts for guests answers', (await get('/api/tts', { method: 'POST', body: '{}' })).status < 500);
 const g = await get('/api/me/google?for=partner&lang=ru&agree=1');
 ok('partner Google sign-in redirects to Google', g.status === 302 && /accounts\.google\.com/.test(g.headers.get('location') || ''));
 ok('unknown share link is 404', (await get('/c/000000000000000000000000')).status === 404);
