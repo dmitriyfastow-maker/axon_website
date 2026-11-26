@@ -164,6 +164,15 @@ export async function claudeReply(db: DB, route: Route, system: string, messages
       usd += costUsd(tier.model, r.usage);
       parts.push(...r.content);
     }
+    // Audit R1 (26.11): a long game can hit max_tokens before [[/APP]] — the client got a cut page marked «done».
+    // Ask Claude to continue from the exact spot (at most 2 times) and glue the pieces together.
+    const said = () => parts.filter((b) => b.type === 'text').map((b) => b.text).join('');
+    for (let i = 0; i < 2 && r.stop_reason === 'max_tokens' && (route as { app?: boolean }).app && /\[\[APP:/i.test(said()) && !/\[\[\/APP\]\]/i.test(said()); i++) {
+      params.messages = [...params.messages, { role: 'assistant', content: said().trimEnd() }, { role: 'user', content: 'Your reply was cut off by the length limit. Continue EXACTLY from the last character you wrote — no repetition, no greeting, no code fence, no explanation — and finish the page, then write [[/APP]].' }];
+      r = await client.beta.messages.create(params as never) as unknown as Resp;
+      usd += costUsd(tier.model, r.usage);
+      parts.push(...r.content);
+    }
     onCost?.(usd);
     await db.prepare(`INSERT INTO api_usage (lead_id, month, usd) VALUES (?, ?, ?) ON CONFLICT (lead_id, month) DO UPDATE SET usd = usd + excluded.usd`)
       .bind(route.ledger, month(), usd).run();

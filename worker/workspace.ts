@@ -157,6 +157,11 @@ const DEPLOY_RE = /\[\[DEPLOY:\s*(crm|partner|site)\s*\]\]/i;
 const ORDER_RE = /\[\[ORDER:\s*([^\]]{1,80})\]\]/i;
 /** Production work the screen cannot finish by itself: video, automation, an app, a messenger bot, ads. */
 export const BIG_TASK = /(монтаж|смонтир|ролик|видео|рилс|reels?|shorts|клип|анимац|моушн|озвуч|video|edit(ing)? (a|my|the)? ?(video|clip|footage)|автоматиз|интеграц|подключ\S* (crm|бот)|приложени|застосун|app\b|automat|integrat|бот(а)? (в|для) (instagram|инстаграм|telegram|телеграм|whatsapp)|рекламн\S* кампан|таргет)/i;
+const CUT_APP: Record<string, string> = {
+  en: '⚠️ The page was cut off before the end, so parts may not work. Write «continue» or «make it simpler» and I will finish it.',
+  ru: '⚠️ Страница оборвалась до конца — часть может не работать. Напишите «продолжи» или «сделай проще», и я доделаю.',
+  ua: '⚠️ Сторінка обірвалася до кінця — частина може не працювати. Напишіть «продовж» або «зроби простіше», і я дороблю.',
+};
 const ON_CANVAS: Record<string, string> = { en: 'The full version is on the Canvas.', ru: 'Полная версия на холсте.', ua: 'Повна версія на полотні.' };
 /** Agency talk the free model sometimes slips into ("our production team", "a manager will contact you"): Vax does the work itself. */
 const AGENCY = /(команд\S* (продакшн|продакшен|монтаж|дизайн|разработ|специалист)|продакшн-команд|наш\S* (команд|специалист|менеджер|монтажер|монтажёр|дизайнер)|менеджер\S* (свяж|напиш)|production team|our (team|specialists?|editors?|designers?|manager)|a manager will|команд\S* (продакшн|монтаж|дизайн|розроб|фахівц)|наш\S* (фахівц|менеджер))/i;
@@ -181,6 +186,8 @@ export function shapeReply(raw: string, mode: string, wish: string, lang: string
   if (ap && /<(html|body|canvas|script|div)/i.test(ap[2])) {
     const html = ap[2].trim().replace(/^```(?:html)?\s*/i, '').replace(/```\s*$/, '').trim();
     doc = { title: ap[1].trim(), body: html, app: true }; text = text.replace(ap[0], '');
+    // Audit R1: no closing marker and no </html> — the page was cut; say so honestly instead of «done».
+    if (!/\[\[\/APP\]\]/i.test(ap[0]) && !/<\/html>\s*$/i.test(html)) text = `${text.trim()}\n\n${CUT_APP[lang] ?? CUT_APP.en}`.trim();
   }
   const m = doc ? null : text.match(DOC_RE);
   if (m && m[2].trim()) { doc = { title: m[1].trim(), body: m[2].trim() }; text = text.replace(m[0], ''); }
