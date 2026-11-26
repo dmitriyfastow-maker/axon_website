@@ -14,6 +14,54 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'hire-first-employee-job-post-interview',
+    date: '2026-11-26',
+    t: {
+      en: {
+        title: 'How to hire your first employee: a clear job post, a short interview and a fair trial', seo: 'Hire your first employee: job post, interview, trial',
+        desc: 'Write down the tasks first, then a job post with pay and hours, ask the same five questions to every candidate, give a small paid test task and agree on a trial period in writing.',
+        body: [
+          ['Why the first hire is the hardest', ['You have no HR team and little time, and one wrong choice costs months. A simple, repeatable process removes most of the risk.']],
+          ['1. Write the tasks, not the title', ['List what this person will do every week and how you will know it is done well. If the list is short, maybe you need a freelancer, not an employee.']],
+          ['2. A job post people finish reading', ['Start with what the job is in one line, then tasks, hours, pay range, place or remote, and how to apply. Honest pay and hours bring fewer but better replies.']],
+          ['3. Filter in ten minutes', ['Ask applicants to answer two short questions with their message. People who skip them usually skip details at work too.']],
+          ['4. The same five questions for everyone', ['Tell me about a similar task you did. What went wrong and what did you do? What do you need from a manager? When can you start? What pay do you expect? Write the answers down and compare.']],
+          ['5. A small paid test task', ['One or two hours of real work, paid. You see the quality, the speed and how they ask questions — much more than any interview shows.']],
+          ['6. Trial period and clear rules', ['Agree in writing on the trial length, pay, hours, what success looks like and how you will give feedback. Check local labour rules for contracts and taxes.']],
+          ['How Vaxo helps', ['In Workspace write “I need a part-time assistant for my bakery, 20 hours a week, make a job post, interview questions and a test task” — Vax will prepare the post, the questions, the score sheet and the replies to candidates. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Как нанять первого сотрудника: понятная вакансия, короткое собеседование и честный испытательный срок', seo: 'Первый сотрудник: вакансия, собеседование, испытательный срок',
+        desc: 'Сначала запишите задачи, потом вакансию с оплатой и графиком, задайте всем кандидатам одни и те же пять вопросов, дайте маленькое оплачиваемое тестовое задание и письменно договоритесь об испытательном сроке.',
+        body: [
+          ['Почему первый найм самый трудный', ['Отдела кадров нет, времени мало, а одна ошибка стоит месяцев. Простой повторяемый порядок снимает большую часть риска.']],
+          ['1. Запишите задачи, а не должность', ['Перечислите, что этот человек будет делать каждую неделю и как вы поймёте, что сделано хорошо. Если список короткий — возможно, нужен фрилансер, а не сотрудник.']],
+          ['2. Вакансия, которую дочитывают', ['Начните с одной строки, что это за работа, потом задачи, график, вилка оплаты, место или удалёнка и как откликнуться. Честные оплата и график дают меньше откликов, но лучше.']],
+          ['3. Отбор за десять минут', ['Попросите ответить в отклике на два коротких вопроса. Кто их пропускает, обычно пропускает детали и в работе.']],
+          ['4. Пять одинаковых вопросов для всех', ['Расскажите о похожей задаче. Что пошло не так и что вы сделали? Что вам нужно от руководителя? Когда можете начать? Какую оплату ждёте? Записывайте ответы и сравнивайте.']],
+          ['5. Маленькое оплачиваемое тестовое', ['Час-два настоящей работы, за деньги. Вы увидите качество, скорость и то, как человек задаёт вопросы, — больше, чем покажет любое собеседование.']],
+          ['6. Испытательный срок и понятные правила', ['Письменно договоритесь о длине испытательного срока, оплате, графике, что считается успехом и как вы будете давать обратную связь. Проверьте местные правила о договорах и налогах.']],
+          ['Чем помогает Vaxo', ['В Workspace напишите «нужен помощник в пекарню на полставки, 20 часов в неделю, сделай вакансию, вопросы для собеседования и тестовое» — Vax подготовит вакансию, вопросы, таблицу оценки и ответы кандидатам. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Як найняти першого працівника: зрозуміла вакансія, коротка співбесіда і чесний випробувальний строк', seo: 'Перший працівник: вакансія, співбесіда, випробувальний строк',
+        desc: 'Спершу запишіть завдання, потім вакансію з оплатою і графіком, поставте всім кандидатам ті самі п’ять запитань, дайте маленьке оплачуване тестове завдання і письмово домовтеся про випробувальний строк.',
+        body: [
+          ['Чому перший найм найважчий', ['Відділу кадрів немає, часу мало, а одна помилка коштує місяців. Простий повторюваний порядок знімає більшу частину ризику.']],
+          ['1. Запишіть завдання, а не посаду', ['Перелічіть, що ця людина робитиме щотижня і як ви зрозумієте, що зроблено добре. Якщо список короткий — можливо, потрібен фрилансер, а не працівник.']],
+          ['2. Вакансія, яку дочитують', ['Почніть з одного рядка, що це за робота, далі завдання, графік, вилка оплати, місце або віддалено і як відгукнутися. Чесні оплата і графік дають менше відгуків, але кращих.']],
+          ['3. Відбір за десять хвилин', ['Попросіть відповісти у відгуку на два короткі запитання. Хто їх пропускає, зазвичай пропускає деталі й у роботі.']],
+          ['4. П’ять однакових запитань для всіх', ['Розкажіть про схоже завдання. Що пішло не так і що ви зробили? Що вам потрібно від керівника? Коли можете почати? Яку оплату очікуєте? Записуйте відповіді й порівнюйте.']],
+          ['5. Маленьке оплачуване тестове', ['Година-дві справжньої роботи, за гроші. Ви побачите якість, швидкість і те, як людина ставить запитання, — більше, ніж покаже будь-яка співбесіда.']],
+          ['6. Випробувальний строк і зрозумілі правила', ['Письмово домовтеся про тривалість випробувального строку, оплату, графік, що вважається успіхом і як ви даватимете зворотний зв’язок. Перевірте місцеві правила щодо договорів і податків.']],
+          ['Чим допомагає Vaxo', ['У Workspace напишіть «потрібен помічник у пекарню на пів ставки, 20 годин на тиждень, зроби вакансію, запитання для співбесіди і тестове» — Vax підготує вакансію, запитання, таблицю оцінки і відповіді кандидатам. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'moving-house-checklist-with-ai',
     date: '2026-11-21',
     t: {
