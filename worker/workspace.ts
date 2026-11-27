@@ -24,6 +24,7 @@ import { editablePage, logTask } from './tasklog.js';
 import { closeTask, getTask, listTasks, openTask, stepTask, type TaskKind } from './tasks.js';
 import { isEmptyPromise, isFalseClaim, NO_PAGE, NOT_MADE } from './honesty.js';
 import { scriptError } from './jscheck.js';
+import { listActions, logAction, setSetting, undoAction } from './actions.js';
 import { md } from '../src/scripts/md.js';
 import { buildTool, pullChecklist, pullList, READY, tidyReply, WANTS_TOOL } from './tools.js';
 import { checkKeys, cleanCfg, listPayments, loadCfg, newPayment, publicCfg, saveCfg } from './sitepay.js';
@@ -292,7 +293,9 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
   const q = cut(b.q, 12000), lang = cut(b.lang, 2) in LANGS ? cut(b.lang, 2) : 'en', mode = b.mode === 'deep' ? 'deep' : 'short';
   if (!q) return out(400, { ok: false });
   const said = ownWords(q);
-  const me = await sessionClient(db, request);
+  // VAX Core-4: a background run signs in only with its one-off key for this very task (worker/bgtask.ts).
+  const me = (bgRun ? await (await import('./bgtask.js')).bgClient(db, request, Number(b.__task)) : null) ?? (bgRun ? null : await sessionClient(db, request));
+  if (bgRun && !me) return out(401, { ok: false, error: 'bg key' });
   const ip = request.headers.get('CF-Connecting-IP') || 'local';
   let memory = cleanMemory(b.memory), history: Turn[] = [], chat = 0, leadIds: number[] = [], uid = 0;
   let project: Project | null = null, baseOnly = false;
@@ -366,8 +369,8 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
     // Long work (a game or app, deep research) goes to the background: the person may close the tab and come back to it.
     if (!bgRun && taskId && cf.wf && (taskKind === 'app' || RESEARCH.test(said))) {
       try {
-        const { bgSession } = await import('./bgtask.js');
-        const token = await bgSession(db, me.id);
+        const { bgKey } = await import('./bgtask.js');
+        const token = await bgKey(db, me.id, taskId);
         await cf.wf.create({ id: `task-${taskId}-${Date.now()}`, params: { token, url: request.url, ip, task: taskId, client: me.id, body: { ...b, chat, __bg: true, __task: taskId, __uid: uid } } });
         return out(202, { ok: true, bg: true, chat, uid, task: taskId });
       } catch (e) { console.error('[bg start]', e); /* the Workflow is not there: do the work right here as before */ }
@@ -384,6 +387,7 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
       const ulang = ['ru', 'ua', 'en'].includes(lang) ? lang : pg.site.lang;
       if (last && await updateLiveSite(db, me.id, pg.slug, JSON.parse(last.data), pg.site.lang)) {
         await db.prepare('DELETE FROM ws_versions WHERE id = ?').bind(last.id).run().catch(() => {});
+        await logAction(db, { client: me.id, actor: 'person', kind: 'site.edit', target: pg.slug, label: `Сайт «${pg.site.title}»: возврат к прошлой версии`, before: pg.site, after: JSON.parse(last.data), task: taskId });
         // updateLiveSite kept the page we just left as a version: that one is the «redo».
         const url = `${new URL(request.url).origin}/s/${pg.slug}`, back = JSON.parse(last.data);
         const reply = ({ ru: `Готово — вернул сайт к прошлой версии.\nСтраница: ${url}\nЕсли нужно снова как было до отката — напишите «верни последнюю правку».`, ua: `Готово — повернув сайт до попередньої версії.\nСторінка: ${url}`, en: `Done — the site is back to the previous version.\nPage: ${url}` } as Record<string, string>)[ulang] || `Done — the site is back to the previous version.\nPage: ${url}`;
@@ -419,6 +423,7 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
       if ((changed.length || photo) && await updateLiveSite(db, me.id, pg.slug, nextSite as unknown as Record<string, unknown>, sl)) {
         const url = `${new URL(request.url).origin}/s/${pg.slug}`;
         const live = { ...nextSite, url, slug: pg.slug };
+        await logAction(db, { client: me.id, actor: bgRun ? 'background' : 'vax', kind: 'site.edit', target: pg.slug, label: `Сайт «${pg.site.title}»: ${[...changed, photo ? 'photo' : ''].filter(Boolean).join(', ')}`, before: pg.site, after: nextSite, task: taskId });
         const reply = editReply(ulang, url, changed, typeof patch.said === 'string' && !isEmptyPromise(patch.said) && !/появится|з.явиться|will appear/i.test(patch.said) ? patch.said : '', photo);
         await logTask(db, me.id, chat, 'site_edit', route?.tier.model || 'free', usd, true, [...changed, photo ? 'photo' : ''].filter(Boolean).join(','));
         return out(200, { ok: true, chat, uid, id: await save(reply, { site: live as Site }), reply, site: live });
@@ -567,10 +572,12 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
   const shaped = shapeReply(raw, mode, q, lang);
   // Markers that change real things (Decision 58): partner reward %, partner links, full trust.
   if (me) {
-    if (/\[\[TRUST:\s*on\s*\]\]/i.test(raw)) await db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind('ws_trust_' + me.id, '1').run().catch(() => {});
+    if (/\[\[TRUST:\s*on\s*\]\]/i.test(raw)) await setSetting(db, me.id, 'ws_trust_' + me.id, '1', 'Полное доверие: VAX делает улучшения сам', taskId).catch(() => {});
     if (projRow?.biz) {
+      const bz = projRow.biz;
+      const addPartner = async (name: string) => { if (await addRef(db, me.id, name, bz).catch(() => false)) { const r = await db.prepare('SELECT id FROM biz_refs WHERE biz_id = ? ORDER BY id DESC LIMIT 1').bind(bz).first<{ id: number }>().catch(() => null); if (r) await logAction(db, { client: me.id, actor: 'vax', kind: 'partner.add', target: `${bz}:${r.id}`, label: `Партнёрская ссылка «${name}»`, before: null, after: name, task: taskId }); } };
       const pv = raw.match(/\[\[PUBLIC:\s*(on|off)\s*\]\]/i);
-      if (pv) await db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind('biz_partner_public_' + projRow.biz, pv[1].toLowerCase() === 'off' ? '0' : '1').run().catch(() => {});
+      if (pv) await setSetting(db, me.id, 'biz_partner_public_' + projRow.biz, pv[1].toLowerCase() === 'off' ? '0' : '1', pv[1].toLowerCase() === 'off' ? 'Партнёрская программа скрыта с сайта' : 'Партнёрская программа показана на сайте', taskId).catch(() => {});
       const ST: Record<string, string> = { show: 'ok', approve: 'ok', hide: 'hidden', delete: 'del' };
       const marks: RegExpMatchArray[] = [...raw.matchAll(/\[\[REVIEW:\s*(\d{1,9}|new)\s+(show|approve|hide|delete)\s*\]\]/gi)].slice(0, 30);
       // The free model may forget the marker: «одобри все отзывы» / «approve all reviews» still works.
@@ -578,18 +585,21 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
       if (marks.length) {
         await ensureReviews(db);
         const fresh = marks.some((x) => x[1].toLowerCase() === 'new') ? (await listReviews(db, projRow.biz, true).catch(() => [])).filter((r) => r.status === 'new') : [];
-        for (const x of marks) for (const id of x[1].toLowerCase() === 'new' ? fresh.map((r) => r.id) : [Number(x[1])]) await setReview(db, projRow.biz, id, ST[x[2].toLowerCase()]).catch(() => false);
+        for (const x of marks) for (const id of x[1].toLowerCase() === 'new' ? fresh.map((r) => r.id) : [Number(x[1])]) {
+          const was = (await db.prepare('SELECT status, name FROM biz_reviews WHERE id = ? AND biz_id = ?').bind(id, projRow.biz).first<{ status: string; name: string }>().catch(() => null));
+          if (was && await setReview(db, projRow.biz, id, ST[x[2].toLowerCase()]).catch(() => false)) await logAction(db, { client: me.id, actor: 'vax', kind: 'review.set', target: `${projRow.biz}:${id}`, label: `Отзыв ${was.name}: ${({ ok: 'показан', hidden: 'скрыт', del: 'удалён' } as Record<string, string>)[ST[x[2].toLowerCase()]]}`, before: was.status, after: ST[x[2].toLowerCase()], task: taskId });
+        }
       }
       const rr = raw.match(/\[\[REFRATE:\s*(\d{1,2})\s*\]\]/i);
-      if (rr && +rr[1] >= 1 && +rr[1] <= 50) await db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind('biz_ref_rate_' + projRow.biz, rr[1]).run().catch(() => {});
-      for (const pm of [...raw.matchAll(/\[\[PARTNER:\s*([^\]]{1,60})\]\]/gi)].slice(0, 6)) await addRef(db, me.id, pm[1].trim(), projRow.biz).catch(() => false);
+      if (rr && +rr[1] >= 1 && +rr[1] <= 50) await setSetting(db, me.id, 'biz_ref_rate_' + projRow.biz, rr[1], `Вознаграждение партнёрам: ${rr[1]}%`, taskId).catch(() => {});
+      for (const pm of [...raw.matchAll(/\[\[PARTNER:\s*([^\]]{1,60})\]\]/gi)].slice(0, 6)) await addPartner(pm[1].trim());
       // The free model often writes the plan but forgets the markers: when they asked for a partner programme, take
       // the reward % and the partner groups («…» in the reply) from the text itself.
       if (PARTNER_WISH.test(said) && !/\[\[(REFRATE|PARTNER):/i.test(raw)) {
-        const pct = raw.match(/(\d{1,2})\s?%/); if (pct && +pct[1] >= 5 && +pct[1] <= 30) await db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind('biz_ref_rate_' + projRow.biz, pct[1]).run().catch(() => {});
+        const pct = raw.match(/(\d{1,2})\s?%/); if (pct && +pct[1] >= 5 && +pct[1] <= 30) await setSetting(db, me.id, 'biz_ref_rate_' + projRow.biz, pct[1], `Вознаграждение партнёрам: ${pct[1]}%`, taskId).catch(() => {});
         const TABS = /^(Обзор|Сайт|Запись|Оплаты|Заявки|Команда|ИИ-консультант|Партн[её]ры|Домен|Огляд|Запис|Оплати|Заявки|Партнери|Overview|Site|Bookings|Payments|Requests|Team|Partners|Domain)$/i;
         const groups = [...new Set([...raw.matchAll(/«([^»]{3,30})»/g)].map((x) => x[1].trim()).filter((g) => !TABS.test(g) && !/[.!?:]/.test(g) && /^[A-ZА-ЯЁІЇЄҐ]/.test(g) && !raw.slice(Math.max(0, raw.indexOf('«' + g) - 40), raw.indexOf('«' + g)).match(/проект|бизнес|бізнес|сайт|вкладк|tab|project/i)))].slice(0, 5);
-        for (const g of groups) await addRef(db, me.id, g, projRow.biz).catch(() => false);
+        for (const g of groups) await addPartner(g);
       }
     }
   }
@@ -827,6 +837,10 @@ export async function handleWorkspace(db: DB, ai: AiBinding | undefined, request
   const b = m === 'POST' ? ((await request.json().catch(() => ({}))) as Record<string, unknown>) : {};
   try {
     if (path === 'ask' && m === 'POST') return ai ? await ask(db, ai, request, b, wait, cf) : out(503, { ok: false });
+    // VAX Core-2: the action journal and undo.
+    if (path === 'actions' && m === 'GET') { const meA = await sessionClient(db, request); return out(200, { ok: true, actions: meA ? await listActions(db, meA.id, 80) : [] }); }
+    const ua = path.match(/^actions\/(\d+)\/undo$/);
+    if (ua && m === 'POST') { const meA = await sessionClient(db, request); if (!meA) return out(401, { ok: false }); const r = await undoAction(db, meA.id, Number(ua[1])); return out(r.ok ? 200 : 400, r); }
     // VAX Core-1: tasks — one list for the chat, the voice panel and the city (?chat=, ?project=, ?active=1).
     if (path === 'tasks' && m === 'GET') {
       const meT = await sessionClient(db, request);

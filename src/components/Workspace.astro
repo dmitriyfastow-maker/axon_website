@@ -30,7 +30,7 @@ const T = {
     exL: 'Or any task, from everyday to company level:', ex: ['Plan a 5-day trip to Italy: route, budget, what to book', 'Financial model for an online school launch at $50k revenue: ads, team and taxes', 'A 30-day training and recovery protocol'],
     mdl: { label: 'Model', auto: ['Auto', 'Picks the model for each task: a fast one for simple things, the strongest for hard ones (recommended)'], more: 'Other models', m: { 'opus-5-5': ['Opus 5.5', 'Maximum: the hardest tasks, top quality. Uses the allowance about 2× faster'], 'sonnet-5-5': ['Sonnet 5.5', 'Strong: texts, plans, analysis, everyday work'], 'haiku-5-5': ['Haiku 5.5', 'Fast: short answers and simple tasks, uses very little'], 'opus-5': ['Opus 5', 'The previous Opus'], 'sonnet-5': ['Sonnet 5', 'The previous Sonnet'] }, paid: 'Choosing a model by hand comes with any paid plan. On the free plan Vax answers with Haiku 5.5.' },
     lim: { h: 'Usage limits', month: 'This month', outMonth: 'This month\'s allowance is used up. It renews {t}; to continue now, move up a plan.', day: 'Today', week: 'This week', used: '{p}% used', reset: 'Renews {t}', note: 'The limit follows the amount of work, not the number of messages: a short answer uses little, a big document, a site or a picture uses more.', today: 'today at {h}', tomorrow: 'tomorrow at {h}', on: '{d} at {h}', outDay: 'Today’s limit is used up. It renews {t}. Everything is saved.', outWeek: 'This week’s limit is used up. It renews {t}. Everything is saved.', more: 'Need more? Plans', top: 'Add allowance for this month:', topBtn: '+${u}', topErr: 'Could not create the invoice. Try again.' }, usageGuest: 'Guest: a small daily limit. Sign in free for more.',
-    eye: 'All-seeing eye', pTabs: { plan: 'Plan', earn: 'Earn with Vaxo', eye: '👁 Eye', memory: 'Memory', projects: 'Projects', account: 'Account' },
+    eye: 'All-seeing eye', pTabs: { plan: 'Plan', earn: 'Earn with Vaxo', eye: '👁 Eye', memory: 'Memory', actions: 'VAX actions', projects: 'Projects', account: 'Account' },
     pub: 'Publish', pubBusy: 'Publishing…', pubDone: 'Published', pubAgain: 'Update the page', pubOff: 'Unpublish', replaceQ: 'Replace your current site with this page?', pubLink: 'Public link',
     siteCard: 'Page draft', siteNew: 'Describe your business in one line', siteNewGo: 'Build the page', siteAsk: 'Build a site and everything a business needs for: ', fAsk: 'Hint in the message box', live: 'Your site is live. Requests go to your email and CRM.', domH: 'Your own domain',
     crmFullBtn: 'Full CRM: analytics, team, AI assistant', parCab: 'Partner cabinet', parVaxo: 'Vaxo partner program: 50% of the first payment and 30% of every next one, in money. Free for anyone 18+.', parGo: 'Become a partner →', parMine: 'Links for your own partners', csv: 'Download CSV', copyT: 'Copy as table', toolMore: 'Change any number: everything recounts at once.',
@@ -69,7 +69,7 @@ const T = {
     exL: 'Или любая задача — от бытовой до задачи компании:', ex: ['Спланируй отпуск в Италии на 5 дней: маршрут, бюджет, что забронировать', 'Финмодель запуска онлайн-школы на $50k оборота: реклама, команда, налоги', '30-дневный протокол тренировок и восстановления'],
     mdl: { label: 'Модель', auto: ['Авто', 'Сам выбирает модель под задачу: для простого — быструю, для сложного — самую сильную (рекомендуем)'], more: 'Другие модели', m: { 'opus-5-5': ['Opus 5.5', 'Максимальная: самые сложные задачи, наивысшее качество. Тратит запас примерно в 2 раза быстрее'], 'sonnet-5-5': ['Sonnet 5.5', 'Сильная: тексты, планы, анализ, повседневная работа'], 'haiku-5-5': ['Haiku 5.5', 'Быстрая: короткие ответы и простые задачи, почти не тратит запас'], 'opus-5': ['Opus 5', 'Прошлая версия Opus'], 'sonnet-5': ['Sonnet 5', 'Прошлая версия Sonnet'] }, paid: 'Выбор модели вручную — на любом платном тарифе. На бесплатном Vax отвечает моделью Haiku 5.5.' },
     lim: { h: 'Лимиты', month: 'Этот месяц', outMonth: 'Объём работы на этот месяц закончился. Обновится {t}; чтобы продолжить сейчас, перейдите на тариф выше.', day: 'Сегодня', week: 'Неделя', used: 'Использовано {p}%', reset: 'Обновится {t}', note: 'Лимит считается по объёму работы, а не по числу сообщений: короткий ответ тратит мало, большой документ, сайт или картинка больше.', today: 'сегодня в {h}', tomorrow: 'завтра в {h}', on: '{d} в {h}', outDay: 'Лимит на сегодня исчерпан. Обновится {t}. Всё сохранено.', outWeek: 'Лимит на неделю исчерпан. Обновится {t}. Всё сохранено.', more: 'Нужно больше? Тарифы', top: 'Докупить запас на этот месяц:', topBtn: '+${u}', topErr: 'Не получилось создать счёт. Попробуйте ещё раз.' }, usageGuest: 'Гость: небольшой лимит на день. Войдите бесплатно, лимит больше.',
-    eye: 'Всевидящее око', pTabs: { plan: 'Тариф', earn: 'Заработать', eye: '👁 Око', memory: 'Память', projects: 'Проекты', account: 'Аккаунт' },
+    eye: 'Всевидящее око', pTabs: { plan: 'Тариф', earn: 'Заработать', eye: '👁 Око', memory: 'Память', actions: 'Действия VAX', projects: 'Проекты', account: 'Аккаунт' },
     pub: 'Опубликовать', pubBusy: 'Публикую…', pubDone: 'Опубликовано', pubAgain: 'Обновить страницу', pubOff: 'Снять с публикации', replaceQ: 'Заменить ваш текущий сайт этой страницей?', pubLink: 'Публичная ссылка',
     siteCard: 'Макет страницы', siteNew: 'Опишите бизнес одной строкой', siteNewGo: 'Собрать страницу', siteAsk: 'Собери сайт и всё для бизнеса: ', fAsk: 'Подсказка в поле сообщения', live: 'Сайт работает. Заявки приходят на почту и в CRM.', domH: 'Свой домен',
     crmFullBtn: 'Полная CRM: аналитика, команда, ИИ-помощник', parCab: 'Партнёрский кабинет', parVaxo: 'Партнёрская программа Vaxo: 50% первой оплаты и 30% каждой следующей, деньгами. Бесплатно для всех 18+.', parGo: 'Стать партнёром →', parMine: 'Ссылки для ваших партнёров', csv: 'Скачать CSV', copyT: 'Копировать таблицей', toolMore: 'Меняйте любое число: всё пересчитывается сразу.',
@@ -108,7 +108,7 @@ const T = {
     exL: 'Або будь-яке завдання — від побутового до завдання компанії:', ex: ['Сплануй відпустку в Італії на 5 днів: маршрут, бюджет, що забронювати', 'Фінмодель запуску онлайн-школи на $50k обороту: реклама, команда, податки', '30-денний протокол тренувань і відновлення'],
     mdl: { label: 'Модель', auto: ['Авто', 'Сам обирає модель під завдання: для простого — швидку, для складного — найсильнішу (рекомендуємо)'], more: 'Інші моделі', m: { 'opus-5-5': ['Opus 5.5', 'Максимальна: найскладніші завдання, найвища якість. Витрачає запас приблизно вдвічі швидше'], 'sonnet-5-5': ['Sonnet 5.5', 'Сильна: тексти, плани, аналіз, щоденна робота'], 'haiku-5-5': ['Haiku 5.5', 'Швидка: короткі відповіді й прості завдання, майже не витрачає запас'], 'opus-5': ['Opus 5', 'Попередня версія Opus'], 'sonnet-5': ['Sonnet 5', 'Попередня версія Sonnet'] }, paid: 'Вибір моделі вручну — на будь-якому платному тарифі. На безкоштовному Vax відповідає моделлю Haiku 5.5.' },
     lim: { h: 'Ліміти', month: 'Цей місяць', outMonth: 'Обсяг роботи на цей місяць закінчився. Оновиться {t}; щоб продовжити зараз, перейдіть на тариф вище.', day: 'Сьогодні', week: 'Тиждень', used: 'Використано {p}%', reset: 'Оновиться {t}', note: 'Ліміт рахується за обсягом роботи, а не за кількістю повідомлень: коротка відповідь витрачає мало, великий документ, сайт або картинка більше.', today: 'сьогодні о {h}', tomorrow: 'завтра о {h}', on: '{d} о {h}', outDay: 'Ліміт на сьогодні вичерпано. Оновиться {t}. Усе збережено.', outWeek: 'Ліміт на тиждень вичерпано. Оновиться {t}. Усе збережено.', more: 'Потрібно більше? Тарифи', top: 'Докупити запас на цей місяць:', topBtn: '+${u}', topErr: 'Не вдалося створити рахунок. Спробуйте ще раз.' }, usageGuest: 'Гість: невеликий ліміт на день. Увійдіть безкоштовно, ліміт більший.',
-    eye: 'Всевидюче око', pTabs: { plan: 'Тариф', earn: 'Заробити', eye: '👁 Око', memory: 'Памʼять', projects: 'Проєкти', account: 'Акаунт' },
+    eye: 'Всевидюче око', pTabs: { plan: 'Тариф', earn: 'Заробити', eye: '👁 Око', memory: 'Памʼять', actions: 'Дії VAX', projects: 'Проєкти', account: 'Акаунт' },
     pub: 'Опублікувати', pubBusy: 'Публікую…', pubDone: 'Опубліковано', pubAgain: 'Оновити сторінку', pubOff: 'Зняти з публікації', replaceQ: 'Замінити ваш поточний сайт цією сторінкою?', pubLink: 'Публічне посилання',
     siteCard: 'Макет сторінки', siteNew: 'Опишіть бізнес одним рядком', siteNewGo: 'Зібрати сторінку', siteAsk: 'Збери сайт і все для бізнесу: ', fAsk: 'Підказка в полі повідомлення', live: 'Сайт працює. Заявки приходять на пошту і в CRM.', domH: 'Свій домен',
     crmFullBtn: 'Повна CRM: аналітика, команда, ШІ-помічник', parCab: 'Партнерський кабінет', parVaxo: 'Партнерська програма Vaxo: 50% першої оплати і 30% кожної наступної, грошима. Безкоштовно для всіх 18+.', parGo: 'Стати партнером →', parMine: 'Посилання для ваших партнерів', csv: 'Завантажити CSV', copyT: 'Копіювати таблицею', toolMore: 'Змінюйте будь-яке число: усе перераховується одразу.',
@@ -2284,15 +2284,33 @@ const ico = {
     if (!S.signed) { openSign(); return; }
     if (!prof.open) prof.showModal();
     if (!ME.signedIn) await loadMe();
-    const tabs = ['plan', 'earn', 'memory', ...((ME.projects || []).length ? ['projects'] : []), 'account'];
+    const tabs = ['plan', 'earn', 'memory', 'actions', ...((ME.projects || []).length ? ['projects'] : []), 'account'];
     if (!tabs.includes(tab)) tab = 'plan';
     prof.classList.toggle('wide', tab === 'eye'); // the eye needs room for the radar and the bars side by side
     $('[data-ptabs]').replaceChildren(...tabs.map((k) => { const b = btn(k === tab ? 'on' : '', T.pTabs[k], () => openProf(k)); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k === tab)); return b; }));
     // 20.11: «Earn with Vaxo» opens here in the middle, like Memory and Plan, not on the canvas.
     if (tab === 'earn') { const holder = el('p', 'hint', '…'); $('[data-pbody]').replaceChildren(holder); partnerPanel(true).then((n) => { if (n) holder.replaceWith(n); }); return; }
-    $('[data-pbody]').replaceChildren(({ plan: planTab, eye: eyeTab, memory: memoryForm, projects: projectsTab, account: accountTab } as Record<string, () => Node>)[tab]());
+    $('[data-pbody]').replaceChildren(({ plan: planTab, eye: eyeTab, memory: memoryForm, actions: actionsTab, projects: projectsTab, account: accountTab } as Record<string, () => Node>)[tab]());
   }
 
+  /* VAX Core-2: everything VAX changed for you — who, what, when, before → after — and one-tap undo. */
+  function actionsTab() {
+    const AT = (({ ru: { h: 'Что VAX менял', p: 'Каждое изменение сайта, отзывов, партнёрских ссылок и настроек. Любое можно отменить — вернётся прежнее состояние.', none: 'Изменений пока не было.', undo: '↶ Отменить', undone: 'отменено', who: { person: 'вы', vax: 'VAX', background: 'VAX в фоне', staff: 'сотрудник' }, err: 'Не получилось отменить', used: 'Эта ссылка уже привела заявки — её история сохраняется, удалить нельзя.' }, ua: { h: 'Що VAX змінював', p: 'Кожна зміна сайту, відгуків, партнерських посилань і налаштувань. Будь-яку можна скасувати — повернеться попередній стан.', none: 'Змін поки не було.', undo: '↶ Скасувати', undone: 'скасовано', who: { person: 'ви', vax: 'VAX', background: 'VAX у фоні', staff: 'співробітник' }, err: 'Не вдалося скасувати', used: 'Це посилання вже привело заявки — його історія зберігається, видалити не можна.' } } as R)[lang]) || { h: 'What VAX changed', p: 'Every change to your site, reviews, partner links and settings. Any of them can be undone — the previous state comes back.', none: 'No changes yet.', undo: '↶ Undo', undone: 'undone', who: { person: 'you', vax: 'VAX', background: 'VAX in the background', staff: 'staff' }, err: 'Could not undo', used: 'This link already brought requests — its history stays, it cannot be removed.' };
+    const box = el('div', 'pf'), list = el('div', 'acts');
+    box.append(el('h3', '', AT.h), el('p', 'hint', AT.p), list);
+    const draw = async () => {
+      const d = await (await fetch('/api/ws/actions').catch(() => null))?.json().catch(() => null);
+      const acts = (d?.actions || []) as R[];
+      list.replaceChildren(...(acts.length ? acts.map((a) => {
+        const row = el('div', 'act' + (a.undone ? ' undone' : ''));
+        row.append(el('b', '', a.label), el('small', '', `${String(a.at).slice(5, 16).replace('T', ' ')} · ${(AT.who as R)[a.actor] || a.actor}${a.undone ? ' · ' + AT.undone : ''}`));
+        if (a.undoable) row.append(btn('sec sm', AT.undo, async () => { const r = await postJ(`/api/ws/actions/${a.id}/undo`, {}); if (!r.d?.ok) toast(r.d?.error === 'used' ? AT.used : AT.err); draw(); if (S.proj?.biz) useProject(S.proj.id); }));
+        return row;
+      }) : [el('p', 'hint', AT.none)]));
+    };
+    draw();
+    return box;
+  }
   function planTab() {
     const box = el('div', 'pf'), msg = el('small', 'bad');
     const free = S.plan === 'start', trial = !!ME.allowance?.trial;
@@ -3422,6 +3440,7 @@ const ico = {
   .npj .ex button { border: 1px solid var(--line2, #ccc); background: none; color: var(--ink); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13.5px; cursor: pointer; }
   .appv { display: grid; gap: 10px; }
   .appv .appf { width: 100%; height: min(72vh, 760px); border: 1px solid var(--line, #2b2d30); border-radius: 14px; background: #fff; }
+  .acts { display: grid; gap: 8px; margin-top: 8px; } .act { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 8px 10px; border: 1px solid var(--line, #e3e1dc); border-radius: 10px; } .act small { grid-column: 1; opacity: .65; } .act button { grid-row: 1 / span 2; grid-column: 2; align-self: center; } .act.undone { opacity: .55; }
   .tcard { margin: 8px 0 2px; border: 1px solid var(--line, #e3e1dc); border-radius: 12px; padding: 6px 10px; font-size: 13px; max-width: 520px; }
   .tcard summary { cursor: pointer; display: flex; align-items: center; gap: 8px; list-style: none; }
   .tcard summary::-webkit-details-marker { display: none; }

@@ -55,6 +55,7 @@ import { gradePending, pruneBots, maybeDigest, qcSweep, summarizeClients, trackE
 
 interface Env extends LeadEnv, CabinetEnv {
   VAX_TASKS?: { create(o: { id?: string; params: unknown }): Promise<unknown> };
+  BROWSER?: unknown;
   ASSETS: { fetch(request: Request): Promise<Response> };
   LEADS?: DB;
   ADMIN_TOKEN?: string;
@@ -366,7 +367,7 @@ export default {
       }).catch(() => {});
     };
     // The autopilot's hourly round: deadlines, AI grading, quality control, client summaries, the morning digest.
-    for (const job of [() => checkDomains(env.LEADS!, { token: env.CF_SAAS_TOKEN }, notify), () => sweep(env.LEADS!, notify), () => gradePending(env.LEADS!, env.AI, notify), () => qcSweep(env.LEADS!, env.AI, notify), () => summarizeClients(env.LEADS!, env.AI), () => maybeDigest(env.LEADS!, env.AI, notify), () => aiFollowups(env.LEADS!, env.AI, notify), () => learnFromChats(env.LEADS!, env.AI), () => notifyOwnerChat(env.LEADS!, notify), () => monoReceiptSweep(env.LEADS!, env.MONO_ACQ_TOKEN, notify), () => labSweep(env.LEADS!, env.MONO_ACQ_TOKEN, notify), () => matureReferrals(env.LEADS!, notify), () => claudeHealth(env.LEADS!, notify), () => rescueUnanswered(env.LEADS!, env.AI, notify), () => monthlyBilling(env.LEADS!, notify), () => autopaySweep(env.LEADS!, env.MONO_ACQ_TOKEN, notify), () => morningBookings(env.LEADS!, sendMail), () => bizReminders(env.LEADS!, sendMail), () => pruneBots(env.LEADS!), () => import("./admin.js").then((m) => m.archiveOldWork(env.LEADS!))]) {
+    for (const job of [() => checkDomains(env.LEADS!, { token: env.CF_SAAS_TOKEN }, notify), () => sweep(env.LEADS!, notify), () => gradePending(env.LEADS!, env.AI, notify), () => qcSweep(env.LEADS!, env.AI, notify), () => summarizeClients(env.LEADS!, env.AI), () => maybeDigest(env.LEADS!, env.AI, notify), () => aiFollowups(env.LEADS!, env.AI, notify), () => learnFromChats(env.LEADS!, env.AI), () => notifyOwnerChat(env.LEADS!, notify), () => monoReceiptSweep(env.LEADS!, env.MONO_ACQ_TOKEN, notify), () => labSweep(env.LEADS!, env.MONO_ACQ_TOKEN, notify), () => matureReferrals(env.LEADS!, notify), () => claudeHealth(env.LEADS!, notify), () => rescueUnanswered(env.LEADS!, env.AI, notify), () => monthlyBilling(env.LEADS!, notify), () => autopaySweep(env.LEADS!, env.MONO_ACQ_TOKEN, notify), () => morningBookings(env.LEADS!, sendMail), () => bizReminders(env.LEADS!, sendMail), () => pruneBots(env.LEADS!), () => import("./admin.js").then((m) => m.archiveOldWork(env.LEADS!)), () => import("./bgtask.js").then((m) => m.sweepBgKeys(env.LEADS!))]) {
       await job().catch((e) => console.error('[cron]', e));
     }
   },  // Letters to hello@vaxogroup.com (Cloudflare Email Routing → this worker) go into the client's project chat.
@@ -394,7 +395,7 @@ export { VaxTask } from './bgtask.js';
 /** One background run: the same ask() as a request, signed in with the run's one-off session. */
 export async function runBackground(env: Env, p: import('./bgtask.js').BgParams): Promise<{ status: number }> {
   await routerKey(env);
-  const req = new Request(p.url, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: `vaxo_me=${p.token}`, 'CF-Connecting-IP': p.ip, Origin: new URL(p.url).origin }, body: JSON.stringify(p.body) });
+  const req = new Request(p.url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-VX-BG': p.token, 'CF-Connecting-IP': p.ip, Origin: new URL(p.url).origin }, body: JSON.stringify(p.body) });
   const pending: Promise<unknown>[] = [];
   const res = await handleWorkspace(env.LEADS!, env.AI, req, 'ask', async () => {}, (x) => { pending.push(x); }, { token: env.CF_SAAS_TOKEN, feed: env.ADMIN_TOKEN });
   await Promise.allSettled(pending);
