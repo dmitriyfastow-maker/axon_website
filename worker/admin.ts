@@ -99,7 +99,32 @@ async function pulse(db: DB) {
   const st = await settings(db);
   const toggles = ['auto_publish', 'auto_approve', 'auto_qc', 'ai_manager', 'digest', 'vax_learn', 'email_replies'];
   const auto = { on: toggles.filter((k) => st[k] !== '0').length, total: toggles.length, price_owner: st.price_owner !== '0' };
-  return { leads, money, partners, site, work, claude, auto };
+  const hq = await headquarters(db, st, leads, money, work, claude).catch(() => null);
+  return { leads, money, partners, site, work, claude, auto, hq };
+}
+
+// 27.11 CRM HQ (audit/VAXO_CRM_HQ.md): the home starts with «Что происходит» (5 numbers for 7 days, test clients left out)
+// and «Что требует вас» (at most 5 cards, most important first). Every query is guarded, so a missing table never breaks it.
+const REAL_CLIENT = "COALESCE(c.email,'') NOT LIKE '%test%' AND COALESCE(c.email,'') NOT LIKE '%e2e%' AND COALESCE(c.email,'') NOT LIKE '%example%'";
+async function headquarters(db: DB, st: Record<string, string>, leads: Record<string, number>, money: Record<string, number>, work: Record<string, number>, claude: Record<string, number>) {
+  const one = async (sql: string) => ((await db.prepare(sql).first<Record<string, number>>().catch(() => null)) ?? {}) as Record<string, number>;
+  const v2 = await one("SELECT COUNT(*) AS n FROM pageviews WHERE at > datetime('now','-7 days')");
+  const t = await one(`SELECT COUNT(*) AS n, SUM(t.status='done') AS done, SUM(t.status='failed') AS failed FROM tasks t JOIN clients c ON c.id = t.client_id WHERE t.at > datetime('now','-7 days') AND ${REAL_CLIENT}`);
+  const c = await one(`SELECT COUNT(*) AS n FROM clients c WHERE c.created_at > datetime('now','-7 days') AND ${REAL_CLIENT}`);
+  const m = await one("SELECT COALESCE(SUM(amount_uah),0) AS uah FROM payments WHERE status='ok' AND at >= date('now','-7 days')");
+  const finished = (t.done || 0) + (t.failed || 0);
+  const numbers = { visitors: v2.n || 0, tasks: t.n || 0, clients: c.n || 0, uah: Math.round(m.uah || 0), done_pct: finished ? Math.round(((t.done || 0) / finished) * 100) : null };
+  const needs: { level: number; icon: string; text: string; go: string }[] = [];
+  let trouble: { at?: string } | null = null;
+  try { trouble = st.claude_trouble ? JSON.parse(st.claude_trouble) : null; } catch { /* ignore */ }
+  if (trouble?.at && Date.now() - Date.parse(trouble.at) < 3 * 864e5) needs.push({ level: 1, icon: '🔋', text: 'Баланс Claude API закончился — клиенты получают ответы попроще. Пополните на console.anthropic.com', go: 'quality' });
+  if (claude.questions) needs.push({ level: 1, icon: '❓', text: `${claude.questions} вопрос(ов) от Claude ждут «да / нет»`, go: 'claude' });
+  if (leads.fresh) needs.push({ level: 2, icon: '🎯', text: `${leads.fresh} новых заявок без ответа`, go: 'leads' });
+  if (t.failed) needs.push({ level: 2, icon: '⚠️', text: `${t.failed} задач VAX за неделю не получились — посмотрите, что пошло не так`, go: 'quality' });
+  if (money.payouts_due) needs.push({ level: 2, icon: '💸', text: `${money.payouts_due} выплат партнёрам к оплате`, go: 'pay' });
+  if (work.waiting) needs.push({ level: 3, icon: '✅', text: `${work.waiting} работ Claude ждут вашего «да»`, go: 'work' });
+  needs.sort((a, b) => a.level - b.level);
+  return { numbers, needs: needs.slice(0, 5) };
 }
 
 /** /api/admin, /api/admin/lead/<id>, /api/admin/partner/<id> */

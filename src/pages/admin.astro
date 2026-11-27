@@ -71,6 +71,12 @@ import Base from '../layouts/Base.astro';
       </nav>
 
       <section data-panel="today">
+        <section class="hq" data-hq hidden>
+          <h2>Что происходит <small class="mut">за 7 дней, без ботов и тестов</small></h2>
+          <div class="hq-n" data-hq-n></div>
+          <h2>Что требует вас</h2>
+          <div class="hq-need" data-hq-need></div>
+        </section>
         <section class="assist">
           <h2>✦ Спросите Штаб <small class="mut" data-assist-who></small></h2><p class="mut" style="margin:0 0 8px">Спросите обычными словами — помощник сам ответит по живым данным и откроет нужный раздел: «сколько заработали за неделю?», «где заявка от Анны?», «что мне сделать сегодня?»</p>
           <div class="tips" data-tips></div>
@@ -452,6 +458,16 @@ import Base from '../layouts/Base.astro';
       ['🧠', 'Claude', `${W.today || 0} работ за сутки`, [`${W.waiting || 0} ждут вашего «да»`, `${C.tasks || 0} ваших задач в очереди`, `${C.questions || 0} вопросов к вам`], PROC_LIGHT(false, (W.waiting || 0) + (C.questions || 0) > 0), 'claude'],
       ['🤖', 'Автопилот', `${A.on || 0} из ${A.total || 0} вкл.`, [A.price_owner ? 'цены решаете вы (до ФОП)' : 'цены по прайсу'], PROC_LIGHT(false, false), 'auto'],
     ];
+    const H = p.hq;
+    if (H?.numbers) {
+      const N = H.numbers;
+      const tiles: [string, string][] = [['Визиты сайта', String(N.visitors)], ['Начали задачу в VAX', String(N.tasks)], ['Новые клиенты', String(N.clients)], ['Деньги', uah(N.uah)], ['Задачи VAX выполнены', N.done_pct == null ? '—' : N.done_pct + '%']];
+      $('[data-hq-n]').replaceChildren(...tiles.map(([t, v]) => el('div', { class: 'kpi' }, el('small', {}, t), el('b', {}, v))));
+      const needs = ((H.needs || []) as { icon: string; text: string; go: string }[]).filter((n) => (me.sections as string[]).includes(n.go));
+      $('[data-hq-need]').replaceChildren(...(needs.length ? needs.map((n) => el('button', { type: 'button', class: 'need', onclick: () => show(n.go) }, el('span', {}, n.icon), el('b', {}, n.text), el('i', {}, '→')))
+        : [el('p', { class: 'mut' }, '✨ Сейчас от вас ничего не нужно — VAX и Claude работают сами.')]));
+      $('[data-hq]').hidden = false;
+    }
     $('[data-procs]').replaceChildren(...cards.filter((c) => (me.sections as string[]).includes(c[5])).map(([i, t, big, lines, light, go]) =>
       el('button', { type: 'button', class: 'proc l-' + light, onclick: () => show(go) }, el('div', { class: 'ph' }, el('span', {}, i), el('b', {}, t), el('i', { class: 'dot' })), el('strong', {}, big), ...lines.map((x) => el('small', {}, x)))));
   }
@@ -1473,6 +1489,14 @@ import Base from '../layouts/Base.astro';
   .adm .ghost { background: transparent; border: 1px solid var(--line); color: var(--ink); border-radius: 10px; padding: 9px 14px; cursor: pointer; }
   .adm .say { display: flex; gap: 8px; align-items: flex-end; margin: 4px 0 4px; }
   .adm .say textarea { resize: none; }
+  .adm .hq-n { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+  .adm .hq-n .kpi b { font-size: 1.6rem; }
+  @media (max-width: 700px) { .adm .hq-n { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .adm .hq-need { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+  .adm .need { display: flex; align-items: center; gap: 10px; text-align: left; background: var(--surf); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; color: var(--ink); font: inherit; cursor: pointer; }
+  .adm .need b { flex: 1; font-weight: 600; }
+  .adm .need i { font-style: normal; opacity: .5; }
+  .adm .need:hover { border-color: var(--ink); }
   .adm .procs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; }
   .adm .proc { text-align: left; background: var(--surf); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 3px; cursor: pointer; color: var(--ink); font: inherit; }
   .adm .proc:hover { border-color: var(--acc); }
