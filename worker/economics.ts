@@ -8,7 +8,8 @@ import { freeDaysSince } from './billing.js';
 import { FREE_CAP } from './router.js';
 
 export const PAID_PLANS = ['lite', 'personal', 'care', 'growth', 'pro'] as const;
-export const ECON_DEFAULT = { cost: { lite: 2, personal: 4, care: 6, growth: 15, pro: 35 } as Record<string, number>, fee: 4, churn: 5 };
+// Audit Э3 (27.11): the worst case is the plan's whole AI volume (MONTH_CAPS / 100), not a guess.
+export const ECON_DEFAULT = { cost: { lite: 2.4, personal: 5.7, care: 14.25, growth: 48.45, pro: 114 } as Record<string, number>, fee: 4, churn: 5 };
 const ACTIVE_DAYS = 35; // a monthly subscription counts as active this long after its last payment
 
 export async function econSettings(db: DB) {

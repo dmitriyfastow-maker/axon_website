@@ -134,11 +134,14 @@ export async function claudeReply(db: DB, route: Route, system: string, messages
   try {
     const client = new Anthropic({ apiKey });
     const haiku = tier.model === HAIKU; // Haiku has no server-side fallback
+    const app = !!(route as { app?: boolean }).app;
     const params = {
       model: tier.model,
-      max_tokens: (route as { app?: boolean }).app ? 16000 : (route as { deep?: boolean }).deep ? 8000 : 4000,
+      // 27.11 (live test): an Opus game at effort «high» spent all 16 000 tokens on thinking (thinking counts toward
+      // max_tokens), wrote no page, took 3 min and fell back to the free model. Apps get room and medium effort, streamed.
+      max_tokens: app ? 48000 : (route as { deep?: boolean }).deep ? 16000 : 4000,
       ...(haiku ? {} : { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' }),
-      output_config: { effort: tier.effort },
+      output_config: { effort: app ? 'medium' : tier.effort },
       // Web search (17.11): only when the message needs fresh facts and the model is not Haiku (≈$0.10 a search).
       // Reading links (18.11): when the person gives an address (their site, a competitor's page, an article, a document),
       // Claude opens it itself instead of guessing. Tokens only, no per-use fee.
@@ -153,14 +156,16 @@ export async function claudeReply(db: DB, route: Route, system: string, messages
       messages: messages.map((m) => ({ role: m.role === 'assistant' ? 'assistant' as const : 'user' as const, content: m.content })) as unknown[],
     };
     type Resp = { stop_reason: string; usage: Usage; content: { type: string; text?: string }[] };
-    let r = await client.beta.messages.create(params as never) as unknown as Resp;
+    // Long answers stream (no HTTP timeout on a big page); short ones stay a plain request.
+    const call = async () => (params.max_tokens > 8000 ? await client.beta.messages.stream(params as never).finalMessage() : await client.beta.messages.create(params as never)) as unknown as Resp;
+    let r = await call();
     // Server tools (search/fetch) can stop with pause_turn mid-work: send the turn back so Claude finishes,
     // otherwise the client gets half an answer. At most 2 continuations; cost of each is counted.
     let usd = costUsd(tier.model, r.usage);
     const parts: { type: string; text?: string }[] = [...r.content];
     for (let i = 0; i < 2 && r.stop_reason === 'pause_turn'; i++) {
       params.messages = [...params.messages, { role: 'assistant', content: r.content }];
-      r = await client.beta.messages.create(params as never) as unknown as Resp;
+      r = await call();
       usd += costUsd(tier.model, r.usage);
       parts.push(...r.content);
     }
@@ -169,7 +174,7 @@ export async function claudeReply(db: DB, route: Route, system: string, messages
     const said = () => parts.filter((b) => b.type === 'text').map((b) => b.text).join('');
     for (let i = 0; i < 2 && r.stop_reason === 'max_tokens' && (route as { app?: boolean }).app && /\[\[APP:/i.test(said()) && !/\[\[\/APP\]\]/i.test(said()); i++) {
       params.messages = [...params.messages, { role: 'assistant', content: said().trimEnd() }, { role: 'user', content: 'Your reply was cut off by the length limit. Continue EXACTLY from the last character you wrote — no repetition, no greeting, no code fence, no explanation — and finish the page, then write [[/APP]].' }];
-      r = await client.beta.messages.create(params as never) as unknown as Resp;
+      r = await call();
       usd += costUsd(tier.model, r.usage);
       parts.push(...r.content);
     }

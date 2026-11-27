@@ -19,6 +19,9 @@ import type { DB } from './partner.js';
 import { claudeReply, routeFor, taskLevel } from './router.js';
 import { sanitizeTool, type ToolSpec } from './toolcore.js';
 import { mathNote } from './calc.js';
+import { applyEdit, EDIT_FAIL, editPrompt, editReply, wantsSiteEdit } from './siteedit.js';
+import { editablePage, logTask } from './tasklog.js';
+import { isEmptyPromise, isFalseClaim, NO_PAGE, NOT_MADE } from './honesty.js';
 import { md } from '../src/scripts/md.js';
 import { buildTool, pullChecklist, pullList, READY, tidyReply, WANTS_TOOL } from './tools.js';
 import { checkKeys, cleanCfg, listPayments, loadCfg, newPayment, publicCfg, saveCfg } from './sitepay.js';
@@ -311,14 +314,58 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
     history = h.flatMap((m: any) => ((m?.role === 'user' || m?.role === 'assistant') && typeof m.content === 'string' ? [{ role: m.role as Turn['role'], content: forModel(m.content).slice(0, 1600) }] : []));
   }
 
-  let usd = 0;
+  let usd = 0, noCharge = false;
   const save = async (reply: string, x: { tool?: ToolSpec | null; doc?: Doc | null; image?: string; deploy?: string | null; site?: Site | null }) => {
     if (!me) return null;
-    if (!baseOnly) await spendWork(db, me.id, workOf({ deep: mode === 'deep', tool: !!x.tool, site: !!x.site, image: !!x.image, usd })).catch((e) => console.error('[ws work]', e));
+    if (!baseOnly && !noCharge) await spendWork(db, me.id, workOf({ deep: mode === 'deep', tool: !!x.tool, site: !!x.site, image: !!x.image, usd })).catch((e) => console.error('[ws work]', e));
     const r = await db.prepare(`INSERT INTO ws_msgs (chat_id, role, text, tool, doc, image, deploy, site) VALUES (?, 'assistant', ?, ?, ?, ?, ?, ?) RETURNING id`)
       .bind(chat, reply, x.tool ? JSON.stringify(x.tool) : null, x.doc ? JSON.stringify(x.doc) : null, x.image ?? null, x.deploy ?? null, x.site ? JSON.stringify(x.site) : null).first<{ id: number }>();
     return r?.id ?? null;
   };
+
+  // Audit R3 (27.11): «make the site green», «add a Desserts section» — a real change of the live page of this chat's
+  // project, applied by the server, with the old version kept. Before WANTS_SITE: «сделай сайт зелёным» is an edit there.
+  if (me && chat && wantsSiteEdit(said)) {
+    const pg = await editablePage(db, me.id, chat);
+    if (pg) {
+      const al = leadIds.length ? await allowance(db, leadIds).catch(() => null) : null;
+      const route = await routeFor(db, { leadId: leadIds[0] ?? null, clientId: me.id, plan: al?.plan ?? 'start', trial: !!al?.trial, level: 1, ipKey: await ipKey(ip) }).catch(() => null);
+      const prompt = editPrompt(pg.site, said);
+      let t = route && !baseOnly ? await claudeReply(db, route, 'You edit websites. Reply with JSON only.', [{ role: 'user', content: prompt }], (c) => { usd = c; }) : null;
+      t ||= await askAi(ai, prompt, 1500).catch(() => '');
+      const patch = parse<Record<string, unknown>>(t || '') || {};
+      const sl = pg.site.lang;
+      const ulang = ['ru', 'ua', 'en'].includes(lang) ? lang : sl;
+      if (typeof patch.cannot === 'string' && patch.cannot.trim() && !/(фото|картинк|изображен|снимок|світлин|зображен|photo|picture|image)/i.test(said)) {
+        const reply = patch.cannot.trim().slice(0, 400);
+        return out(200, { ok: true, chat, uid, id: await save(reply, {}), reply });
+      }
+      const { site: nextSite, changed } = applyEdit(pg.site, patch);
+      // A new photo by words («поставь фото с десертами»): drawn now and put first on the page.
+      let photo = false;
+      if (/(фото|картинк|изображен|снимок|світлин|зображен|photo|picture|image)/i.test(said)) {
+        const pp = await askAi(ai, `Write ONE short English prompt for a realistic photograph for the website of "${pg.site.title}" (${pg.site.sub}). The owner wants: ${said.slice(0, 300)}. No text, no logos, no faces looking at the camera. If it involves sex, drugs, weapons or anything illegal reply BLOCK. Reply with the prompt only.`, 120).catch(() => '');
+        const [pid] = pp && !/^BLOCK/i.test(pp.trim()) ? await sitePhotos(ai, db, 'c' + me.id, [pp.trim()]) : [];
+        if (pid) { nextSite.imgs = [pid, ...(pg.site.imgs || []).filter((x) => x !== pid)].slice(0, 3); nextSite.img = pid; photo = true; delete patch.cannot; }
+      }
+      if (photo && typeof patch.cannot === 'string') delete patch.cannot;
+      if ((changed.length || photo) && await updateLiveSite(db, me.id, pg.slug, nextSite as unknown as Record<string, unknown>, sl)) {
+        const url = `${new URL(request.url).origin}/s/${pg.slug}`;
+        const live = { ...nextSite, url, slug: pg.slug };
+        const reply = editReply(ulang, url, changed, typeof patch.said === 'string' && !isEmptyPromise(patch.said) && !/появится|з.явиться|will appear/i.test(patch.said) ? patch.said : '', photo);
+        await logTask(db, me.id, chat, 'site_edit', route?.tier.model || 'free', usd, true, [...changed, photo ? 'photo' : ''].filter(Boolean).join(','));
+        return out(200, { ok: true, chat, uid, id: await save(reply, { site: live as Site }), reply, site: live });
+      }
+      await logTask(db, me.id, chat, 'site_edit', route?.tier.model || 'free', usd, false, 'no change');
+      const reply = EDIT_FAIL[ulang] ?? EDIT_FAIL.en;
+      return out(200, { ok: true, chat, uid, id: await save(reply, {}), reply });
+    }
+  }
+  // No Vaxo page to change (a guest, or a chat without a site): say so instead of promising a change nobody will make.
+  if (wantsSiteEdit(said) && !WANTS_SITE.test(said) && /(сайт|страниц|сторінк|лендинг|site|page)/i.test(said) && !(me && chat && await editablePage(db, me.id, chat))) {
+    const reply = NO_PAGE[lang] ?? NO_PAGE.en;
+    return out(200, { ok: true, chat, uid, id: await save(reply, {}), reply });
+  }
 
   if (WANTS_SITE.test(said)) {
     const notes = [memory.niche && `field: ${memory.niche}`, memory.project && `project: ${memory.project}`].filter(Boolean).join('; ');
@@ -341,6 +388,7 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
         const url = `${new URL(request.url).origin}/s/${made.slug}`;
         const live = { ...site, url, slug: made.slug };
         const reply = siteLiveText(lang, url, site, await moduleAccess(db, me.id), proj.name);
+        wait(logTask(db, me.id, chat, 'site', 'free', 0, !!(site.title && site.services.length), site.title ? '' : 'no title'));
         return out(200, { ok: true, chat, uid, project, id: await save(reply, { site: live as Site }), reply, site: live });
       }
       const reply = SITE_DRAFT[lang] ?? SITE_DRAFT.en;
@@ -410,10 +458,11 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
   }
   // A paying client: Claude from the pool. Everyone else, or if Claude fails: free models.
   let raw: string | null = null, paid = false;
+  let usedRoute: Awaited<ReturnType<typeof routeFor>> = null;
   if (me && !baseOnly) {
     // Signed in: Claude (Haiku for easy messages, the plan's strong model for hard ones); guests: the free models.
     const al = leadIds.length ? await allowance(db, leadIds).catch(() => null) : null;
-    const want = { leadId: leadIds[0] ?? null, clientId: me.id, plan: al?.plan ?? 'start', trial: !!al?.trial, level: taskLevel(q, mode === 'deep', /📎/u.test(q)), ipKey: await ipKey(ip) };
+    const want = { leadId: leadIds[0] ?? null, clientId: me.id, plan: al?.plan ?? 'start', trial: !!al?.trial, level: WANTS_APP.test(said) ? 2 : taskLevel(q, mode === 'deep', /📎/u.test(q)), ipKey: await ipKey(ip) }; // a game or an app is real code: the plan's strong model
     const route = await routeFor(db, { ...want, choice: cut(b.model, 20) || 'auto' }).catch(() => null);
     if (route && (FRESH.test(said) || RESEARCH.test(said))) (route as { search?: boolean }).search = true;
     if (route && /https?:\/\/[^\s]{4,}/i.test(q)) (route as { fetch?: boolean }).fetch = true;
@@ -421,9 +470,12 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
     // Research mode (18.11): several searches, sources compared, a report with links on the Canvas.
     if (route && RESEARCH.test(said)) { (route as { deep?: boolean }).deep = true; const lt = turns[turns.length - 1]; if (lt?.role === 'user') lt.content += '\n\n(RESEARCH MODE: search several independent sources, compare them, give exact numbers and dates, and put a full report between [[DOC: title]] and [[/DOC]] with a «Sources» section listing each source name and link. In the chat give the 3 key findings.)'; }
     if (route) raw = await claudeReply(db, route, sys, turns, (c) => { usd = c; });
+    if (raw) usedRoute = route;
     // A hand-picked model that failed: answer on Auto rather than drop to the free models.
     if (route && !raw && b.model && b.model !== 'auto') { const r2 = await routeFor(db, want).catch(() => null); if (r2) raw = await claudeReply(db, r2, sys, turns, (c) => { usd = c; }); }
     paid = !!raw && !!route && route.ledger > 0;
+    // Audit Э2 (27.11): a paying client whose Claude answer failed gets the free model, and that answer is not charged.
+    if (!raw && al && al.plan !== 'start' && !al.trial) noCharge = true;
   }
   raw ??= await freeReply(ai, [{ role: 'system', content: sys }, ...turns], mode);
   if (!raw) return out(502, { ok: false });
@@ -463,10 +515,27 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
   // Canvas». Try again (twice); if it still fails, never claim a result that is not there.
   for (let i = 0; i < 2 && !built && WANTS_TOOL.test(said) && !pulled.tool && !shaped.doc; i++) built = await buildTool(ai, said, lang).catch(() => null);
   if (!built && !pulled.tool) pulled = pullChecklist(pulled.reply, said.replace(/\s+/g, ' ').slice(0, 70));
-  const tool = built ?? pulled.tool; // the Canvas shows the working tool first and the worked-out document under it
+  let tool = built ?? pulled.tool; // the Canvas shows the working tool first and the worked-out document under it
   let reply = tidyReply(pulled.reply, true) || READY[lang] || READY.en;
   if (!tool && !shaped.doc && WANTS_TOOL.test(said) && /холст|полотн|canvas/i.test(reply)) {
     reply = ({ ru: 'Не получилось собрать инструмент с первого раза. Напишите «ещё раз» — соберу заново.', ua: 'Не вдалося зібрати інструмент з першого разу. Напишіть «ще раз» — зберу заново.', en: 'I could not build the tool on the first try. Say “again” and I will build it once more.' } as Record<string, string>)[lang] || 'I could not build the tool on the first try. Say “again” and I will build it once more.';
+  }
+  // Audit R2 (27.11): «Понял, сделаю…» with nothing made. One more try with the promise named; if it is still only words,
+  // the reply says honestly that nothing was made yet, so the person never waits for a result that is not coming.
+  // The order card (production) and module buttons are real; a claim «обновил сайт / готово на холсте» without a result is not.
+  // Real actions by marker (reviews, partner reward, links, trust) are done by the server above: their «готово» is true.
+  const acted = /\[\[(REVIEW|REFRATE|PARTNER|PUBLIC|TRUST):/i.test(raw) || (!!projRow?.biz && PARTNER_WISH.test(said));
+  let promised = !tool && !shaped.doc && !acted && ((!shaped.order && !shaped.deploy && isEmptyPromise(reply)) || isFalseClaim(reply));
+  if (promised) {
+    const again = [...turns, { role: 'assistant', content: raw }, { role: 'user', content: '(SYSTEM CHECK: your last reply promised to do it, but nothing was made — there is no result in it. Do it now in this reply, completely, with the right markers ([[DOC]], [[APP]], a table or the text itself). If it cannot be done here, say plainly in one line what you cannot do and give what you can right now. Never say you will do it later or in the background.)' }];
+    let r2: string | null = usedRoute ? await claudeReply(db, usedRoute, sys, again, (c) => { usd += c; }) : null;
+    r2 ??= await freeReply(ai, [{ role: 'system', content: sys }, ...again], mode).catch(() => null);
+    if (r2) {
+      const s2 = shapeReply(r2, mode, q, lang), p2 = pullList(s2.reply);
+      const rep2 = tidyReply(p2.reply, true);
+      if (s2.doc || p2.tool || (rep2 && !isEmptyPromise(rep2) && !isFalseClaim(rep2))) { Object.assign(shaped, { doc: s2.doc, order: s2.order, deploy: s2.deploy }); if (p2.tool) tool = p2.tool; reply = rep2 || reply; promised = false; }
+    }
+    if (promised) reply = (NOT_MADE[lang] ?? NOT_MADE.en);
   }
   // A module button only when the person asked for that module, never added to a calculation or a plan by itself.
   const asked: Record<string, RegExp> = { crm: /crm|црм|заявк|лид|lead|request/i, site: /сайт|лендинг|страниц|сторінк|site|landing|page/i, partner: /партн|partner|реферал|referral|affiliate/i };
@@ -474,6 +543,11 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
   const deploy = shaped.deploy && asked[shaped.deploy]?.test(said) ? shaped.deploy
     : shaped.order || (BIG_TASK.test(said) && !QUESTION.test(said) && shaped.doc) ? `order:${(shaped.order || shaped.doc?.title || said).replace(/\s+/g, ' ').slice(0, 80)}` : null;
   const id = await save(reply, { tool, doc: shaped.doc, deploy });
+  {
+    const cutApp = /\[\[APP:/i.test(raw) && !/\[\[\/APP\]\]/i.test(raw);
+    const kind = tool ? 'tool' : /\[\[APP:/i.test(raw) ? 'app' : shaped.doc ? 'doc' : deploy ? 'order' : 'answer';
+    wait(logTask(db, me?.id ?? null, me ? chat : null, kind, usedRoute?.tier.model || 'free', usd, !promised && !cutApp, [promised ? 'promise' : '', cutApp ? 'cut' : '', reply === NOT_MADE[lang] ? 'not_made' : ''].filter(Boolean).join(',')));
+  }
 
   if (me) {
     const recent = (await db.prepare(`SELECT text FROM ws_msgs m JOIN ws_chats c ON c.id = m.chat_id WHERE c.client_id = ? AND m.role = 'user' ORDER BY m.id DESC LIMIT 6`).bind(me.id).all<{ text: string }>()).results.map((r) => r.text);

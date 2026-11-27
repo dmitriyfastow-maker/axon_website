@@ -285,7 +285,7 @@ const ico = {
   type R = Record<string, any>;
   type Doc = { title: string; body: string; app?: boolean };
   type Site = { lang?: string; tone: string; style?: string; kicker?: string; details?: string[]; steps?: string[]; faq?: { q: string; a: string }[]; imgs?: string[]; img?: string; promise?: string; title: string; sub: string; about: string; services: string[]; cta: string; ask?: string; url?: string; slug?: string };
-  type Msg = { id?: number; role: 'user' | 'assistant'; content: string; tool?: ToolSpec; doc?: Doc; image?: string; deploy?: string; site?: Site; pub?: string; pinned?: boolean };
+  type Msg = { id?: number; role: 'user' | 'assistant'; content: string; tool?: ToolSpec; doc?: Doc; image?: string; deploy?: string; site?: Site; pub?: string; pinned?: boolean; retry?: string };
   type Chat = { id: number; title: string; msgs?: Msg[]; project?: number };
   type Proj = { id: number; name: string; biz?: number | null };
   type Mem = { niche: string; goals: string; project: string; limits: string };
@@ -805,6 +805,8 @@ const ico = {
     if (m.image) { const i = el('img', 'pic'); i.src = m.image; i.alt = ''; d.append(i); }
     if (m.deploy?.startsWith('order:')) d.append(orderCard(m));
     else if (m.deploy) d.append(btn('pri sm', `${T.dep}: ${m.deploy === 'partner' ? T.parCab : T[m.deploy]}`, () => panel(m.deploy!)));
+    // A task that did not go through: one tap sends it again (the failed pair leaves the chat first).
+    if (m.retry) { const rq = m.retry; d.append(btn('pri sm', (({ ru: '↻ Повторить', ua: '↻ Повторити' } as R)[lang] || '↻ Repeat'), () => { const i = S.msgs.indexOf(m); if (i > 0) S.msgs.splice(i - 1, 2); nodes.get(m)?.previousElementSibling?.remove(); d.remove(); ask(rq); })); }
     d.append(msgBar(m));
     log.append(d);
     log.scrollTop = log.scrollHeight;
@@ -928,7 +930,7 @@ const ico = {
     const box = el('div', 'm vax wait vxwork'), face = raccoon ? (Object.assign(el('img', 'vxw-img'), { src: '/mascot/vax-tools.webp', alt: '' }) as HTMLElement) : el('span', 'vxw-orb');
     const tx = el('span', 'vxw-t', steps[0]), bar = el('i', 'vxw-bar');
     box.append(face, tx, bar);
-    let i = 0; const it = setInterval(() => { if (!box.isConnected) { clearInterval(it); return; } i = Math.min(i + 1, steps.length - 1); tx.textContent = steps[i]; }, 1900);
+    let i = 0; const it = setInterval(() => { if (!box.isConnected || box.dataset.hold) { clearInterval(it); return; } i = Math.min(i + 1, steps.length - 1); tx.textContent = steps[i]; }, 1900);
     return box;
   }
   async function ask(q: string) {
@@ -948,9 +950,10 @@ const ico = {
     // The answer belongs to the chat it was asked in; if the person moved away, it stays there and a note says it is ready.
     const startCur = S.cur, startMsgs = S.msgs; let mineCur = startCur; const away = () => S.cur !== mineCur || S.msgs !== startMsgs;
     let say: Msg = { role: 'assistant', content: T.err };
-    let baseTier = false;
+    let baseTier = false, lost = false;
     try {
       const r = await post('/api/ws/ask', { q, lang, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, mode: S.mode, model: MODEL, chat: S.signed ? S.cur : 0, project: S.pendingProject || S.proj?.id || 0, ...(S.signed ? {} : { history, memory: S.memory }) });
+      if (r.status >= 520) throw new Error('lost'); // Cloudflare: the connection to the worker broke
       const d = await r.json();
       if (r.status === 429) say.content = d.error === 'hour' ? (({ ru: 'Очень много сообщений за час — дайте мне пару минут.', ua: 'Дуже багато повідомлень за годину — дайте мені кілька хвилин.' } as R)[lang] || 'That was a lot of messages in one hour. Give me a few minutes.') : d.error === 'guest' ? T.guestLimit : d.reset ? (d.error === 'month' ? T.lim.outMonth : d.error === 'week' ? T.lim.outWeek : T.lim.outDay).replace('{t}', when(d.reset)) : T.limit;
       else if (d.ok) {
@@ -973,7 +976,26 @@ const ico = {
         if (d.base) { let seen = false; try { seen = sessionStorage.getItem('vx_base') === '1'; sessionStorage.setItem('vx_base', '1'); } catch {} if (!seen) toast(({ ru: 'Объём сильных моделей на этот месяц использован. Vax продолжает без ограничений на базовой модели; сильные вернутся с новым месяцем или с пополнением.', ua: 'Обсяг сильних моделей на цей місяць використано. Vax продовжує без обмежень на базовій моделі; сильні повернуться з новим місяцем або з поповненням.' } as R)[lang] || 'This month’s volume for the strong models is used. Vax keeps going without limits on the base model; the strong ones return with the new month or a top-up.'); }
         if (S.signed && (d.tool || d.doc || d.site || d.image)) S.objects.unshift({ id: d.id, chat: d.chat, kind: d.site ? 'site' : d.tool ? 'tool' : d.doc ? 'doc' : 'image', title: d.site?.title || d.tool?.title || d.doc?.title || '', url: d.site?.url });
       }
-    } catch { /* the message above says so */ }
+    } catch { lost = true; }
+    // Audit W2 (27.11): the connection dropped (a phone went to sleep, the network blinked) during a long task. The task
+    // may still have finished on the server: look for its answer for up to 3 minutes before saying it failed, and offer
+    // to repeat the task with one tap instead of making the person type it again.
+    if (lost && S.signed) {
+      wait.dataset.hold = '1'; wait.querySelector('.vxw-t')!.textContent = (({ ru: 'Связь прервалась — проверяю, сохранился ли ответ…', ua: 'Звʼязок перервався — перевіряю, чи зберіглася відповідь…' } as R)[lang] || 'The connection dropped — checking whether the answer was saved…');
+      for (let k = 0; k < 18 && lost; k++) {
+        await new Promise((ok) => setTimeout(ok, 10000));
+        const d = await (await fetch('/api/ws').catch(() => null))?.json().catch(() => null);
+        const ch = (d?.chats || []).find((c: { id: number; title: string }) => c.id === startCur || (!startCur && c.title === plain(q).replace(/\s+/g, ' ').slice(0, 60)));
+        if (!ch) continue;
+        const cd = await (await fetch('/api/ws/chat/' + ch.id).catch(() => null))?.json().catch(() => null);
+        const ms: Msg[] = cd?.msgs || [];
+        const at = ms.map((m) => m.content).lastIndexOf(q);
+        const ans = at >= 0 ? ms.slice(at + 1).find((m) => m.role === 'assistant') : null;
+        if (ans) { say = ans; lost = false; if (!startCur && !away()) { S.cur = ch.id; mineCur = ch.id; if (!S.chats.some((x) => x.id === ch.id)) S.chats.unshift({ id: ch.id, title: ch.title }); } }
+      }
+    }
+    if (lost) say = { role: 'assistant', content: (({ ru: 'Связь прервалась, и ответ не сохранился. Нажмите «Повторить» — задача уйдёт заново, писать её ещё раз не нужно.', ua: 'Звʼязок перервався, і відповідь не збереглася. Натисніть «Повторити» — завдання піде знову, писати його ще раз не треба.' } as R)[lang] || 'The connection dropped and the answer was not saved. Tap “Repeat” to send the task again — no need to type it.'), retry: q } as Msg;
+    if (say.content === T.err) say.retry = q;
     wait.remove();
     if (away()) {
       startMsgs.push(say);
