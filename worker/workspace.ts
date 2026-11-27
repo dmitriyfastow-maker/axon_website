@@ -555,6 +555,8 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
     if (route && (WANTS_APP.test(said) || lastApp)) { (route as { app?: boolean }).app = true; const lt = turns[turns.length - 1]; if (lt?.role === 'user') lt.content += '\n\n(APP MODE: build it now as ONE complete self-contained HTML page between [[APP: title]] and [[/APP]] — inline CSS and JS, no external files, works with touch on a phone and with keyboard/mouse on a computer, polished visuals, sound via WebAudio if it helps, a start screen, score or progress, restart. In the chat: 1–2 lines what it is and how to play/use it.)'; }
     // Research mode (18.11): several searches, sources compared, a report with links on the Canvas.
     if (route && RESEARCH.test(said)) { (route as { deep?: boolean }).deep = true; const lt = turns[turns.length - 1]; if (lt?.role === 'user') lt.content += '\n\n(RESEARCH MODE: search several independent sources, compare them, give exact numbers and dates, and put a full report between [[DOC: title]] and [[/DOC]] with a «Sources» section listing each source name and link. In the chat give the 3 key findings.)'; }
+    // Core-3 (27.11): actions as Claude tools (reviews, partner programme, trust) instead of hand-written markers.
+    if (route) (route as { acts?: 'biz' | 'me' }).acts = projRow?.biz ? 'biz' : 'me';
     if (taskKind) await stepTask(db, taskId, ({ app: 'code', tool: 'build', doc: 'write', image: 'draw', site: 'write', site_edit: 'change', order: 'brief' } as Record<string, string>)[taskKind]);
     if (route) raw = await claudeReply(db, route, sys, turns, (c) => { usd = c; });
     if (raw) usedRoute = route;

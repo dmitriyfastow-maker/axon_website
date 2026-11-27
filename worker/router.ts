@@ -2,6 +2,7 @@
 // Guests stay on free Workers AI; signed-in free accounts get Claude Haiku under hard caps; paying clients get the strong
 // model for hard messages from a shared pool (POOL_SHARE of every plan price). Details in Decision 50.
 // Without ANTHROPIC_API_KEY nothing here runs, so turning it on is one secret, and turning it off is deleting that secret.
+import { toMarkers, toolResult, TOOLS_NOTE, vaxTools, type ToolUse } from './vaxtools.js';
 import Anthropic from '@anthropic-ai/sdk';
 import type { DB } from './partner.js';
 
@@ -143,6 +144,7 @@ export async function claudeReply(db: DB, route: Route, system: string, messages
     const client = new Anthropic({ apiKey });
     const haiku = tier.model === HAIKU; // Haiku has no server-side fallback
     const app = !!(route as { app?: boolean }).app;
+    const acts = (route as { acts?: 'biz' | 'me' }).acts;
     const params = {
       model: tier.model,
       // 27.11 (live test): an Opus game at effort «high» spent all 16 000 tokens on thinking (thinking counts toward
@@ -160,12 +162,14 @@ export async function claudeReply(db: DB, route: Route, system: string, messages
         const tools: Record<string, unknown>[] = [];
         if (R.search && !haiku) tools.push({ type: 'web_search_20260209', name: 'web_search', max_uses: R.deep ? 6 : 2 });
         if (R.fetch && !haiku) tools.push({ type: 'web_fetch_20260209', name: 'web_fetch', max_uses: R.deep ? 5 : 3, max_content_tokens: 30000 });
+        // Core-3 (27.11): actions in the owner's project as real tools (reviews, partner reward/links/page, trust).
+        if (acts && !app) tools.push(...vaxTools(acts === 'biz'));
         return tools.length ? { tools } : {};
       })(),
-      system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
+      system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }, ...(acts && !app ? [{ type: 'text', text: TOOLS_NOTE }] : [])],
       messages: messages.map((m) => ({ role: m.role === 'assistant' ? 'assistant' as const : 'user' as const, content: m.content })) as unknown[],
     };
-    type Resp = { stop_reason: string; usage: Usage; content: { type: string; text?: string }[] };
+    type Resp = { stop_reason: string; usage: Usage; content: { type: string; text?: string; id?: string; name?: string; input?: Record<string, unknown> }[] };
     // Long answers stream (no HTTP timeout on a big page); short ones stay a plain request.
     const call = async () => (params.max_tokens > 8000 ? await client.beta.messages.stream(params as never).finalMessage() : await client.beta.messages.create(params as never)) as unknown as Resp;
     let r = await call();
@@ -175,6 +179,18 @@ export async function claudeReply(db: DB, route: Route, system: string, messages
     const parts: { type: string; text?: string }[] = [...r.content];
     for (let i = 0; i < 2 && r.stop_reason === 'pause_turn'; i++) {
       params.messages = [...params.messages, { role: 'assistant', content: r.content }];
+      r = await call();
+      usd += costUsd(tier.model, r.usage);
+      parts.push(...r.content);
+    }
+    // Core-3: Claude called our tools → answer each call, let it finish the reply (at most 2 rounds). The calls become
+    // the internal action lines, and workspace.ts does them through the permission table and the undo journal.
+    const marks: string[] = [];
+    for (let i = 0; i < 2 && r.stop_reason === 'tool_use'; i++) {
+      const uses = r.content.filter((b) => b.type === 'tool_use') as unknown as ToolUse[];
+      if (!uses.length) break;
+      for (const u of uses) marks.push(...toMarkers(u));
+      params.messages = [...params.messages, { role: 'assistant', content: r.content }, { role: 'user', content: uses.map((u) => { const t = toolResult(u); return { type: 'tool_result', tool_use_id: u.id, content: t.text, ...(t.ok ? {} : { is_error: true }) }; }) }];
       r = await call();
       usd += costUsd(tier.model, r.usage);
       parts.push(...r.content);
@@ -199,7 +215,8 @@ export async function claudeReply(db: DB, route: Route, system: string, messages
       await db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(k, String(prev + usd)).run();
     }
     if (r.stop_reason === 'refusal') return null;
-    return parts.filter((b) => b.type === 'text').map((b) => b.text).join('').trim() || null;
+    const text = parts.filter((b) => b.type === 'text').map((b) => b.text).join('').trim();
+    return (text + (marks.length ? '\n' + [...new Set(marks)].join(' ') : '')).trim() || null;
   } catch (e) {
     console.error('[claude]', e);
     // Out of credit or key trouble: the client still gets an answer from the base model (the caller falls back), and the
