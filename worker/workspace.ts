@@ -26,6 +26,7 @@ import { isEmptyPromise, isFalseClaim, NO_PAGE, NOT_MADE } from './honesty.js';
 import { scriptError } from './jscheck.js';
 import { listActions, logAction, setSetting, undoAction } from './actions.js';
 import { md } from '../src/scripts/md.js';
+import { allowed, heldNote, modeOf, policyRows, type Kind } from './autonomy.js';
 import { buildTool, pullChecklist, pullList, READY, tidyReply, WANTS_TOOL } from './tools.js';
 import { checkKeys, cleanCfg, listPayments, loadCfg, newPayment, publicCfg, saveCfg } from './sitepay.js';
 
@@ -590,13 +591,15 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
 
   const shaped = shapeReply(raw, mode, q, lang);
   // Markers that change real things (Decision 58): partner reward %, partner links, full trust.
+  const held: Kind[] = []; // Core-5: actions the permission table held back this turn
+  const may = (k: Kind) => { const ok = allowed(modeOf(trustV), k, said); if (!ok) held.push(k); return ok; };
   if (me) {
-    if (/\[\[TRUST:\s*on\s*\]\]/i.test(raw)) await setSetting(db, me.id, 'ws_trust_' + me.id, '1', 'Полное доверие: VAX делает улучшения сам', taskId).catch(() => {});
+    if (/\[\[TRUST:\s*on\s*\]\]/i.test(raw) && may('trust.on')) await setSetting(db, me.id, 'ws_trust_' + me.id, '1', 'Полное доверие: VAX делает улучшения сам', taskId).catch(() => {});
     if (projRow?.biz) {
       const bz = projRow.biz;
-      const addPartner = async (name: string) => { if (await addRef(db, me.id, name, bz).catch(() => false)) { const r = await db.prepare('SELECT id FROM biz_refs WHERE biz_id = ? ORDER BY id DESC LIMIT 1').bind(bz).first<{ id: number }>().catch(() => null); if (r) await logAction(db, { client: me.id, actor: 'vax', kind: 'partner.add', target: `${bz}:${r.id}`, label: `Партнёрская ссылка «${name}»`, before: null, after: name, task: taskId }); } };
+      const addPartner = async (name: string) => { if (!may('partner.add')) return; if (await addRef(db, me.id, name, bz).catch(() => false)) { const r = await db.prepare('SELECT id FROM biz_refs WHERE biz_id = ? ORDER BY id DESC LIMIT 1').bind(bz).first<{ id: number }>().catch(() => null); if (r) await logAction(db, { client: me.id, actor: 'vax', kind: 'partner.add', target: `${bz}:${r.id}`, label: `Партнёрская ссылка «${name}»`, before: null, after: name, task: taskId }); } };
       const pv = raw.match(/\[\[PUBLIC:\s*(on|off)\s*\]\]/i);
-      if (pv) await setSetting(db, me.id, 'biz_partner_public_' + projRow.biz, pv[1].toLowerCase() === 'off' ? '0' : '1', pv[1].toLowerCase() === 'off' ? 'Партнёрская программа скрыта с сайта' : 'Партнёрская программа показана на сайте', taskId).catch(() => {});
+      if (pv && may('partner.public')) await setSetting(db, me.id, 'biz_partner_public_' + projRow.biz, pv[1].toLowerCase() === 'off' ? '0' : '1', pv[1].toLowerCase() === 'off' ? 'Партнёрская программа скрыта с сайта' : 'Партнёрская программа показана на сайте', taskId).catch(() => {});
       const ST: Record<string, string> = { show: 'ok', approve: 'ok', hide: 'hidden', delete: 'del' };
       const marks: RegExpMatchArray[] = [...raw.matchAll(/\[\[REVIEW:\s*(\d{1,9}|new)\s+(show|approve|hide|delete)\s*\]\]/gi)].slice(0, 30);
       // The free model may forget the marker: «одобри все отзывы» / «approve all reviews» still works.
@@ -604,18 +607,18 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
       if (marks.length) {
         await ensureReviews(db);
         const fresh = marks.some((x) => x[1].toLowerCase() === 'new') ? (await listReviews(db, projRow.biz, true).catch(() => [])).filter((r) => r.status === 'new') : [];
-        for (const x of marks) for (const id of x[1].toLowerCase() === 'new' ? fresh.map((r) => r.id) : [Number(x[1])]) {
+        for (const x of marks) if (may(x[2].toLowerCase() === 'delete' ? 'review.delete' : x[2].toLowerCase() === 'hide' ? 'review.hide' : 'review.show')) for (const id of x[1].toLowerCase() === 'new' ? fresh.map((r) => r.id) : [Number(x[1])]) {
           const was = (await db.prepare('SELECT status, name FROM biz_reviews WHERE id = ? AND biz_id = ?').bind(id, projRow.biz).first<{ status: string; name: string }>().catch(() => null));
           if (was && await setReview(db, projRow.biz, id, ST[x[2].toLowerCase()]).catch(() => false)) await logAction(db, { client: me.id, actor: 'vax', kind: 'review.set', target: `${projRow.biz}:${id}`, label: `Отзыв ${was.name}: ${({ ok: 'показан', hidden: 'скрыт', del: 'удалён' } as Record<string, string>)[ST[x[2].toLowerCase()]]}`, before: was.status, after: ST[x[2].toLowerCase()], task: taskId });
         }
       }
       const rr = raw.match(/\[\[REFRATE:\s*(\d{1,2})\s*\]\]/i);
-      if (rr && +rr[1] >= 1 && +rr[1] <= 50) await setSetting(db, me.id, 'biz_ref_rate_' + projRow.biz, rr[1], `Вознаграждение партнёрам: ${rr[1]}%`, taskId).catch(() => {});
+      if (rr && +rr[1] >= 1 && +rr[1] <= 50 && may('partner.rate')) await setSetting(db, me.id, 'biz_ref_rate_' + projRow.biz, rr[1], `Вознаграждение партнёрам: ${rr[1]}%`, taskId).catch(() => {});
       for (const pm of [...raw.matchAll(/\[\[PARTNER:\s*([^\]]{1,60})\]\]/gi)].slice(0, 6)) await addPartner(pm[1].trim());
       // The free model often writes the plan but forgets the markers: when they asked for a partner programme, take
       // the reward % and the partner groups («…» in the reply) from the text itself.
       if (PARTNER_WISH.test(said) && !/\[\[(REFRATE|PARTNER):/i.test(raw)) {
-        const pct = raw.match(/(\d{1,2})\s?%/); if (pct && +pct[1] >= 5 && +pct[1] <= 30) await setSetting(db, me.id, 'biz_ref_rate_' + projRow.biz, pct[1], `Вознаграждение партнёрам: ${pct[1]}%`, taskId).catch(() => {});
+        const pct = raw.match(/(\d{1,2})\s?%/); if (pct && +pct[1] >= 5 && +pct[1] <= 30 && may('partner.rate')) await setSetting(db, me.id, 'biz_ref_rate_' + projRow.biz, pct[1], `Вознаграждение партнёрам: ${pct[1]}%`, taskId).catch(() => {});
         const TABS = /^(Обзор|Сайт|Запись|Оплаты|Заявки|Команда|ИИ-консультант|Партн[её]ры|Домен|Огляд|Запис|Оплати|Заявки|Партнери|Overview|Site|Bookings|Payments|Requests|Team|Partners|Domain)$/i;
         const groups = [...new Set([...raw.matchAll(/«([^»]{3,30})»/g)].map((x) => x[1].trim()).filter((g) => !TABS.test(g) && !/[.!?:]/.test(g) && /^[A-ZА-ЯЁІЇЄҐ]/.test(g) && !raw.slice(Math.max(0, raw.indexOf('«' + g) - 40), raw.indexOf('«' + g)).match(/проект|бизнес|бізнес|сайт|вкладк|tab|project/i)))].slice(0, 5);
         for (const g of groups) await addPartner(g);
@@ -630,6 +633,7 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
   if (!built && !pulled.tool) pulled = pullChecklist(pulled.reply, said.replace(/\s+/g, ' ').slice(0, 70));
   let tool = built ?? pulled.tool; // the Canvas shows the working tool first and the worked-out document under it
   let reply = tidyReply(pulled.reply, true) || READY[lang] || READY.en;
+  if (held.length) reply = reply.trim() + '\n\n' + heldNote(held, lang);
   if (!tool && !shaped.doc && WANTS_TOOL.test(said) && /холст|полотн|canvas/i.test(reply)) {
     reply = ({ ru: 'Не получилось собрать инструмент с первого раза. Напишите «ещё раз» — соберу заново.', ua: 'Не вдалося зібрати інструмент з першого разу. Напишіть «ще раз» — зберу заново.', en: 'I could not build the tool on the first try. Say “again” and I will build it once more.' } as Record<string, string>)[lang] || 'I could not build the tool on the first try. Say “again” and I will build it once more.';
   }
@@ -1196,7 +1200,7 @@ export async function handleWorkspace(db: DB, ai: AiBinding | undefined, request
         await db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(k, v).run();
       }
       const v = (await db.prepare('SELECT value FROM settings WHERE key = ?').bind(k).first<{ value: string }>().catch(() => null))?.value;
-      return out(200, { ok: true, mode: v === '1' ? 'full' : v === 'manual' ? 'manual' : 'ask' });
+      return out(200, { ok: true, mode: modeOf(v), rules: policyRows(modeOf(v), cut(url.searchParams.get('lang') || b.lang, 2) || 'ru') });
     }
     if (path === 'module' && m === 'POST') {
       if (!me.email_verified_at) return out(403, { ok: false, error: 'verify' });

@@ -1900,9 +1900,14 @@ const ico = {
       const au = el('section', 'blk au66'); au.append(el('h3', '', AU.h));
       const row = el('div', 'aug'), hint = el('p', 'hint');
       const paint = (mode: string) => { row.querySelectorAll<HTMLButtonElement>('button').forEach((x) => { x.classList.toggle('on', x.dataset.k === mode); x.setAttribute('aria-pressed', String(x.dataset.k === mode)); }); hint.textContent = AU[mode][1]; };
-      for (const k of ['full', 'ask', 'manual']) { const b = btn('sec', AU[k][0], async () => { paint(k); await postJ('/api/ws/trust', { mode: k }); }); b.dataset.k = k; row.append(b); }
-      au.append(row, hint); paint('ask');
-      fetch('/api/ws/trust').then((r) => r.json()).then((d) => d?.mode && paint(d.mode)).catch(() => {});
+      // Core-5 (27.11): the same permission table the server uses — what Vax does itself, only on request, never.
+      const RL = ({ ru: { auto: '✅ Сам', asked: '💬 По вашей просьбе', never: '⛔ Никогда — только вы' }, ua: { auto: '✅ Сам', asked: '💬 На ваше прохання', never: '⛔ Ніколи — лише ви' }, en: { auto: '✅ On its own', asked: '💬 When you ask', never: '⛔ Never — only you' } } as Record<string, Record<string, string>>)[lang] || {};
+      const rules = el('ul', 'au66r');
+      const draw = (d: any) => { if (!d?.mode) return; paint(d.mode); rules.replaceChildren(...(d.rules || []).map((r: any) => { const li = el('li', 'au66' + r.rule[0]); li.append(el('span', '', r.label), el('b', '', RL[r.rule] || r.rule)); return li; })); };
+      const load = () => fetch('/api/ws/trust?lang=' + lang).then((r) => r.json()).then(draw).catch(() => {});
+      for (const k of ['full', 'ask', 'manual']) { const b = btn('sec', AU[k][0], async () => { paint(k); await postJ('/api/ws/trust', { mode: k, lang }); load(); }); b.dataset.k = k; row.append(b); }
+      au.append(row, hint, rules); paint('ask');
+      load();
       box.append(grid, au, now);
     } else box.append(grid, now);
     return box;
@@ -3423,6 +3428,10 @@ const ico = {
   .freebar span { cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accText, #e8a33d) 55%, transparent); text-underline-offset: 3px; }
   .freebar[hidden] { display: none; }
   .au66 .aug { display: flex; flex-wrap: wrap; gap: 8px; }
+  .au66r { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
+  .au66r li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 10px; border-radius: 8px; background: color-mix(in srgb, currentColor 5%, transparent); }
+  .au66r li b { font-weight: 600; white-space: nowrap; }
+  .au66r li.au66n b { opacity: .7; }
   .au66 .aug button.on { border-color: var(--accText, #e8a33d); background: color-mix(in srgb, var(--accText, #e8a33d) 14%, transparent); font-weight: 700; }
   .iroad { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-top: 10px; }
   .iroad > div { display: grid; gap: 4px; padding: 12px; border-radius: 12px; border: 1px solid var(--line, #2b2d30); }
