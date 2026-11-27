@@ -5,7 +5,7 @@
 import type { DB } from './partner.js';
 import { cleanSite, updateLiveSite } from './modules.js';
 
-export type ActionKind = 'site.edit' | 'setting' | 'review.set' | 'partner.add';
+export type ActionKind = 'site.edit' | 'setting' | 'review.set' | 'partner.add' | 'lead.edit';
 export type Action = { id: number; at: string; actor: string; kind: ActionKind; target: string; label: string; before: unknown; after: unknown; ok: number; task: number | null; undone: string | null; undoable: boolean };
 
 let ready = false;
@@ -34,7 +34,7 @@ export async function setSetting(db: DB, client: number, key: string, value: str
   await logAction(db, { client, actor: 'vax', kind: 'setting', target: key, label, before: was, after: value, task });
 }
 
-const UNDOABLE: ActionKind[] = ['site.edit', 'setting', 'review.set', 'partner.add'];
+const UNDOABLE: ActionKind[] = ['site.edit', 'setting', 'review.set', 'partner.add', 'lead.edit'];
 const SETTING_OK = /^(ws_trust_|biz_partner_public_|biz_ref_rate_)\d+$/; // only settings VAX itself changes for this person
 
 export async function listActions(db: DB, client: number, limit = 50): Promise<Action[]> {
@@ -71,6 +71,11 @@ export async function undoAction(db: DB, client: number, id: number): Promise<{ 
     const used = await db.prepare("SELECT 1 FROM biz_leads l JOIN biz_refs r ON l.source = 'ref_' || r.code WHERE r.id = ? LIMIT 1").bind(ref).first();
     if (used) return { ok: false, error: 'used' };
     await db.prepare('DELETE FROM biz_refs WHERE id = ? AND biz_id = ?').bind(ref, biz).run();
+  } else if (a.kind === 'lead.edit') {
+    const [biz, lead] = String(a.target).split(':').map(Number);
+    if (!(await db.prepare('SELECT 1 FROM biz WHERE id = ? AND owner_id = ?').bind(biz, client).first())) return { ok: false, error: 'not yours' };
+    if (!before) return { ok: false, error: 'no state' };
+    await db.prepare('UPDATE biz_leads SET status = ?, note = ?, assignee = ? WHERE id = ? AND biz_id = ?').bind(before.status, before.note ?? null, before.assignee ?? null, lead, biz).run();
   } else return { ok: false, error: 'cannot undo' };
   await db.prepare("UPDATE actions SET undone_at = datetime('now') WHERE id = ?").bind(id).run();
   await logAction(db, { client, actor: 'person', kind: a.kind, target: a.target, label: 'Отмена: ' + a.label, before: after, after: before, task: a.task_id });

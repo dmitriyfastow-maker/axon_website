@@ -296,8 +296,15 @@ export async function handleBiz(db: DB, request: Request, path: string, ai: AiBi
           b.next !== undefined ? b.next : cur.next,
         ) ?? '';
       }
+      const before = await db.prepare('SELECT status, note, assignee FROM biz_leads WHERE id = ? AND biz_id = ?').bind(Number(lm[1]), a.id).first<{ status: string; note: string | null; assignee: string | null }>().catch(() => null);
       await db.prepare(`UPDATE biz_leads SET status = COALESCE(NULLIF(?, ''), status), note = COALESCE(?, note), assignee = CASE WHEN ? IS NULL THEN assignee ELSE NULLIF(?, '') END WHERE id = ? AND biz_id = ?${scope}`)
         .bind(status, note, assignee, assignee ?? '', Number(lm[1]), a.id, (me.email || '').toLowerCase()).run();
+      // VAX Core-2: CRM changes go into the owner's action journal with before/after, so they can be undone.
+      const after = await db.prepare('SELECT status, note, assignee FROM biz_leads WHERE id = ? AND biz_id = ?').bind(Number(lm[1]), a.id).first<{ status: string; note: string | null; assignee: string | null }>().catch(() => null);
+      if (before && after && JSON.stringify(before) !== JSON.stringify(after)) {
+        const ownerId = (await db.prepare('SELECT owner_id FROM biz WHERE id = ?').bind(a.id).first<{ owner_id: number }>().catch(() => null))?.owner_id;
+        if (ownerId) { const { logAction } = await import('./actions.js'); await logAction(db, { client: ownerId, actor: owner ? 'person' : 'staff', kind: 'lead.edit', target: `${a.id}:${lm[1]}`, label: `Заявка #${lm[1]}: ${before.status !== after.status ? `${before.status} → ${after.status}` : 'заметка/сумма/ответственный'}${owner ? '' : ` (${(me.email || '').toLowerCase()})`}`, before, after }); }
+      }
       if (status) { await actTable(db); await db.prepare('INSERT INTO biz_activity (biz_id, lead_id, who, text) VALUES (?, ?, ?, ?)').bind(a.id, Number(lm[1]), (me.email || 'owner').toLowerCase(), `→ ${status}`).run().catch(() => {}); }
       return json(200, { ok: true });
     }

@@ -31,17 +31,27 @@ export async function usageState(db: DB): Promise<{ month: string; budgetUsd: nu
   return { month: month(), budgetUsd, spentUsd: Math.round(items.reduce((a, x) => a + x.overUsd, 0) * 100) / 100, items };
 }
 
+/** Dmitry 28.11: the overage budget is a ceiling, and Cloudflare reports charges with a delay — so ordinary work stops at
+ *  80% of it (a safety margin) and only critical work may use the rest. Never past the budget. */
+export const SAFE_SHARE = 0.8;
 /** May new work use `need` more of this resource? Inside the included amount — yes; past it — only within the budget. */
-export async function canUse(db: DB, r: Res, need: number): Promise<boolean> {
+export async function canUse(db: DB, r: Res, need: number, critical = false): Promise<boolean> {
   const s = await usageState(db), it = s.items.find((x) => x.res === r)!;
   if (it.used + need <= it.included) return true;
   const extra = Math.max(0, it.used + need - it.included) / RES[r].per * RES[r].usdPer;
-  return s.spentUsd - it.overUsd + extra <= s.budgetUsd;
+  return s.spentUsd - it.overUsd + extra <= s.budgetUsd * (critical ? 1 : SAFE_SHARE);
 }
 
 /** Hourly: one warning per level per month to the owner. */
 export async function usageAlerts(db: DB, notify: (t: string) => Promise<unknown>) {
   const s = await usageState(db);
+  for (const lv of [50, 80, 100]) {
+    if (!s.budgetUsd || s.spentUsd < (s.budgetUsd * lv) / 100) continue;
+    const bk = `use_alert_budget_${s.month}_${lv}`;
+    if (await num(db, bk)) continue;
+    await notify(`💳 Cloudflare сверх включённого: $${s.spentUsd} из разрешённых $${s.budgetUsd} (${lv}%) за ${s.month}.${lv >= 80 ? ' Обычные фоновые задачи с платным ресурсом теперь ждут в очереди; идут только критичные, в пределах бюджета.' : ''}`).catch(() => {});
+    await db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(bk, '1').run();
+  }
   for (const it of s.items) {
     if (it.level === 'ok') continue;
     const key = `use_alert_${it.res}_${s.month}_${it.level}`;
