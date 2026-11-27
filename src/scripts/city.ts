@@ -10,7 +10,9 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
-type CChat = { id: number; title: string; project: number | null; msgs: number; results: number; last: string | null; site: number; doc: number; tool: number; img: number };
+type CChat = { id: number; title: string; project: number | null; msgs: number; results: number; last: string | null; site: number; doc: number; tool: number; img: number; st?: 'ok' | 'warn' | 'err' | 'run' | 'idle' | null; tk?: { id: number; title: string; status: string; note: string | null; goal: string } };
+/** VAX Core-1: the building's light is its latest task's state. */
+const ST_COLOR: Record<string, number> = { ok: 0x2ecc71, warn: 0xf2a93b, err: 0xe5484d, run: 0x57d3e6, idle: 0x8a8f98 };
 type CProj = { id: number; name: string; chats: number; results: number; last: string | null };
 export type CityOpts = {
   lang: string;
@@ -165,7 +167,11 @@ export function openCity(o: CityOpts): void {
     const msgs = el('div', 'c-pb0'); msgs.style.cssText = 'display:grid;gap:6px'; msgs.append(el('small', '', '…'));
     fetch('/api/ws/chat/' + c.id).then((r) => r.json()).then((j) => { msgs.replaceChildren(...(j?.msgs || []).slice(-4).map((m: any) => el('div', 'c-msg' + (m.role === 'user' ? ' u' : ''), String(m.content || (m.doc?.title ? '📄 ' + m.doc.title : '')).replace(/\[\[[^\]]*\]\]/g, '').replace(/\s+/g, ' ').slice(0, 260)))); }).catch(() => msgs.replaceChildren());
     const row = el('div', 'c-row'); const eb = el('button', 'c-pri', t.enter); eb.type = 'button'; eb.onclick = () => enterOffice(c); const ob = el('button', 'c-sec2', t.open + ' →'); ob.type = 'button'; ob.onclick = () => { close(); o.openChat(c.id); }; row.append(eb, ob);
-    showPanel(p ? '📁 ' + p.name : t.solo, c.title, [chips, taskForm(t.taskC, (q) => o.task(q, c.id, null)), el('div', 'c-sec', t.last), msgs, row]);
+    // VAX Core-1: the same task card as in the chat — its state and, when it failed or was cut, «Continue».
+    const SW: Record<string, Record<string, string>> = { ru: { ok: '🟢 Готово и проверено', warn: '🟠 Ждёт вашего решения', err: '🔴 Не получилось', run: '🔵 В работе', idle: '⚪ Давно без дела', task: 'Последняя задача', again: '↻ Продолжить' }, ua: { ok: '🟢 Готово й перевірено', warn: '🟠 Чекає вашого рішення', err: '🔴 Не вийшло', run: '🔵 У роботі', idle: '⚪ Давно без справ', task: 'Останнє завдання', again: '↻ Продовжити' }, en: { ok: '🟢 Done and checked', warn: '🟠 Waits for your decision', err: '🔴 Did not work', run: '🔵 In progress', idle: '⚪ Idle for a while', task: 'Latest task', again: '↻ Continue' } };
+    const sw = SW[o.lang] || SW.en, stRow = el('div', 'c-sec');
+    if (c.st) { stRow.append(el('b', '', sw[c.st] || ''), ...(c.tk ? [el('small', '', ` · ${sw.task}: ${c.tk.title}`)] : [])); if (c.st === 'err' && c.tk) { const ab = el('button', 'c-sec2', sw.again); ab.type = 'button'; ab.onclick = () => o.task(c.tk!.goal, c.id, null); stRow.append(ab); } }
+    showPanel(p ? '📁 ' + p.name : t.solo, c.title, [chips, ...(c.st ? [stRow] : []), taskForm(t.taskC, (q) => o.task(q, c.id, null)), el('div', 'c-sec', t.last), msgs, row]);
   }
   function projPanel(pid: number | null) {
     const p = projects.find((x) => x.id === pid), list = chats.filter((c) => (pid ? c.project === pid : !c.project || !projects.some((x) => x.id === c.project)));
@@ -265,7 +271,7 @@ export function openCity(o: CityOpts): void {
       const m = new THREE.Mesh(new THREE.BoxGeometry(2.3, h, 2.3), mat);
       m.position.set(x, h / 2 + 0.3, z); m.rotation.y = -ang; m.userData = { kind: 'chat', id: c.id }; scene.add(m); pickables.push(m);
       buildings.push({ c, mesh: m, mat, base: mat.emissiveIntensity });
-      if (c.results) { const bcn = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 12), new THREE.MeshBasicMaterial({ color: c.site ? 0xf2a93b : 0x57d3e6 })); bcn.position.set(x, h + 0.75, z); bcn.userData = { blink: Math.random() * 6 }; scene.add(bcn); beacons.push(bcn); }
+      if (c.results || c.st) { const bcn = new THREE.Mesh(new THREE.SphereGeometry(c.st === 'err' || c.st === 'warn' ? 0.45 : 0.32, 12, 12), new THREE.MeshBasicMaterial({ color: c.st ? ST_COLOR[c.st] : c.site ? 0xf2a93b : 0x57d3e6 })); bcn.position.set(x, h + 0.75, z); bcn.userData = { blink: Math.random() * 6 }; scene.add(bcn); beacons.push(bcn); }
     });
     lbl.dataset.h = String(maxH);
     labels[labels.length - 1].pos.y = maxH + 2.6;

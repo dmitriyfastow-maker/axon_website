@@ -285,7 +285,8 @@ const ico = {
   type R = Record<string, any>;
   type Doc = { title: string; body: string; app?: boolean };
   type Site = { lang?: string; tone: string; style?: string; kicker?: string; details?: string[]; steps?: string[]; faq?: { q: string; a: string }[]; imgs?: string[]; img?: string; promise?: string; title: string; sub: string; about: string; services: string[]; cta: string; ask?: string; url?: string; slug?: string };
-  type Msg = { id?: number; role: 'user' | 'assistant'; content: string; tool?: ToolSpec; doc?: Doc; image?: string; deploy?: string; site?: Site; pub?: string; pinned?: boolean; retry?: string };
+  type Msg = { id?: number; role: 'user' | 'assistant'; content: string; tool?: ToolSpec; doc?: Doc; image?: string; deploy?: string; site?: Site; pub?: string; pinned?: boolean; retry?: string; task?: VTask; vol?: { q: string; packs: number[] }; down?: string };
+  type VTask = { id: number; chat?: number | null; kind: string; title: string; goal: string; status: string; steps: { k: string; s: string }[]; result: { msg?: number; url?: string } | null; note: string | null };
   type Chat = { id: number; title: string; msgs?: Msg[]; project?: number };
   type Proj = { id: number; name: string; biz?: number | null };
   type Mem = { niche: string; goals: string; project: string; limits: string };
@@ -806,6 +807,11 @@ const ico = {
     if (m.deploy?.startsWith('order:')) d.append(orderCard(m));
     else if (m.deploy) d.append(btn('pri sm', `${T.dep}: ${m.deploy === 'partner' ? T.parCab : T[m.deploy]}`, () => panel(m.deploy!)));
     // A task that did not go through: one tap sends it again (the failed pair leaves the chat first).
+    if (m.task) d.append(taskCard(m.task));
+    if (m.down) { const dq = m.down, row = el('div', 'choice'); const L = (({ ru: ['↻ Повторить', 'Ответить базовой моделью'], ua: ['↻ Повторити', 'Відповісти базовою моделлю'] } as R)[lang]) || ['↻ Try again', 'Answer with the base model'];
+      row.append(btn('pri sm', L[0], () => { row.remove(); ask(dq); }), btn('sec sm', L[1], () => { row.remove(); baseOnce = true; ask(dq); })); d.append(row); }
+    if (m.vol) { const vq = m.vol.q, row = el('div', 'choice'); const L = (({ ru: ['Перейти на тариф больше', 'Докупить объём', 'Продолжить на базовой модели'], ua: ['Перейти на більший тариф', 'Докупити обсяг', 'Продовжити на базовій моделі'] } as R)[lang]) || ['Move to a bigger plan', 'Top up volume', 'Continue on the base model'];
+      row.append(btn('pri sm', L[0], () => openProf('plan')), ...(m.vol.packs.length ? [btn('sec sm', L[1], () => openProf('plan'))] : []), btn('sec sm', L[2], () => { baseOk = true; row.remove(); ask(vq); })); d.append(row); }
     if (m.retry) { const rq = m.retry; d.append(btn('pri sm', (({ ru: '↻ Повторить', ua: '↻ Повторити' } as R)[lang] || '↻ Repeat'), () => { const i = S.msgs.indexOf(m); if (i > 0) S.msgs.splice(i - 1, 2); nodes.get(m)?.previousElementSibling?.remove(); d.remove(); ask(rq); })); }
     d.append(msgBar(m));
     log.append(d);
@@ -900,7 +906,7 @@ const ico = {
     if (seq !== openSeq) return;
     await useProject(c?.project);
     if (seq !== openSeq) return;
-    drawChats(); drawAll();
+    drawChats(); drawAll(); attachTasks(id);
     const last = [...S.msgs].reverse().find(hasArt);
     const lv = level();
     // 20.11: its own latest result first; the chat's board only when it has several; otherwise no canvas.
@@ -920,6 +926,32 @@ const ico = {
     box.append(el('span', '', T.nextH), row); log.append(box); log.scrollTop = log.scrollHeight;
   }
 
+  /* ---------- VAX Core-1: the task card — the same server task the voice panel and the city show ---------- */
+  const TK = (({ ru: { understand: 'Понять задачу', write: 'Написать', photos: 'Подобрать фото', publish: 'Опубликовать', check: 'Проверить результат', change: 'Внести изменения', save: 'Сохранить версию', code: 'Написать код', assemble: 'Собрать', build: 'Собрать инструмент', draw: 'Нарисовать', brief: 'Подготовить бриф', handoff: 'Передать в производство', done: 'Готово и проверено', failed: 'Не получилось', waiting: 'Ждёт вашего решения', running: 'В работе', cut: 'Прервано', again: '↻ Продолжить', steps: 'Шаги', why: { promise: 'был только текст без результата', cut: 'результат оборвался', 'no change': 'изменение не применилось', 'no page': 'нет сайта в Vaxo', cannot: 'этого нельзя сделать здесь', interrupted: 'связь или сервер прервались' } },
+    ua: { understand: 'Зрозуміти завдання', write: 'Написати', photos: 'Підібрати фото', publish: 'Опублікувати', check: 'Перевірити результат', change: 'Внести зміни', save: 'Зберегти версію', code: 'Написати код', assemble: 'Зібрати', build: 'Зібрати інструмент', draw: 'Намалювати', brief: 'Підготувати бриф', handoff: 'Передати у виробництво', done: 'Готово й перевірено', failed: 'Не вийшло', waiting: 'Чекає вашого рішення', running: 'У роботі', cut: 'Перервано', again: '↻ Продовжити', steps: 'Кроки', why: { promise: 'був лише текст без результату', cut: 'результат обірвався', 'no change': 'зміна не застосувалася', 'no page': 'немає сайту у Vaxo', cannot: 'цього не можна зробити тут', interrupted: 'звʼязок або сервер перервалися' } } } as R)[lang]) || { understand: 'Understand the task', write: 'Write', photos: 'Pick photos', publish: 'Publish', check: 'Check the result', change: 'Make the change', save: 'Save a version', code: 'Write the code', assemble: 'Assemble', build: 'Build the tool', draw: 'Draw', brief: 'Prepare the brief', handoff: 'Hand over to production', done: 'Done and checked', failed: 'Did not work', waiting: 'Waits for your decision', running: 'In progress', cut: 'Interrupted', again: '↻ Continue', steps: 'Steps', why: { promise: 'there was only text, no result', cut: 'the result was cut off', 'no change': 'the change did not apply', 'no page': 'no site in Vaxo', cannot: 'this cannot be done here', interrupted: 'the connection or the server dropped' } };
+  function taskCard(t: VTask) {
+    const st = t.note === 'interrupted' ? 'cut' : t.status;
+    const box = el('details', 'tcard t-' + st);
+    const sum = el('summary', '');
+    const why = t.status === 'failed' && t.note ? ` — ${(TK.why as R)[t.note] || t.note}` : '';
+    sum.append(el('span', 'tdot'), el('b', '', (TK as R)[st] || st), el('span', 'tsteps', `${why} · ${t.steps.filter((x) => x.s === 'done').length}/${t.steps.length}`));
+    const ol = el('ol', '');
+    for (const x of t.steps) ol.append(el('li', 's-' + x.s, (x.s === 'done' ? '✓ ' : x.s === 'failed' ? '✕ ' : x.s === 'doing' ? '… ' : '○ ') + ((TK as R)[x.k] || x.k)));
+    box.append(sum, ol);
+    if (st === 'cut' || (t.status === 'failed' && t.note !== 'no page' && t.note !== 'cannot')) box.append(btn('pri sm', TK.again, () => ask(t.goal)));
+    return box;
+  }
+  /** Puts each task card under the answer it produced; an interrupted task without an answer shows at the end of the chat. */
+  async function attachTasks(chatId: number) {
+    if (!S.signed || !chatId) return;
+    const d = await (await fetch(`/api/ws/tasks?chat=${chatId}&limit=40`).catch(() => null))?.json().catch(() => null);
+    if (!d?.tasks || S.cur !== chatId) return;
+    for (const t of d.tasks as VTask[]) {
+      const m = t.result?.msg ? S.msgs.find((x) => x.id === t.result!.msg) : null;
+      if (m) { m.task = t; const n = nodes.get(m); n?.querySelector('.tcard')?.remove(); n?.insertBefore(taskCard(t), n.querySelector('.mbar')); }
+      else if (t.note === 'interrupted' && !log.querySelector(`[data-task="${t.id}"]`)) { const c = taskCard(t); c.dataset.task = String(t.id); log.append(c); }
+    }
+  }
   function workIndicator(q: string) {
     const W = ({ ru: [['Понимаю задачу', 'Думаю, как сделать лучше всего', 'Проверяю результат'], { site: 'Собираю сайт', trip: 'Строю маршрут и бюджет', calc: 'Считаю', game: 'Пишу игру', web: 'Ищу в интернете', doc: 'Пишу документ' }],
       ua: [['Розумію завдання', 'Думаю, як зробити найкраще', 'Перевіряю результат'], { site: 'Збираю сайт', trip: 'Будую маршрут і бюджет', calc: 'Рахую', game: 'Пишу гру', web: 'Шукаю в інтернеті', doc: 'Пишу документ' }],
@@ -945,6 +977,14 @@ const ico = {
     S.msgs.push(mine); drawMsg(mine);
     // 20.11: Vax at work — the raccoon (or the VAXO core, if the person turned the raccoon off) and what he does right now.
     const wait = workIndicator(q); log.append(wait); log.scrollTop = log.scrollHeight;
+    // VAX Core-1: once the server opens the task, the indicator shows its real current step.
+    const poll = S.signed ? setInterval(async () => {
+      if (!wait.isConnected) { clearInterval(poll); return; }
+      const d = await (await fetch('/api/ws/tasks?active=1&limit=3').catch(() => null))?.json().catch(() => null);
+      const t = (d?.tasks as VTask[] | undefined)?.find((x) => x.goal && q.includes(x.goal.slice(0, 40)));
+      const cur = t?.steps.find((x) => x.s === 'doing');
+      if (cur && wait.dataset.lost !== '1') { wait.dataset.hold = '1'; const tx = wait.querySelector('.vxw-t'); if (tx) tx.textContent = `${(TK as R)[cur.k] || cur.k} · ${t!.steps.findIndex((x) => x === cur) + 1}/${t!.steps.length}`; } // hold stops the guessed texts for good
+    }, 1500) : 0;
     const history = S.msgs.slice(-15, -1).map(({ role, content }) => ({ role, content }));
     // 20.11 (found live): switching to another chat while Vax was answering put the answer into the chat now open.
     // The answer belongs to the chat it was asked in; if the person moved away, it stays there and a note says it is ready.
@@ -952,10 +992,13 @@ const ico = {
     let say: Msg = { role: 'assistant', content: T.err };
     let baseTier = false, lost = false;
     try {
-      const r = await post('/api/ws/ask', { q, lang, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, mode: S.mode, model: MODEL, chat: S.signed ? S.cur : 0, project: S.pendingProject || S.proj?.id || 0, ...(S.signed ? {} : { history, memory: S.memory }) });
+      const r = await post('/api/ws/ask', { q, lang, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, mode: S.mode, model: MODEL, ...(baseOk || baseOnce ? { base: true } : {}), chat: S.signed ? S.cur : 0, project: S.pendingProject || S.proj?.id || 0, ...(S.signed ? {} : { history, memory: S.memory }) });
       if (r.status >= 520) throw new Error('lost'); // Cloudflare: the connection to the worker broke
       const d = await r.json();
-      if (r.status === 429) say.content = d.error === 'hour' ? (({ ru: 'Очень много сообщений за час — дайте мне пару минут.', ua: 'Дуже багато повідомлень за годину — дайте мені кілька хвилин.' } as R)[lang] || 'That was a lot of messages in one hour. Give me a few minutes.') : d.error === 'guest' ? T.guestLimit : d.reset ? (d.error === 'month' ? T.lim.outMonth : d.error === 'week' ? T.lim.outWeek : T.lim.outDay).replace('{t}', when(d.reset)) : T.limit;
+      // Dmitry 27.11: the strong-model volume is spent — the person chooses: a bigger plan, a top-up, or the base model.
+      if (r.status === 503 && d.error === 'strong_down') { say = { role: 'assistant', content: (({ ru: 'Сильная модель сейчас не отвечает (сбой у поставщика ИИ). Объём не списан. Можно повторить через пару минут или получить ответ базовой моделью прямо сейчас — она проще.', ua: 'Сильна модель зараз не відповідає (збій у постачальника ШІ). Обсяг не списано. Можна повторити за кілька хвилин або отримати відповідь базовою моделлю просто зараз — вона простіша.' } as R)[lang] || 'The strong model is not answering right now (an AI provider outage). Nothing was taken from your volume. Try again in a few minutes, or get an answer from the simpler base model now.'), down: q } as Msg; }
+      else if (r.status === 402 && d.error === 'volume') { say = { role: 'assistant', content: (({ ru: `Объём сильных моделей на этот месяц закончился — он обновится ${when(d.reset)}. Все возможности VAXO остаются вашими; что сделать сейчас — выберите ниже. Без вашего выбора я не переключусь на более слабую модель.`, ua: `Обсяг сильних моделей на цей місяць закінчився — він оновиться ${when(d.reset)}. Усі можливості VAXO залишаються вашими; що зробити зараз — оберіть нижче. Без вашого вибору я не перемкнуся на слабшу модель.` } as R)[lang] || `This month’s strong-model volume is used up — it renews ${when(d.reset)}. Every VAXO feature stays yours; choose below what to do now. I will not switch to a weaker model without your choice.`), vol: { q, packs: d.packs || [] } } as Msg; }
+      else if (r.status === 429) say.content = d.error === 'hour' ? (({ ru: 'Очень много сообщений за час — дайте мне пару минут.', ua: 'Дуже багато повідомлень за годину — дайте мені кілька хвилин.' } as R)[lang] || 'That was a lot of messages in one hour. Give me a few minutes.') : d.error === 'guest' ? T.guestLimit : d.reset ? (d.error === 'month' ? T.lim.outMonth : d.error === 'week' ? T.lim.outWeek : T.lim.outDay).replace('{t}', when(d.reset)) : T.limit;
       else if (d.ok) {
         say = { id: d.id ?? undefined, role: 'assistant', content: d.reply, tool: d.tool || undefined, doc: d.doc || undefined, image: d.image, deploy: d.deploy || undefined, site: d.site || undefined };
         if (d.uid) mine.id = d.uid;
@@ -983,7 +1026,7 @@ const ico = {
     // may still have finished on the server: look for its answer for up to 3 minutes before saying it failed, and offer
     // to repeat the task with one tap instead of making the person type it again.
     if (lost && S.signed) {
-      wait.dataset.hold = '1'; wait.querySelector('.vxw-t')!.textContent = (({ ru: 'Связь прервалась — проверяю, сохранился ли ответ…', ua: 'Звʼязок перервався — перевіряю, чи зберіглася відповідь…' } as R)[lang] || 'The connection dropped — checking whether the answer was saved…');
+      wait.dataset.hold = '1'; wait.dataset.lost = '1'; wait.querySelector('.vxw-t')!.textContent = (({ ru: 'Связь прервалась — проверяю, сохранился ли ответ…', ua: 'Звʼязок перервався — перевіряю, чи зберіглася відповідь…' } as R)[lang] || 'The connection dropped — checking whether the answer was saved…');
       for (let k = 0; k < 18 && lost; k++) {
         await new Promise((ok) => setTimeout(ok, 10000));
         const d = await (await fetch('/api/ws').catch(() => null))?.json().catch(() => null);
@@ -997,6 +1040,8 @@ const ico = {
       }
     }
     if (lost) say = { role: 'assistant', content: (({ ru: 'Связь прервалась, и ответ не сохранился. Нажмите «Повторить» — задача уйдёт заново, писать её ещё раз не нужно.', ua: 'Звʼязок перервався, і відповідь не збереглася. Натисніть «Повторити» — завдання піде знову, писати його ще раз не треба.' } as R)[lang] || 'The connection dropped and the answer was not saved. Tap “Repeat” to send the task again — no need to type it.'), retry: q } as Msg;
+    if (poll) clearInterval(poll);
+    baseOnce = false;
     if (say.content === T.err) say.retry = q;
     wait.remove();
     if (away()) {
@@ -1008,6 +1053,7 @@ const ico = {
       return;
     }
     S.msgs.push(say); drawMsg(say);
+    if (S.signed) attachTasks(S.cur);
     // 19.11: the person asked to build — Vax builds the site right away instead of waiting for one more click.
     if (say.deploy === 'site' && !S.mods?.site && /собра|постро|созда|сдела|запусти|build|make|create|зібра|створ|зроби/i.test(q)) setTimeout(() => { panel('site'); const f = cvBody.querySelector<HTMLFormElement>('form.pf'); const inp = f?.querySelector('input'); if (f && inp?.value) f.requestSubmit(); }, 400);
     if (voiceTurn && say.content) { voiceTurn = false; setTimeout(() => sayAloud(say), 150); }
@@ -1304,6 +1350,8 @@ const ico = {
     return box;
   }
   // 18.11: a game or an interactive app runs live here; download, full screen, its code and its history.
+  let baseOnce = false; // one answer on the base model while the strong one is down
+  let baseOk = false; // the person agreed this session to continue on the base model after the volume ran out
   const autoFixed = new Set<number>(); // chats where Vax already fixed an app by itself once (no loops)
   function appView(m: Msg) {
     const AT = ({ ru: { full: '⛶ На весь экран', dl: '⬇ Скачать', code: '</> Код', run: '▶ Запустить', save: 'Сохранить', saved: 'Сохранено', again: '↻ Заново', ask: 'Улучшить', askQ: 'Улучши игру/приложение «{t}»: ' }, ua: { full: '⛶ На весь екран', dl: '⬇ Завантажити', code: '</> Код', run: '▶ Запустити', save: 'Зберегти', saved: 'Збережено', again: '↻ Заново', ask: 'Покращити', askQ: 'Покращ гру/застосунок «{t}»: ' }, en: { full: '⛶ Full screen', dl: '⬇ Download', code: '</> Code', run: '▶ Run', save: 'Save', saved: 'Saved', again: '↻ Restart', ask: 'Improve', askQ: 'Improve the game/app “{t}”: ' } } as Record<string, Record<string, string>>)[lang] || {};
@@ -2617,6 +2665,12 @@ const ico = {
           return false;
         },
         fresh: () => fresh(),
+        taskNow: async (running: boolean) => {
+          const d = await (await fetch(running ? '/api/ws/tasks?active=1&limit=1' : `/api/ws/tasks?chat=${S.cur}&limit=1`).catch(() => null))?.json().catch(() => null);
+          const t = (d?.tasks as VTask[] | undefined)?.[0];
+          if (!t || (!running && t.chat !== S.cur)) return null;
+          return { title: t.title, status: t.status, steps: t.steps.map((x) => ({ label: (TK as R)[x.k] || x.k, s: x.s })) };
+        },
         city: () => openCityView(),
         vocab: () => [...S.projects.map((p) => p.name), ...S.chats.slice(0, 8).map((c) => c.title.split(/\s+/).slice(0, 4).join(' '))].join(', '),
         nav: () => { const p = pj(); if (!p) return null; const list = S.chats.filter((c) => c.project === p.id).slice(0, 8); return list.length > 1 ? { head: VH.chats, items: list.map((c) => ({ label: c.title, on: c.id === S.cur, go: () => openChat(c.id) })) } : null; },
@@ -3348,6 +3402,14 @@ const ico = {
   .npj .ex button { border: 1px solid var(--line2, #ccc); background: none; color: var(--ink); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13.5px; cursor: pointer; }
   .appv { display: grid; gap: 10px; }
   .appv .appf { width: 100%; height: min(72vh, 760px); border: 1px solid var(--line, #2b2d30); border-radius: 14px; background: #fff; }
+  .tcard { margin: 8px 0 2px; border: 1px solid var(--line, #e3e1dc); border-radius: 12px; padding: 6px 10px; font-size: 13px; max-width: 520px; }
+  .tcard summary { cursor: pointer; display: flex; align-items: center; gap: 8px; list-style: none; }
+  .tcard summary::-webkit-details-marker { display: none; }
+  .tcard .tdot { width: 8px; height: 8px; border-radius: 50%; background: #9aa0a6; flex: none; }
+  .tcard.t-done .tdot { background: #2e9e5b; } .tcard.t-failed .tdot, .tcard.t-cut .tdot { background: #d64545; } .tcard.t-waiting .tdot { background: #e08a1e; } .tcard.t-running .tdot { background: #3b82f6; }
+  .tcard .tsteps { opacity: .65; }
+  .tcard ol { margin: 6px 0 4px; padding-left: 18px; } .tcard li { margin: 2px 0; opacity: .85; } .tcard li.s-failed { color: #d64545; } .tcard li.s-todo { opacity: .5; }
+  .tcard .pri { margin: 4px 0; }
   .appv .apperr { margin: 0 0 8px; padding: 8px 12px; border-radius: 10px; background: #fff4e5; color: #8a4b00; display: flex; gap: 10px; align-items: center; font-size: 14px; }
   .appv .src { min-height: 260px; font: 12px/1.45 ui-monospace, monospace; }
   dialog.vmode { width: min(560px, 96vw); max-height: 94vh; border: 0; border-radius: 26px; padding: 0; background: #0f1012; color: #f3f3f1; }

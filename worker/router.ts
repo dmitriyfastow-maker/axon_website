@@ -147,7 +147,9 @@ export async function claudeReply(db: DB, route: Route, system: string, messages
       model: tier.model,
       // 27.11 (live test): an Opus game at effort «high» spent all 16 000 tokens on thinking (thinking counts toward
       // max_tokens), wrote no page, took 3 min and fell back to the free model. Apps get room and medium effort, streamed.
-      max_tokens: app ? 48000 : (route as { deep?: boolean }).deep ? 16000 : 4000,
+      // 27.11 (benchmark): Opus at «high» also spent a plain 4 000-token answer on thinking (PWA, mobile app, API → empty
+      // text, paid, then the free model). Thinking models get room; only tokens really used are paid.
+      max_tokens: app ? 48000 : (route as { deep?: boolean }).deep ? 16000 : tier.effort === 'high' && !haiku ? 16000 : 4000,
       ...(haiku ? {} : { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' }),
       output_config: { effort: app ? 'medium' : tier.effort },
       // Web search (17.11): only when the message needs fresh facts and the model is not Haiku (≈$0.10 a search).
@@ -180,7 +182,8 @@ export async function claudeReply(db: DB, route: Route, system: string, messages
     // Audit R1 (26.11): a long game can hit max_tokens before [[/APP]] — the client got a cut page marked «done».
     // Ask Claude to continue from the exact spot (at most 2 times) and glue the pieces together.
     const said = () => parts.filter((b) => b.type === 'text').map((b) => b.text).join('');
-    for (let i = 0; i < 2 && r.stop_reason === 'max_tokens' && (route as { app?: boolean }).app && /\[\[APP:/i.test(said()) && !/\[\[\/APP\]\]/i.test(said()); i++) {
+    // 27.11 (benchmark): the model may start an app on its own (a shop, a cabinet) without app mode — continue it too.
+    for (let i = 0; i < 3 && r.stop_reason === 'max_tokens' && /\[\[APP:/i.test(said()) && !/\[\[\/APP\]\]/i.test(said()); i++) {
       params.messages = [...params.messages, { role: 'assistant', content: said().trimEnd() }, { role: 'user', content: 'Your reply was cut off by the length limit. Continue EXACTLY from the last character you wrote — no repetition, no greeting, no code fence, no explanation — and finish the page, then write [[/APP]].' }];
       r = await call();
       usd += costUsd(tier.model, r.usage);

@@ -12,6 +12,8 @@ export type Hud = {
   canvas?: () => Node | null; // a copy of this chat's canvas
   stats?: () => [string, string][];
   feed?: () => { role: string; text: string }[];
+  /** VAX Core-1: the real server task of this chat (running, or the last one) with its steps already in words. */
+  taskNow?: (running: boolean) => Promise<{ title: string; status: string; steps: { label: string; s: string }[] } | null>;
   nav?: () => { head: string; items: { label: string; on?: boolean; go: () => Promise<void> | void }[] } | null;
   mount?: (holder: HTMLElement) => (() => void) | null; // the REAL canvas moves into the panel (works: open, edit, click)
   go?: (name: string) => Promise<boolean>; // «открой чат …» / «перейди в проект …»
@@ -112,7 +114,7 @@ const CSS = `
 .vxm .v-hv{position:absolute;height:min(100%,62vh);aspect-ratio:640/760;max-width:100%}
 .vxm .v-face .v-pose{position:absolute;opacity:0!important;width:2px;height:2px;pointer-events:none}
 .vxm .v-face::after{display:none}
-.vxm .v-tasks,.vxm .v-feed,.vxm .v-nav{padding:0 14px 8px;display:grid;gap:8px}
+.vxm .v-tk.v-err b{color:#e5484d}.vxm .v-tasks,.vxm .v-feed,.vxm .v-nav{padding:0 14px 8px;display:grid;gap:8px}
 .vxm .v-tk{border:1px solid var(--ln2);border-radius:14px;padding:10px 12px;background:color-mix(in srgb,var(--tx) 3%,transparent);display:grid;gap:6px;animation:vxin .45s cubic-bezier(.2,.8,.2,1) both}
 @keyframes vxin{from{opacity:0;transform:translateX(14px)}}
 .vxm .v-tk b{font-size:13.5px}.vxm .v-tk.v-ok b::after{content:" ✓";color:var(--ok)}
@@ -411,8 +413,16 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
     const work = WORK.find(([re]) => re.test(said))![1][lang] || WORK[WORK.length - 1][1].en;
     const s2t = setTimeout(() => { s1.classList.add('v-ok'); task(work); }, 900);
     set('think'); level = 0;
+    // The guessed steps above show at once; as soon as the server opens the task, its real steps replace them.
+    const real = (tk: { title: string; status: string; steps: { label: string; s: string }[] } | null) => {
+      if (!tk) return;
+      tasks.querySelector('.v-idle')?.remove(); tasks.querySelectorAll('.v-tk').forEach((e) => e.remove());
+      for (const x of [...tk.steps].reverse()) { const e = task((x.s === 'done' ? '✓ ' : x.s === 'failed' ? '✕ ' : x.s === 'doing' ? '… ' : '○ ') + x.label); if (x.s === 'done') e.classList.add('v-ok'); if (x.s === 'failed') e.classList.add('v-err'); }
+    };
+    const tp = H.taskNow ? setInterval(() => { H.taskNow!(true).then((tk) => { if (tk) { clearTimeout(s2t); real(tk); } }).catch(() => {}); }, 1500) : 0;
     const reply = await ask(said + (await frame()));
-    clearTimeout(s2t);
+    clearTimeout(s2t); if (tp) clearInterval(tp);
+    if (H.taskNow) await H.taskNow(false).then(real).catch(() => {});
     tasks.querySelectorAll('.v-tk').forEach((e) => e.classList.add('v-ok'));
     if (!alive) return;
     if (!reply?.text) { listen(); return; }
