@@ -18,6 +18,7 @@ import { getVersion, keepVersion, listVersions } from './versions.js';
 import type { DB } from './partner.js';
 import { claudeReply, routeFor, taskLevel } from './router.js';
 import { sanitizeTool, type ToolSpec } from './toolcore.js';
+import { mathNote } from './calc.js';
 import { md } from '../src/scripts/md.js';
 import { buildTool, pullChecklist, pullList, READY, tidyReply, WANTS_TOOL } from './tools.js';
 import { checkKeys, cleanCfg, listPayments, loadCfg, newPayment, publicCfg, saveCfg } from './sitepay.js';
@@ -385,7 +386,7 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
   const trust = trustV === '1';
   // 20.11 (tested live): «what day is it?» got «I do not know the date». The person's own date and time go into every turn.
   const now = (() => { const tz = cut(b.tz, 40) || 'Europe/Kyiv'; try { return new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date()) + ` (${tz})`; } catch { return new Date().toUTCString(); } })();
-  const sys = `NOW: ${now} — the person's local date and time; use it for «today», weekdays, deadlines and ages.\n` + (trust ? 'AUTONOMY ON.\n' : trustV === 'manual' ? 'AUTONOMY MANUAL: the person wants control — do exactly what they ask; give your ideas as short options (gain, risk, effort) and act on one only after their yes.\n' : '') + system(talk || lang, memory, mode) + state + (talk ? `\nThe person writes in ${LANGS[talk]}: answer in ${LANGS[talk]}, even if earlier replies were in another language.` : '') + (WANTS_TOOL.test(said) ? '\nA ready tool appears on the Canvas to the right of the chat (never say "below"). Do not ask for numbers: answer in 1–3 sentences and say they can enter their own values on the Canvas. Never write markers like [canvas: ...].' : '');
+  const sys = `NOW: ${now} — the person's local date and time; use it for «today», weekdays, deadlines and ages.\n` + (trust ? 'AUTONOMY ON.\n' : trustV === 'manual' ? 'AUTONOMY MANUAL: the person wants control — do exactly what they ask; give your ideas as short options (gain, risk, effort) and act on one only after their yes.\n' : '') + system(talk || lang, memory, mode) + state + (talk ? `\nThe person writes in ${LANGS[talk]}: answer in ${LANGS[talk]}, even if earlier replies were in another language.` : '') + mathNote(said) + (WANTS_TOOL.test(said) ? '\nA ready tool appears on the Canvas to the right of the chat (never say "below"). Do not ask for numbers: answer in 1–3 sentences and say they can enter their own values on the Canvas. Never write markers like [canvas: ...].' : '');
   const turns: { role: string; content: string }[] = [];
   // Attached files reach the model as their name plus what is on an image or in a document; recent ones in full.
   const all = [...history, { role: 'user' as const, content: forModel(q) }];
