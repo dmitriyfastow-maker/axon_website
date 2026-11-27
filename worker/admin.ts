@@ -124,7 +124,33 @@ async function headquarters(db: DB, st: Record<string, string>, leads: Record<st
   if (money.payouts_due) needs.push({ level: 2, icon: '💸', text: `${money.payouts_due} выплат партнёрам к оплате`, go: 'pay' });
   if (work.waiting) needs.push({ level: 3, icon: '✅', text: `${work.waiting} работ Claude ждут вашего «да»`, go: 'work' });
   needs.sort((a, b) => a.level - b.level);
-  return { numbers, needs: needs.slice(0, 5) };
+  return { numbers, needs: needs.slice(0, 5), offers: hqOffers(st) };
+}
+
+// 27.11 CRM HQ block 3 «Что VAX сделает сам»: at most 3 offers with «Да / Нет». Only things that are safe and can be
+// turned back in «🤖 Автопилот» (no money, prices or messages to people — those stay in worker/autonomy.ts as «never»).
+// «Нет» hides an offer for 14 days.
+const OFFERS: { id: string; key: string; icon: string; text: string; why: string }[] = [
+  { id: 'digest', key: 'digest', icon: '☀️', text: 'Присылать вам сводку дня в 08:00', why: 'Одно сообщение утром — не нужно заходить в Штаб, чтобы понять, как дела.' },
+  { id: 'auto_qc', key: 'auto_qc', icon: '🔍', text: 'Самому проверять переписку менеджеров с клиентами', why: 'Найду грубость, лишние обещания и забытые ответы — и покажу вам.' },
+  { id: 'vax_learn', key: 'vax_learn', icon: '📚', text: 'Учиться на переписках каждую ночь', why: 'Ответы Vax станут точнее. Уроки видны в «Автопилоте», их можно поправить.' },
+];
+function offerNo(st: Record<string, string>): Record<string, string> { try { return JSON.parse(st.hq_offer_no || '{}'); } catch { return {}; } }
+export function hqOffers(st: Record<string, string>) {
+  const no = offerNo(st);
+  return OFFERS.filter((o) => st[o.key] === '0' && !(no[o.id] && Date.now() - Date.parse(no[o.id]) < 14 * 864e5))
+    .slice(0, 3).map(({ id, icon, text, why }) => ({ id, icon, text, why }));
+}
+async function answerOffer(db: DB, id: string, yes: boolean) {
+  const o = OFFERS.find((x) => x.id === id);
+  if (!o) return false;
+  const put = (k: string, v: string) => db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value').bind(k, v).run();
+  if (yes) await put(o.key, '1');
+  else {
+    const st = await settings(db);
+    await put('hq_offer_no', JSON.stringify({ ...offerNo(st), [id]: new Date().toISOString() }));
+  }
+  return true;
 }
 
 /** /api/admin, /api/admin/lead/<id>, /api/admin/partner/<id> */
@@ -177,6 +203,11 @@ export async function handleAdminApi(db: DB, request: Request, token: string | u
     const st = (await db.prepare('SELECT key, value FROM settings').all()).results;
     const digests = (await db.prepare('SELECT at, text FROM digests ORDER BY id DESC LIMIT 7').all()).results;
     return json(200, { ok: true, settings: st, digests });
+  }
+  if (path === 'autopilot/offer' && request.method === 'POST') {
+    const b = (await request.json().catch(() => ({}))) as { id?: string; yes?: boolean };
+    const ok = await answerOffer(db, String(b.id || ''), !!b.yes);
+    return json(ok ? 200 : 400, { ok, offers: hqOffers(await settings(db)) });
   }
   if (path === 'autopilot' && request.method === 'POST') {
     const bc = (await request.clone().json().catch(() => ({}))) as Record<string, unknown>;

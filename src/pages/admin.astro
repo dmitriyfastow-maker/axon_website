@@ -76,6 +76,8 @@ import Base from '../layouts/Base.astro';
           <div class="hq-n" data-hq-n></div>
           <h2>Что требует вас</h2>
           <div class="hq-need" data-hq-need></div>
+          <h2 data-hq-offer-h>Что VAX сделает сам <small class="mut">нажмите «Да» — выключить можно в «🤖 Автопилот»</small></h2>
+          <div class="hq-need" data-hq-offer></div>
         </section>
         <section class="assist">
           <h2>✦ Спросите Штаб <small class="mut" data-assist-who></small></h2><p class="mut" style="margin:0 0 8px">Спросите обычными словами — помощник сам ответит по живым данным и откроет нужный раздел: «сколько заработали за неделю?», «где заявка от Анны?», «что мне сделать сегодня?»</p>
@@ -466,6 +468,22 @@ import Base from '../layouts/Base.astro';
       const needs = ((H.needs || []) as { icon: string; text: string; go: string }[]).filter((n) => (me.sections as string[]).includes(n.go));
       $('[data-hq-need]').replaceChildren(...(needs.length ? needs.map((n) => el('button', { type: 'button', class: 'need', onclick: () => show(n.go) }, el('span', {}, n.icon), el('b', {}, n.text), el('i', {}, '→')))
         : [el('p', { class: 'mut' }, '✨ Сейчас от вас ничего не нужно — VAX и Claude работают сами.')]));
+      const offers = (H.offers || []) as { id: string; icon: string; text: string; why: string }[];
+      const canAuto = (me.sections as string[]).includes('auto') && me.write;
+      const drawOffers = (list: typeof offers) => {
+        $('[data-hq-offer]').replaceChildren(...(list.length ? list.map((o) => {
+          const answer = async (yes: boolean, btn: HTMLButtonElement) => {
+            btn.disabled = true;
+            const r = await api('/autopilot/offer', { id: o.id, yes }).catch(() => null) as { ok?: boolean; offers?: typeof offers } | null;
+            if (r?.ok) drawOffers(r.offers || []); else { btn.disabled = false; alert('Не получилось — попробуйте ещё раз'); }
+          };
+          const yes = el('button', { type: 'button', class: 'cta', onclick: (e: Event) => answer(true, e.currentTarget as HTMLButtonElement) }, 'Да') as HTMLButtonElement;
+          const no = el('button', { type: 'button', class: 'ghost', onclick: (e: Event) => answer(false, e.currentTarget as HTMLButtonElement) }, 'Нет') as HTMLButtonElement;
+          return el('div', { class: 'need offer' }, el('span', {}, o.icon), el('div', {}, el('b', {}, o.text), el('small', { class: 'mut' }, o.why)), el('div', { class: 'yn' }, yes, no));
+        }) : [el('p', { class: 'mut' }, '✨ Всё, что VAX может делать сам, уже включено. Деньги, цены и сообщения людям VAX сам не трогает.')]));
+      };
+      $('[data-hq-offer-h]').hidden = !canAuto; $('[data-hq-offer]').hidden = !canAuto;
+      if (canAuto) drawOffers(offers);
       $('[data-hq]').hidden = false;
     }
     $('[data-procs]').replaceChildren(...cards.filter((c) => (me.sections as string[]).includes(c[5])).map(([i, t, big, lines, light, go]) =>
@@ -1501,6 +1519,10 @@ import Base from '../layouts/Base.astro';
   .adm .need b { flex: 1; font-weight: 600; }
   .adm .need i { font-style: normal; opacity: .5; }
   .adm .need:hover { border-color: var(--ink); }
+  .adm .need.offer { cursor: default; flex-wrap: wrap; }
+  .adm .need.offer > div:nth-child(2) { flex: 1; min-width: 180px; display: grid; gap: 2px; }
+  .adm .need.offer .yn { display: flex; gap: 6px; }
+  .adm .need.offer:hover { border-color: var(--line); }
   .adm .procs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; }
   .adm .proc { text-align: left; background: var(--surf); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 3px; cursor: pointer; color: var(--ink); font: inherit; }
   .adm .proc:hover { border-color: var(--acc); }
