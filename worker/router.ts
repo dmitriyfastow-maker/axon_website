@@ -190,6 +190,7 @@ export async function claudeReply(db: DB, route: Route, system: string, messages
       parts.push(...r.content);
     }
     onCost?.(usd);
+    if (usd > 0) db.prepare("DELETE FROM settings WHERE key = 'claude_trouble_last'").run().catch(() => {});
     await db.prepare(`INSERT INTO api_usage (lead_id, month, usd) VALUES (?, ?, ?) ON CONFLICT (lead_id, month) DO UPDATE SET usd = usd + excluded.usd`)
       .bind(route.ledger, month(), usd).run();
     if (route.ipKey) {
@@ -219,5 +220,7 @@ export async function claudeHealth(db: DB, notify: (t: string) => Promise<unknow
   let m = ''; try { m = JSON.parse(t).msg || ''; } catch {}
   await notify(`⚠️ Claude не ответил платящему клиенту (${/credit|billing|insufficient/i.test(m) ? 'закончился баланс' : 'проблема с ключом'}). Клиенты сейчас получают ответы базовой модели. Пополните: platform.claude.com/settings/billing → «Купить кредиты».`).catch(() => {});
   await db.prepare("INSERT INTO settings (key, value) VALUES ('claude_trouble_told', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(new Date().toISOString()).run();
+  // The HQ home keeps showing «Claude balance is empty» until a Claude answer succeeds again (claude_trouble_last).
+  await db.prepare("INSERT INTO settings (key, value) VALUES ('claude_trouble_last', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(t).run();
   await db.prepare("DELETE FROM settings WHERE key = 'claude_trouble'").run();
 }

@@ -116,7 +116,7 @@ async function headquarters(db: DB, st: Record<string, string>, leads: Record<st
   const numbers = { visitors: v2.n || 0, tasks: t.n || 0, clients: c.n || 0, uah: Math.round(m.uah || 0), done_pct: finished ? Math.round(((t.done || 0) / finished) * 100) : null };
   const needs: { level: number; icon: string; text: string; go: string }[] = [];
   let trouble: { at?: string } | null = null;
-  try { trouble = st.claude_trouble ? JSON.parse(st.claude_trouble) : null; } catch { /* ignore */ }
+  try { trouble = st.claude_trouble || st.claude_trouble_last ? JSON.parse(st.claude_trouble || st.claude_trouble_last) : null; } catch { /* ignore */ }
   if (trouble?.at && Date.now() - Date.parse(trouble.at) < 3 * 864e5) needs.push({ level: 1, icon: '🔋', text: 'Баланс Claude API закончился — клиенты получают ответы попроще. Пополните на console.anthropic.com', go: 'quality' });
   if (claude.questions) needs.push({ level: 1, icon: '❓', text: `${claude.questions} вопрос(ов) от Claude ждут «да / нет»`, go: 'claude' });
   if (leads.fresh) needs.push({ level: 2, icon: '🎯', text: `${leads.fresh} новых заявок без ответа`, go: 'leads' });
