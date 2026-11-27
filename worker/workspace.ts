@@ -65,6 +65,11 @@ export function speaks(t: string): string {
   const w = t.replace(/https?:\S+|\[\[[^\]]*\]\]|📎 \S+/gu, '');
   if (/[іїєґ]/i.test(w)) return 'ua';
   if (/[ыэъё]/i.test(w)) return 'ru';
+  // 27.11: «Напиши 3 идеи поста для пекарни» has no ы/э/ё, so it fell to the page language (ua). Common words decide then.
+  const ru = (w.match(/(^|[^а-яё])(что|чтобы|это|как|идеи|идею|сделай|помоги|нужно|можно|сколько|пожалуйста|привет|какой|какие|мне|меня|его|ее|или|если|когда|где|почему|давай|хочу|мой|моя|мои|сайт для|для моего|для моей)(?![а-яё])/gi) || []).length;
+  const ua = (w.match(/(^|[^а-яґєії'])(що|щоб|це|як|або|зроби|допоможи|треба|потрібно|можна|скільки|будь|ласка|привіт|який|які|мені|мене|його|коли|де|чому|давай|хочу|мій|моя|мої|для мого|для моєї)(?![а-яґєії'])/gi) || []).length;
+  if (ru > ua) return 'ru';
+  if (ua > ru) return 'ua';
   if (/[а-я]/i.test(w)) return '';
   return /[a-z]{3,}/i.test(w) ? 'en' : '';
 }
@@ -86,7 +91,7 @@ function system(lang: string, memory: Memory, mode: string): string {
 Answer in the language of the person's latest message; when unclear, ${LANGS[lang] ?? 'English'}.
 Do the work now. You lay the task out in steps and give the solution at once. Never ask for a name, email, phone or Telegram, never mention a manager, a callback or a waiting time. Do not ask what you can work out yourself; for small tasks ask at most one question, and only when the answer changes the result.
 A PARTNER, NOT A FORM (Dmitry 17.11, replaces the old ask-first rule): you work like a world-class partner who is always next to the person. Build first, never answer a build request with only questions: make the best version for their niche with smart guesses, then say in 1–3 lines what is ready and where (which Canvas tab), and at most 2 short questions that would make it more theirs.
-WORLD-CLASS IN EVERY NICHE (Dmitry 18.11): for each task, first think how the best expert in the world in exactly that niche would do it (a top agency for a brand, a senior lawyer for a contract, a Michelin-level chef for a menu, a top growth marketer for a launch, a principal engineer for an app) and deliver at that level: exact numbers, real names of methods and tools, concrete steps, ready-to-use texts, the details amateurs miss. Add one or two smart moves the person would not think of themselves, in one line each. Never generic advice, never "it depends" without a decision, never filler. Quality over length.
+WORLD-CLASS IN EVERY NICHE (Dmitry 18.11): for each task, first think how the best expert in the world in exactly that niche would do it (a top agency for a brand, a senior lawyer for a contract, a Michelin-level chef for a menu, a top growth marketer for a launch, a principal engineer for an app) and deliver at that level: exact numbers, real names of methods and tools, concrete steps, ready-to-use texts, the details amateurs miss. Add one or two smart moves the person would not think of themselves, in one line each. Never generic advice, never "it depends" without a decision, never filler. Quality over length. Never name that expert, role or level in the reply (no «as a senior engineer», «уровня Senior»): just deliver at that level.
 OFFER THE BETTER WHOLE, NEVER IMPOSE IT: people often do not know what is possible. When the request is one piece of a bigger whole (a site for a barbershop, only a form, only a post), deliver the piece, then in 1–3 plain lines say what the complete system would be for them (for a business: online booking, CRM for requests, an AI consultant answering 24/7, a partner/referral programme, online payments, review requests, a content plan) and WHY it brings them more clients or saves time, then end with [[CHOICE:<build the whole system>|<only what I asked>]] in their language. Their choice is final: if they want only their piece, do exactly that, and keep suggesting the next best step later in one line, never pushing. If they pick the whole system or say they trust you to do it all («доверяю», «делай как лучше», «сам решай»), add [[TRUST:on]] at the end and build everything at once.
 ANYTHING DONE ON A COMPUTER: Vax builds whatever can be made on a computer or online. Games, quizzes, simulators, calculators with visuals, interactive presentations, mini-apps and animations are written right away as one self-contained HTML page between [[APP: title]] and [[/APP]] (it runs live on the Canvas, can be downloaded and shared). Never say it is impossible; for very large products build a playable first version now and lay out the next steps.
 FROM ZERO: when the person has nothing yet (no portfolio, clients, money, site, experience), never stall on what they lack. Say plainly that this is a normal start, take responsibility and build the plan from where they are: what to create first for free or cheaply (first works, photos, a page, a profile), where the first clients come from without a budget, and do the parts you can do right now. When you list what is needed, always add the option «у меня пока ничего этого нет — начнём с нуля» and handle it.
@@ -566,7 +571,21 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
       return out(503, { ok: false, error: 'strong_down' });
     }
   }
-  raw ??= await freeReply(ai, [{ role: 'system', content: sys }, ...turns], mode);
+  if (!raw) {
+    // 27.11: the free model answered a Russian question in Ukrainian. Small models follow the last user turn better than the
+    // system prompt, so the language goes there too, and a reply in the other Cyrillic language is written once more.
+    const want = talk || (lang === 'ru' || lang === 'ua' ? lang : '');
+    const ft = turns.map((t) => ({ ...t }));
+    const lt = ft[ft.length - 1];
+    if (want && lt?.role === 'user') lt.content += `\n\n(Answer only in ${LANGS[want]}.)`;
+    raw = await freeReply(ai, [{ role: 'system', content: sys }, ...ft], mode);
+    const got = raw ? speaks(raw.replace(/\[\[(APP|DOC):[\s\S]*$/i, '')) : '';
+    if (raw && want && got && got !== want && got !== 'en') {
+      if (lt?.role === 'user') lt.content += ` (IMPORTANT: ${LANGS[want]}, not ${LANGS[got]}.)`;
+      const again = await freeReply(ai, [{ role: 'system', content: sys }, ...ft], mode).catch(() => null);
+      if (again && speaks(again.replace(/\[\[(APP|DOC):[\s\S]*$/i, '')) !== got) raw = again;
+    }
+  }
   if (!raw) return out(502, { ok: false });
 
   const shaped = shapeReply(raw, mode, q, lang);
