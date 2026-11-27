@@ -309,9 +309,14 @@ export async function handleAdminApi(db: DB, request: Request, token: string | u
     await db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').bind('test_login_' + k, JSON.stringify({ kind, id, exp: Date.now() + 10 * 60e3, lang: ['ru', 'ua', 'en'].includes(String(b.lang)) ? b.lang : 'ru' })).run();
     return json(200, { ok: true, url: `/api/me/as?k=${k}` });
   }
+  // Audit C1 (27.11, Dmitry: «архивируй устаревшие пункты с возможностью восстановления»): a decision nobody took in 14 days
+  // leaves «Ждёт вас» for the archive with a note; nothing is deleted and «Вернуть» brings it back.
+  if (path === 'work/archive-old' && request.method === 'POST') return json(200, { ok: true, n: await archiveOldWork(db) });
   if (path === 'work' && request.method === 'GET') {
-    const { results } = await db.prepare('SELECT * FROM claude_work ORDER BY id DESC LIMIT 400').all();
-    return json(200, { ok: true, items: results });
+    const { results } = await db.prepare("SELECT * FROM claude_work WHERE status != 'archived' ORDER BY id DESC LIMIT 400").all();
+    // The archive comes whole (it is small text), so anything in it can be found and brought back.
+    const arch = (await db.prepare("SELECT * FROM claude_work WHERE status = 'archived' ORDER BY id DESC LIMIT 1000").all()).results;
+    return json(200, { ok: true, items: [...results, ...arch] });
   }
   // 📨 Рассылки: everything that goes (or went) out — Claude's drafts waiting for a yes, approved and sent ones,
   // what Vax wrote to clients by itself, and Claude's questions to the owner.
@@ -326,7 +331,7 @@ export async function handleAdminApi(db: DB, request: Request, token: string | u
   if (path === 'work/bulk' && request.method === 'POST') {
     const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const ids = (Array.isArray(b.ids) ? b.ids : []).map(Number).filter((n) => n > 0).slice(0, 500);
-    const status = ['approved', 'rejected', 'waiting', 'done'].includes(String(b.status)) ? String(b.status) : null;
+    const status = ['approved', 'rejected', 'waiting', 'done', 'archived'].includes(String(b.status)) ? String(b.status) : null;
     if (!ids.length || !status) return json(400, { ok: false });
     await db.prepare(`UPDATE claude_work SET status = ? WHERE id IN (${ids.map(() => '?').join(',')})`).bind(status, ...ids).run();
     if (status === 'approved' || status === 'rejected') {
@@ -339,7 +344,7 @@ export async function handleAdminApi(db: DB, request: Request, token: string | u
   if (wk && request.method === 'POST') {
     const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const note = typeof b.note === 'string' ? b.note.trim().slice(0, 1000) : null;
-    const status = ['ready', 'waiting', 'approved', 'sent', 'rejected', 'done'].includes(String(b.status)) ? String(b.status) : null;
+    const status = ['ready', 'waiting', 'approved', 'sent', 'rejected', 'done', 'archived'].includes(String(b.status)) ? String(b.status) : null;
     await db.prepare('UPDATE claude_work SET note = COALESCE(?, note), status = COALESCE(?, status) WHERE id = ?').bind(note, status, Number(wk[1])).run();
     if (note) await db.prepare(`INSERT INTO owner_chat (sender, kind, text) VALUES ('owner', 'task', ?)`).bind(`Комментарий к работе #${wk[1]}: ${note}`).run();
     return json(200, { ok: true });
@@ -464,4 +469,10 @@ export async function ensureTestAccounts(db: DB) {
   }
   await db.prepare("INSERT INTO settings (key, value) VALUES ('test_accounts', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(JSON.stringify(creds)).run();
   return TEST_ROLES.map((t) => ({ role: t.role, name: t.name, email: t.email, password: creds[t.email], login: t.kind === 'partner' ? '/ru/partner/' : '/ru/app/' }));
+}
+
+/** «Ждёт вас» older than 14 days → archive (status 'archived', note says when and why). Returns how many moved. */
+export async function archiveOldWork(db: DB): Promise<number> {
+  const r = await db.prepare(`UPDATE claude_work SET status = 'archived', note = TRIM(COALESCE(note, '') || ' [архив ' || date('now') || ': без решения 14 дней]') WHERE status = 'waiting' AND at < datetime('now', '-14 day')`).run();
+  return Number((r as { meta?: { changes?: number } })?.meta?.changes ?? 0);
 }

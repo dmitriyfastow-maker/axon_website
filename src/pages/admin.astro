@@ -575,19 +575,20 @@ import Base from '../layouts/Base.astro';
   const finStyle = document.createElement('style'); finStyle.textContent = FIN_CSS; document.head.append(finStyle);
   const ecStyle = document.createElement('style'); ecStyle.textContent = ECON_CSS; document.head.append(ecStyle);
   const WK: R = { clients: ['🎯', 'Клиенты'], partners: ['🤝', 'Партнёры'], draft: ['🖥', 'Черновики сайтов'], video: ['🎬', 'Ролики'], doc: ['📄', 'Документы'], site: ['🛠', 'Сайт и Штаб'], research: ['🔎', 'Исследования'], outreach: ['✉️', 'Рассылки'], social: ['📣', 'Соцсети'] };
-  const WS: R = { ready: ['готово', 'g'], waiting: ['ждёт вашего «да»', 'y'], approved: ['одобрено — отправляю', 'p'], sent: ['отправлено', 'b'], rejected: ['забраковано', 'r'], done: ['закрыто', 'n'] };
+  const WS: R = { ready: ['готово', 'g'], waiting: ['ждёт вашего «да»', 'y'], approved: ['одобрено — отправляю', 'p'], sent: ['отправлено', 'b'], rejected: ['забраковано', 'r'], archived: ['в архиве', 'n'], done: ['закрыто', 'n'] };
   let workFilter = '';
   async function loadWork() {
     const d = await api('/work').catch(() => null);
     if (!d?.ok) return;
     const items = d.items as R[];
     const counts: R = {}; for (const i of items) counts[i.kind] = (counts[i.kind] || 0) + 1;
-    const waiting = items.filter((i) => i.status === 'waiting').length;
+    const waiting = items.filter((i) => i.status === 'waiting').length, archived = items.filter((i) => i.status === 'archived').length;
     $('[data-wf]').replaceChildren(
-      el('button', { type: 'button', class: 'chip' + (workFilter === '' ? ' on' : ''), onclick: () => { workFilter = ''; loadWork(); } }, `Всё · ${items.length}`),
+      el('button', { type: 'button', class: 'chip' + (workFilter === '' ? ' on' : ''), onclick: () => { workFilter = ''; loadWork(); } }, `Всё · ${items.length - archived}`),
+      archived > 0 ? el('button', { type: 'button', class: 'chip' + (workFilter === 'archived' ? ' on' : ''), onclick: () => { workFilter = 'archived'; loadWork(); } }, `🗄 Архив · ${archived}`) : '',
       waiting > 0 ? el('button', { type: 'button', class: 'chip warn' + (workFilter === 'waiting' ? ' on' : ''), onclick: () => { workFilter = 'waiting'; loadWork(); } }, `Ждёт вашего «да» · ${waiting}`) : '',
       ...Object.entries(WK).filter(([k]) => counts[k]).map(([k, [ic, t]]) => el('button', { type: 'button', class: 'chip' + (workFilter === k ? ' on' : ''), onclick: () => { workFilter = k; loadWork(); } }, `${ic} ${t} · ${counts[k]}`)));
-    const shown = items.filter((i) => !workFilter || i.kind === workFilter || (workFilter === 'waiting' && i.status === 'waiting'));
+    const shown = items.filter((i) => workFilter === 'archived' ? i.status === 'archived' : i.status !== 'archived' && (!workFilter || i.kind === workFilter || (workFilter === 'waiting' && i.status === 'waiting')));
     $('[data-work]').replaceChildren(...shown.map((i) => {
       const [ic, kt] = WK[i.kind] || ['•', i.kind];
       const [st, sc] = WS[i.status] || [i.status, 'n'];
@@ -598,6 +599,7 @@ import Base from '../layouts/Base.astro';
         : null;
       const note = el('textarea', { rows: '1', placeholder: 'Комментарий или решение (придёт мне задачей)…' }, '') as HTMLTextAreaElement;
       const sel = el('select', {}, ...Object.entries(WS).map(([k, [t]]) => el('option', { value: k, selected: k === i.status }, t))) as HTMLSelectElement;
+      const back = i.status === 'archived' ? el('button', { type: 'button', class: 'ghost sm', onclick: async () => { await api(`/work/${i.id}`, { status: 'waiting' }); loadWork(); } }, '↩ Вернуть в «Ждёт вас»') : null;
       return el('article', { class: 'wcard' },
         el('div', { class: 'wh' }, el('span', { class: 'wk' }, `${ic} ${kt}`), el('span', { class: 'st st-' + sc }, st), el('small', { class: 'mut' }, when(i.at))),
         el('h3', {}, i.title),
@@ -605,7 +607,7 @@ import Base from '../layouts/Base.astro';
         i.body && el('details', { open: i.body.length < 500 }, el('summary', {}, 'Подробно'), rich(i.body)),
         i.link && el('a', { href: i.link, target: '_blank', rel: 'noopener', class: 'ghost sm' }, '↗ Открыть'),
         i.note && el('p', { class: 'mut' }, `Ваш комментарий: ${i.note}`),
-        el('div', { class: 'wact' }, sel, note, el('button', { type: 'button', class: 'cta sm', onclick: async () => { await api(`/work/${i.id}`, { status: sel.value, note: note.value.trim() || undefined }); loadWork(); } }, 'Сохранить')));
+        el('div', { class: 'wact' }, back, sel, note, el('button', { type: 'button', class: 'cta sm', onclick: async () => { await api(`/work/${i.id}`, { status: sel.value, note: note.value.trim() || undefined }); loadWork(); } }, 'Сохранить')));
     }));
   }
   // 📣 Соцсети: every social action from the work log, by network; orders to Claude go to the 🧠 Claude tasks.
