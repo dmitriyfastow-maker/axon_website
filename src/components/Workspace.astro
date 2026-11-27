@@ -2655,7 +2655,7 @@ const ico = {
         return last ? { text: plain(last.content || ''), kind: artKind(last), title: artTitle(last) } : null;
       },
       openChat: (id) => openChat(id),
-      openProject: (id) => { S.cur = 0; S.msgs = []; drawChats(); drawEmpty(); openProject(id, 'home'); },
+      openProject: (id, tab) => { S.cur = 0; S.msgs = []; drawChats(); drawEmpty(); openProject(id, tab || 'home'); },
       task: async (q, chat, project) => {
         if (chat) { await openChat(chat); ask(q); return; }
         if (project) { S.pendingProject = project; fresh(); await useProject(project); ask(q); return; }

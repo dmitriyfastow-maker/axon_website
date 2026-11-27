@@ -16,11 +16,11 @@ const ST_COLOR: Record<string, number> = { ok: 0x2ecc71, warn: 0xf2a93b, err: 0x
 type CProj = { id: number; name: string; chats: number; results: number; last: string | null };
 export type CityOpts = {
   lang: string;
-  data: { city?: CChat[]; projects?: CProj[]; links?: [number, number][] };
+  data: { city?: CChat[]; projects?: CProj[]; links?: [number, number][]; biz?: { project: number; biz: number; name: string; objs: { kind: string; st: string; label: string; tab: string }[]; links: [string, string, number][] }[] };
   level?: { n: number; name: string; xp?: number };
   sheet: () => Node; // the character sheet (level, six characteristics, the view from the side)
   openChat: (id: number) => void;
-  openProject: (id: number) => void;
+  openProject: (id: number, tab?: string) => void;
   task: (q: string, chat: number | null, project: number | null) => void;
   openResult: (chat: number, msgId: number) => void; // a monitor in the office → that result on the canvas
   askHere: (q: string, chat: number) => Promise<{ text: string; kind: string; title: string } | null>; // a task given inside the office
@@ -40,6 +40,8 @@ const CSS = `
 .vxc canvas.c-gl:active{cursor:grabbing}
 .vxc .c-top{position:absolute;left:12px;right:12px;top:10px;display:flex;gap:10px;align-items:center;z-index:3;pointer-events:none}
 .vxc .c-top>*{pointer-events:auto}
+.vxc .c-flt{display:flex;gap:4px;padding:4px}.vxc .c-flt button{font:inherit;font-size:12px;border:0;background:transparent;color:inherit;padding:4px 8px;border-radius:8px;cursor:pointer}.vxc .c-flt button[aria-pressed=true]{background:rgba(242,169,59,.3)}
+@media (max-width:760px){.vxc .c-flt{display:none}}
 .vxc .c-glass{background:rgba(10,14,22,.62);border:1px solid rgba(87,211,230,.22);backdrop-filter:blur(14px);border-radius:16px}
 .vxc[data-theme="light"] .c-glass{background:rgba(255,255,255,.78);border-color:rgba(15,120,140,.2)}
 .vxc .c-brand{padding:9px 14px;display:flex;gap:12px;align-items:baseline;white-space:nowrap}
@@ -136,6 +138,7 @@ export function openCity(o: CityOpts): void {
   d.innerHTML = `<div class="c-load">${t.loading}</div>
     <div class="c-top"><div class="c-brand c-glass"><b>${t.title.replace('Vaxo', 'VAXO<i>.</i>')}</b><small>${projects.length} ${t.proj} · ${chats.length} ${t.chats} · ${total} ${t.res}</small></div>
       <label class="c-find c-glass"><input type="search" placeholder="${t.find}" aria-label="${t.find}"></label>
+      <div class="c-flt c-glass" role="group"><button type="button" data-f="all" aria-pressed="true">Все</button><button type="button" data-f="warn" aria-pressed="false">🟠 Ждут вас</button><button type="button" data-f="err" aria-pressed="false">🔴 Ошибки</button><button type="button" data-f="run" aria-pressed="false">🔵 В работе</button></div>
       <button type="button" class="c-btn c-glass c-reset">${t.reset}</button><button type="button" class="c-btn c-glass c-mus" aria-pressed="false"></button>
       <button type="button" class="c-x c-glass" aria-label="×">×</button></div>
     <div class="c-hint c-glass">${t.hint}</div>
@@ -225,6 +228,7 @@ export function openCity(o: CityOpts): void {
   type B = { c: (typeof chats)[number]; mesh: THREE.Mesh; mat: THREE.MeshStandardMaterial; base: number; target?: number };
   const buildings: B[] = [], plates: { pid: number | null; mesh: THREE.Mesh; center: THREE.Vector3; lbl: HTMLElement }[] = [];
   const pickables: THREE.Object3D[] = [], beacons: THREE.Mesh[] = [];
+  const bizKiosks: { mesh: THREE.Mesh; st: string; light: THREE.Mesh }[] = [];
   const labels: { el: HTMLElement; pos: THREE.Vector3 }[] = [];
   const mkLabel = (html: string, pos: THREE.Vector3, cls = '', onClick?: () => void) => { const e = el('div', 'c-lbl ' + cls); e.innerHTML = html; d.append(e); labels.push({ el: e, pos }); if (onClick) e.onclick = onClick; return e; };
   const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
@@ -264,7 +268,8 @@ export function openCity(o: CityOpts): void {
       const r = Math.floor(i / cols), k = i % cols;
       const lx = (k - (cols - 1) / 2) * sp, lz = (r - (cols - 1) / 2) * sp;
       const x = cx + lx * Math.cos(-ang) - lz * Math.sin(-ang), z = cz + lx * Math.sin(-ang) + lz * Math.cos(-ang);
-      const h = 1.4 + Math.min(8, Math.sqrt(c.msgs) * 1.3) + Math.min(3, c.results * 0.35); // grows with the work, never a wall maxH = Math.max(maxH, h);
+      const h = 1.4 + Math.min(8, Math.sqrt(c.msgs) * 1.3) + Math.min(3, c.results * 0.35); // grows with the work, never a wall
+      maxH = Math.max(maxH, h);
       const lit = Math.min(0.92, 0.18 + c.results * 0.12 + c.msgs * 0.01);
       const tex = winTex(lit, c.id); tex.repeat.set(1, Math.max(1, h / 3));
       const mat = new THREE.MeshStandardMaterial({ color: dark ? 0x101826 : 0xe9eef5, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: dark ? (c.results ? 1.4 : 0.8) : (c.results ? 0.9 : 0.5), metalness: 0.25, roughness: 0.55 });
@@ -276,6 +281,26 @@ export function openCity(o: CityOpts): void {
     lbl.dataset.h = String(maxH);
     labels[labels.length - 1].pos.y = maxH + 2.6;
     roads.push([new THREE.Vector3(0, 0.08, 0), new THREE.Vector3(cx, 0.08, cz)]);
+    // The Eye 27.11: the district's real business — site, requests, booking, reviews, partners, payments — as kiosks on
+    // the edge facing the HQ, each with its honest state; the flow between them (request → CRM → booking → payment) as lit paths.
+    const bz = (o.data.biz || []).find((x: { project: number }) => x.project === g.pid);
+    if (bz) {
+      const at: Record<string, THREE.Vector3> = {};
+      bz.objs.forEach((ob: { kind: string; st: string; label: string; tab: string }, j: number) => {
+        const off = (j - (bz.objs.length - 1) / 2) * 2.6, front = -(size / 2 + 1.6);
+        const x = cx + off * Math.cos(-ang) - front * Math.sin(-ang), z = cz + off * Math.sin(-ang) + front * Math.cos(-ang);
+        const km = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.15, 2.4, 6), new THREE.MeshStandardMaterial({ color: ST_COLOR[ob.st] ?? 0x8a8f98, emissive: ST_COLOR[ob.st] ?? 0x8a8f98, emissiveIntensity: dark ? 0.6 : 0.25, roughness: 0.5 }));
+        km.position.set(x, 1.5, z); km.userData = { kind: 'biz', pid: g.pid, ob }; scene.add(km); pickables.push(km);
+        const light = new THREE.Mesh(new THREE.SphereGeometry(ob.st === 'ok' || ob.st === 'idle' ? 0.28 : 0.42, 12, 12), new THREE.MeshBasicMaterial({ color: ST_COLOR[ob.st] ?? 0x8a8f98 }));
+        light.position.set(x, 3.2, z); light.userData = { blink: Math.random() * 6 }; scene.add(light); beacons.push(light);
+        bizKiosks.push({ mesh: km, st: ob.st, light });
+        at[ob.kind] = new THREE.Vector3(x, 0.12, z);
+      });
+      for (const [a, b2, n] of bz.links as [string, string, number][]) if (at[a] && at[b2]) {
+        const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([at[a], at[b2]]), new THREE.LineBasicMaterial({ color: n ? 0x2ecc71 : 0x8a8f98, transparent: true, opacity: n ? 0.9 : 0.35 }));
+        scene.add(line);
+      }
+    }
   });
   // the web: glowing roads from the HQ to every district
   for (const [a, b] of roads) {
@@ -416,6 +441,14 @@ export function openCity(o: CityOpts): void {
   }
   $('.c-reset').onclick = () => { leaveOffice(); pan.hidden = true; fly = { p0: cam.position.clone(), p1: home.pos.clone(), t0: ctl.target.clone(), t1: home.tgt.clone(), s: performance.now() }; ctl.autoRotate = true; };
   // search: fly to the first match
+  // Filters by state: what does not match fades, so problems stand out.
+  d.querySelectorAll<HTMLButtonElement>('.c-flt [data-f]').forEach((fb) => fb.onclick = () => {
+    const f = fb.dataset.f!;
+    d.querySelectorAll<HTMLButtonElement>('.c-flt [data-f]').forEach((x) => x.setAttribute('aria-pressed', String(x === fb)));
+    const hit = (st: string | null | undefined) => f === 'all' || st === f;
+    for (const b of buildings) { const on = hit(b.c.st); b.mat.transparent = !on; b.mat.opacity = on ? 1 : 0.18; }
+    for (const k of bizKiosks) { const on = hit(k.st); const mm = k.mesh.material as THREE.MeshStandardMaterial; mm.transparent = !on; mm.opacity = on ? 1 : 0.18; k.light.visible = on; }
+  });
   const find = $<HTMLInputElement>('.c-find input');
   find.onkeydown = (e) => {
     if (e.key !== 'Enter') return; const q = find.value.trim().toLowerCase(); if (!q) return;
@@ -446,6 +479,12 @@ export function openCity(o: CityOpts): void {
     if (inOffice) return;
     if (u.kind === 'chat') { const b = buildings.find((x) => x.mesh === ob)!; enterOffice(b.c); }
     else if (u.kind === 'proj') { const pl = plates.find((x) => x.mesh === ob)!; flyTo(pl.center, 26); projPanel(pl.pid); }
+    else if (u.kind === 'biz') {
+      const SW: Record<string, string> = { ok: '🟢 Работает', warn: '🟠 Требует вашего внимания', err: '🔴 Ошибка', idle: '⚪ Нет активности 30 дней' };
+      const b = el('button', 'c-pri', 'Открыть и управлять →'); b.type = 'button'; b.onclick = () => { close(); o.openProject(u.pid, u.ob.tab); };
+      const p = projects.find((x) => x.id === u.pid);
+      showPanel(p ? '📁 ' + p.name : '', u.ob.label, [el('div', 'c-sec', SW[u.ob.st] || ''), taskForm(t.taskP, (q) => o.task(q, null, u.pid)), b]);
+    }
     else if (u.kind === 'hq') { flyTo(new THREE.Vector3(0, hqH / 2, 0), 22); hqPanel(); }
   });
   ctl.addEventListener('start', () => { ctl.autoRotate = false; fly = null; });
