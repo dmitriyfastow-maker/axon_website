@@ -138,7 +138,7 @@ export async function handleAdminApi(db: DB, request: Request, token: string | u
   if (path === 'plan') return handlePlan(db, request);
   if (path === 'pulse') return json(200, { ok: true, ...(await pulse(db)) });
   // Audit A11 (27.11): how often Vax really finished a task, by type, and what it cost.
-  if (path === 'quality') { const { taskStats } = await import('./tasklog.js'); return json(200, { ok: true, ...(await taskStats(db, 7)) }); }
+  if (path === 'quality') { const { taskStats } = await import('./tasklog.js'); const { usageState } = await import('./usage.js'); return json(200, { ok: true, ...(await taskStats(db, 7)), usage: await usageState(db) }); }
   if (path === 'assist') {
     const p = (await pulse(db)) as Record<string, Record<string, any>>;
     const b = request.method === 'POST' ? ((await request.json().catch(() => ({}))) as Record<string, unknown>) : {};

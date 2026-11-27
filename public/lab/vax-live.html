@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Vax — живой персонаж (проба)</title>
+<style>
+:root{--bg:#f6f4ef;--fg:#1d1b18;--mt:#6d685f;--card:#fff;--line:#e5e1d8;--acc:#e8b04a}
+@media (prefers-color-scheme:dark){:root{--bg:#0f0e0c;--fg:#f2efe8;--mt:#a39d92;--card:#1a1815;--line:#2c2924}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;place-items:center;min-height:100vh;padding:16px}
+.wrap{width:min(520px,100%);display:grid;gap:14px}h1{font-size:18px;margin:0}p{margin:0;color:var(--mt)}
+.face{position:relative;width:min(320px,80vw);aspect-ratio:1;border-radius:50%;overflow:hidden;margin:0 auto;background:#e8ae46;box-shadow:0 10px 40px rgba(0,0,0,.18)}
+.face video,.face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .25s}
+.st{text-align:center;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:8px 12px;border-radius:12px;cursor:pointer}
+button.on{background:var(--acc);border-color:var(--acc);color:#1d1b18}button:disabled{opacity:.45;cursor:default}
+.note{font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Vax — живой персонаж, проба 1</h1>
+  <p>Тот же утверждённый Vax из мультфильмов. Клипы сняты тем же способом, что серии, — по эталонному кадру. Состояния переключаются плавно.</p>
+  <div class="face" id="face"><img src="/mascot/live/idle.jpg" alt="Vax"></div>
+  <div class="st" id="st">Ожидание</div>
+  <div class="row" id="btns"></div>
+  <p class="note">Честно: рот в состоянии «Говорит» двигается в ритме речи (клип играет, пока звучит голос), но это не точная синхронизация губ по звукам. Клипы «Слушает» и «Говорит» снимаются в следующем окне Gemini; пока их нет, кнопки неактивны.</p>
+</div>
+<script>
+const STATES = { idle: { t: 'Ожидание', src: 'idle' }, listen: { t: 'Слушает', src: 'listen' }, talk: { t: 'Говорит', src: 'talk' } };
+const face = document.getElementById('face'), st = document.getElementById('st'), btns = document.getElementById('btns');
+let cur = null, vids = {};
+// One <video> per state, preloaded once; switching = crossfade, so there is no black frame between states.
+async function load(k) {
+  if (vids[k] !== undefined) return vids[k];
+  const ok = await fetch(`/mascot/live/${STATES[k].src}.mp4`, { method: 'HEAD' }).then((r) => r.ok).catch(() => false);
+  if (!ok) return (vids[k] = null);
+  const v = document.createElement('video');
+  v.muted = true; v.playsInline = true; v.loop = true; v.preload = 'auto'; v.style.opacity = 0;
+  v.innerHTML = `<source src="/mascot/live/${STATES[k].src}.webm" type="video/webm"><source src="/mascot/live/${STATES[k].src}.mp4" type="video/mp4">`;
+  face.append(v);
+  return (vids[k] = v);
+}
+async function show(k) {
+  const v = await load(k);
+  if (!v) return;
+  v.currentTime = 0; await v.play().catch(() => {});
+  for (const [n, x] of Object.entries(vids)) if (x) x.style.opacity = n === k ? 1 : 0;
+  face.querySelector('img').style.opacity = 0;
+  cur = k; st.textContent = STATES[k].t;
+  btns.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.k === k));
+}
+(async () => {
+  for (const k of Object.keys(STATES)) {
+    const b = document.createElement('button'); b.textContent = STATES[k].t; b.dataset.k = k; b.onclick = () => show(k);
+    btns.append(b);
+    if (!(await load(k))) b.disabled = true;
+  }
+  show('idle');
+})();
+</script>
+</body>
+</html>

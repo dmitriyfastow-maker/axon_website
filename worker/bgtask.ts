@@ -53,7 +53,7 @@ export class VaxTask extends WorkflowEntrypoint<BgEnv, BgParams> {
     await step.do('work', { retries: { limit: 1, delay: '15 seconds', backoff: 'constant' }, timeout: '20 minutes' }, async () => {
       // Idempotent: a retry after the answer was already saved does nothing (no second answer, no repeated actions).
       const t = await this.env.LEADS.prepare('SELECT status, result FROM tasks WHERE id = ?').bind(p.task).first<{ status: string; result: string | null }>();
-      if (!t || t.status !== 'running' || (t.result && JSON.parse(t.result).msg)) return { status: 200, skipped: true };
+      if (!t || t.status !== 'running' || (t.result && JSON.parse(t.result).msg)) return { status: 200, skipped: true }; // cancelled, done, or answered
       const { runBackground } = await import('./index.js');
       return await runBackground(this.env as never, p);
     });

@@ -375,10 +375,9 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
     // Long work (a game or app, deep research) goes to the background: the person may close the tab and come back to it.
     if (!bgRun && taskId && cf.wf && (taskKind === 'app' || RESEARCH.test(said))) {
       try {
-        const { bgKey } = await import('./bgtask.js');
-        const token = await bgKey(db, me.id, taskId);
-        await cf.wf.create({ id: `task-${taskId}-${Date.now()}`, params: { token, url: request.url, ip, task: taskId, client: me.id, body: { ...b, chat, __bg: true, __task: taskId, __uid: uid } } });
-        return out(202, { ok: true, bg: true, chat, uid, task: taskId });
+        const { cloudflareWorkflow } = await import('./executor.js');
+        const r = await cloudflareWorkflow(cf.wf).start(db, { task: taskId, client: me.id, url: request.url, ip, body: { ...b, chat, __bg: true, __task: taskId, __uid: uid } });
+        if (r !== 'unavailable') return out(202, { ok: true, bg: true, chat, uid, task: taskId, ...(r === 'queued' ? { queued: true } : {}) });
       } catch (e) { console.error('[bg start]', e); /* the Workflow is not there: do the work right here as before */ }
     }
   }
@@ -870,6 +869,17 @@ export async function handleWorkspace(db: DB, ai: AiBinding | undefined, request
       if (!meT) return out(200, { ok: true, tasks: [] });
       const u = new URL(request.url);
       return out(200, { ok: true, tasks: await listTasks(db, meT.id, { chat: Number(u.searchParams.get('chat')) || undefined, project: Number(u.searchParams.get('project')) || undefined, active: u.searchParams.get('active') === '1', limit: Number(u.searchParams.get('limit')) || 30 }) });
+    }
+    // Cancel a task: a queued one never starts, a running background one stops before its answer is saved.
+    const tc = path.match(/^tasks\/(\d+)\/cancel$/);
+    if (tc && m === 'POST') {
+      const meT = await sessionClient(db, request);
+      const t = meT ? await getTask(db, meT.id, Number(tc[1])) : null;
+      if (!t) return out(404, { ok: false });
+      if (t.status !== 'running') return out(400, { ok: false, error: 'not running' });
+      await db.prepare("UPDATE tasks SET status = 'failed', note = 'cancelled', upd = datetime('now') WHERE id = ?").bind(t.id).run();
+      await db.prepare('DELETE FROM settings WHERE key = ?').bind('bgq_' + t.id).run();
+      return out(200, { ok: true });
     }
     const tk = path.match(/^tasks\/(\d+)$/);
     if (tk && m === 'GET') {

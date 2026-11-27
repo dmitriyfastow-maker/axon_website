@@ -63,8 +63,8 @@ export async function stepTask(db: DB, id: number, key: string) {
 export async function closeTask(db: DB, id: number, o: { ok: boolean; msg?: number | null; url?: string; what?: string; note?: string; usd?: number; kind?: TaskKind; waiting?: boolean }) {
   if (!id) return;
   try {
-    const row = await db.prepare('SELECT steps FROM tasks WHERE id = ?').bind(id).first<{ steps: string }>();
-    if (!row) return;
+    const row = await db.prepare('SELECT steps, note FROM tasks WHERE id = ?').bind(id).first<{ steps: string; note: string | null }>();
+    if (!row || row.note === 'cancelled') return; // the person cancelled it: keep that
     let steps = JSON.parse(row.steps) as Task['steps'];
     // The kind may turn out different from the first guess (a «site» wish that became a document): steps follow the result.
     if (o.kind) steps = STEPS[o.kind].map((k) => ({ k, s: 'todo' as StepState }));
@@ -79,7 +79,8 @@ export async function closeTask(db: DB, id: number, o: { ok: boolean; msg?: numb
 const shape = (r: Record<string, any>, now = Date.now()): Task => {
   const t: Task = { id: r.id, chat: r.chat_id, project: r.project_id, kind: r.kind, title: r.title, goal: r.goal, status: r.status, steps: JSON.parse(r.steps || '[]'), result: r.result ? JSON.parse(r.result) : null, ok: r.ok, note: r.note, at: r.at, upd: r.upd };
   // Running for too long: the connection or the worker dropped. Not a lie of «still working»: it is interrupted.
-  if (t.status === 'running' && now - Date.parse(r.upd.replace(' ', 'T') + 'Z') > STALE_MIN * 60e3) { t.status = 'failed'; t.note = 'interrupted'; }
+  // A queued task (waiting for quota) is not interrupted: it starts by itself.
+  if (t.status === 'running' && !String(t.note || '').startsWith('queued') && now - Date.parse(r.upd.replace(' ', 'T') + 'Z') > STALE_MIN * 60e3) { t.status = 'failed'; t.note = 'interrupted'; }
   return t;
 };
 

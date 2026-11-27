@@ -545,7 +545,11 @@ import Base from '../layouts/Base.astro';
       ...kinds.map((k) => el('tr', {}, el('td', {}, K[k.kind] || k.kind), el('td', {}, String(k.n)), el('td', {}, `${k.rate}%`), el('td', {}, `$${(k.usd || 0).toFixed(3)}`), el('td', {}, `$${(k.avg || 0).toFixed(4)}`))));
     const fails = (d.fails || []) as R[];
     const fl = el('div', {}, el('h3', {}, 'Последние провалы'), ...(fails.length ? fails.map((f) => el('p', { class: 'mut' }, `${String(f.at).slice(5, 16)} · ${K[f.kind] || f.kind} · ${f.model} · ${String(f.note || '').split(',').map((x) => N[x] || x).join(', ')}`)) : [el('p', { class: 'mut' }, 'Провалов нет.')]));
-    box.replaceChildren(head, total ? tb : el('p', { class: 'mut' }, 'За 7 дней задач ещё не было.'), fl);
+    // Cloudflare resources this month: used vs included, the money past it, and the approved overage budget.
+    const u = d.usage as R | undefined;
+    const res = u ? el('div', {}, el('h3', {}, `Ресурсы Cloudflare · ${u.month}`), el('p', { class: 'mut' }, `Сверх включённого в тариф потрачено $${u.spentUsd} из разрешённого бюджета $${u.budgetUsd}. Без бюджета задачи сверх лимита ждут в очереди и продолжаются сами с новым месяцем.`),
+      ...(u.items as R[]).map((it) => el('p', {}, el('b', {}, it.name), ` — ${it.pct}% включённого${it.overUsd ? ` · сверх лимита $${it.overUsd}` : ''}${it.level !== 'ok' ? ' ⚠️' : ''}`))) : '';
+    box.replaceChildren(head, total ? tb : el('p', { class: 'mut' }, 'За 7 дней задач ещё не было.'), fl, res);
   }
 
   async function loadEcon() {

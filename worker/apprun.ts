@@ -51,12 +51,13 @@ export async function checkTaskApp(env: Env, taskId: number): Promise<{ checked:
   const row = await db.prepare('SELECT doc FROM ws_msgs WHERE id = ?').bind(msg).first<{ doc: string | null }>();
   const body = row?.doc ? String(JSON.parse(row.doc).body || '') : '';
   if (!body) return { checked: false };
-  if (!env.BROWSER || (await browserUsed(db)) >= BROWSER_BUDGET_MS) {
+  const { canUse, addUsage } = await import('./usage.js');
+  if (!env.BROWSER || !(await canUse(db, 'browser_ms', 20000))) {
     await db.prepare("UPDATE tasks SET note = TRIM(COALESCE(note, '') || ' run not checked') WHERE id = ?").bind(taskId).run();
     return { checked: false, note: 'no browser budget' };
   }
   const r = await runApp(env, body);
-  await db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + ? AS TEXT)').bind(key(), String(r.ms), r.ms).run();
+  await addUsage(db, 'browser_ms', r.ms);
   if (!r.ok) {
     const why = r.errors[0] || 'screen does not react';
     await closeTask(db, taskId, { ok: false, msg, note: 'run: ' + why.slice(0, 120) });
