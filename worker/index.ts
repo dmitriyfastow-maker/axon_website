@@ -54,6 +54,7 @@ import { notifyOwnerChat } from './ownerchat.js';
 import { gradePending, pruneBots, maybeDigest, qcSweep, summarizeClients, trackEvent, trackUx, trackView, triageLead } from './autopilot.js';
 
 interface Env extends LeadEnv, CabinetEnv {
+  VAX_TASKS?: { create(o: { id?: string; params: unknown }): Promise<unknown> };
   ASSETS: { fetch(request: Request): Promise<Response> };
   LEADS?: DB;
   ADMIN_TOKEN?: string;
@@ -214,7 +215,7 @@ export default {
       const { sessionClient } = await import('./cabinet.js');
       return handleTts(env.LEADS, request, env.ADMIN_TOKEN, !!(await sessionClient(env.LEADS, request).catch(() => null)), (env as { GEMINI_API_KEY?: string }).GEMINI_API_KEY);
     }
-    if (url.pathname === '/api/ws' || url.pathname.startsWith('/api/ws/')) return env.LEADS ? handleWorkspace(env.LEADS, env.AI, request, url.pathname.slice('/api/ws'.length).replace(/^\//, ''), notify, waitUntil, { token: env.CF_SAAS_TOKEN, feed: env.ADMIN_TOKEN }) : json(503, { ok: false });
+    if (url.pathname === '/api/ws' || url.pathname.startsWith('/api/ws/')) return env.LEADS ? handleWorkspace(env.LEADS, env.AI, request, url.pathname.slice('/api/ws'.length).replace(/^\//, ''), notify, waitUntil, { token: env.CF_SAAS_TOKEN, feed: env.ADMIN_TOKEN, wf: env.VAX_TASKS }) : json(503, { ok: false });
     const pic = url.pathname.match(/^\/i\/([a-f0-9]{24})\.jpg$/);
     if (pic) return env.LEADS ? serveImage(env.LEADS, pic[1]) : json(503, { ok: false });
     const pub = url.pathname.match(/^\/p\/([0-9a-f]{12})\/?$/);
@@ -387,3 +388,15 @@ export default {
     if (ctx) ctx.waitUntil(Promise.all(jobs)); else await Promise.all(jobs);
   },
 };
+
+// VAX Core-4: the background Workflow (long tasks survive a closed tab).
+export { VaxTask } from './bgtask.js';
+/** One background run: the same ask() as a request, signed in with the run's one-off session. */
+export async function runBackground(env: Env, p: import('./bgtask.js').BgParams): Promise<{ status: number }> {
+  await routerKey(env);
+  const req = new Request(p.url, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: `vaxo_me=${p.token}`, 'CF-Connecting-IP': p.ip, Origin: new URL(p.url).origin }, body: JSON.stringify(p.body) });
+  const pending: Promise<unknown>[] = [];
+  const res = await handleWorkspace(env.LEADS!, env.AI, req, 'ask', async () => {}, (x) => { pending.push(x); }, { token: env.CF_SAAS_TOKEN, feed: env.ADMIN_TOKEN });
+  await Promise.allSettled(pending);
+  return { status: res.status };
+}

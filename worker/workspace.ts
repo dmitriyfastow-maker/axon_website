@@ -230,7 +230,15 @@ async function freeReply(ai: AiBinding, messages: { role: string; content: strin
       let a = await run(mode === 'deep' ? 1800 : 420);
       // An answer cut off by the budget (14.11: a coursework and a plan ended mid-sentence): write it again with room.
       if (a.t && a.cut) { const b = await run(mode === 'deep' ? 3200 : 1800).catch(() => null); if (b?.t && b.t.length > a.t.length) a = b; }
-      const t = a.t;
+      let t = a.t;
+      // 27.11 (background test): a game on the free model stopped at ~5 600 characters. A started app is continued from
+      // the exact spot, like on Claude (at most 3 more parts).
+      for (let i = 0; i < 3 && /\[\[APP:/i.test(t) && !/\[\[\/APP\]\]/i.test(t) && !/<\/html>\s*$/i.test(t); i++) {
+        const r = (await ai.run(model, { messages: [...messages, { role: 'assistant', content: t }, { role: 'user', content: 'Your reply was cut off by the length limit. Continue EXACTLY from the last character you wrote: no repetition, no greeting, no explanation. Finish the page, then write [[/APP]].' }], max_tokens: 3200, temperature: 0.3, chat_template_kwargs: { enable_thinking: false } }).catch(() => null)) as Record<string, any> | null;
+        const more = String(typeof r?.response === 'string' ? r.response : r?.choices?.[0]?.message?.content || '');
+        if (!more.trim()) break;
+        t += more.replace(/^```\w*\n?/, '');
+      }
       if (t) return t;
     } catch (e) { console.error('[ws]', model, e); }
   }
@@ -277,7 +285,9 @@ ${said.map((s) => '- ' + s.slice(0, 400)).join('\n')}`, 300);
   await writeMemory(db, id, next, cur.mode);
 }
 
-async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, unknown>, wait: (p: Promise<unknown>) => void) {
+async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, unknown>, wait: (p: Promise<unknown>) => void, cf: Cf = {}) {
+  // VAX Core-4: a background run of a task already opened by the person's own request (same message, same task card).
+  const bgRun = b.__bg === true && Number(b.__task) > 0;
   const q = cut(b.q, 12000), lang = cut(b.lang, 2) in LANGS ? cut(b.lang, 2) : 'en', mode = b.mode === 'deep' ? 'deep' : 'short';
   if (!q) return out(400, { ok: false });
   const said = ownWords(q);
@@ -314,7 +324,7 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
       const r = await db.prepare('INSERT INTO ws_chats (client_id, title) VALUES (?, ?) RETURNING id').bind(me.id, (said || q.match(/^📎 (\S+)/u)?.[1] || q).replace(/\s+/g, ' ').slice(0, 60)).first<{ id: number }>();
       chat = r!.id;
     }
-    uid = (await db.prepare(`INSERT INTO ws_msgs (chat_id, role, text) VALUES (?, 'user', ?) RETURNING id`).bind(chat, q).first<{ id: number }>())?.id ?? 0;
+    uid = bgRun ? Number(b.__uid) || 0 : (await db.prepare(`INSERT INTO ws_msgs (chat_id, role, text) VALUES (?, 'user', ?) RETURNING id`).bind(chat, q).first<{ id: number }>())?.id ?? 0;
     await db.prepare(`UPDATE ws_chats SET updated_at = datetime('now') WHERE id = ?`).bind(chat).run();
   } else {
     const who = await ipKey(ip);
@@ -347,9 +357,19 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
 
   if (me) {
     taskKind = wantsSiteEdit(said) && chat ? 'site_edit' : WANTS_SITE.test(said) ? 'site' : WANTS_IMAGE.test(said) ? 'image' : WANTS_APP.test(said) || (chat && APP_CHANGE.test(said) && await db.prepare(`SELECT 1 FROM ws_msgs WHERE chat_id = ? AND doc LIKE '%"app":true%' LIMIT 1`).bind(chat).first().catch(() => null)) ? 'app' : WANTS_TOOL.test(said) ? 'tool' : WORK.test(said) && !QUESTION.test(said) ? 'doc' : null;
-    if (taskKind) {
+    if (taskKind && bgRun) taskId = Number(b.__task);
+    else if (taskKind) {
       const pj = chat ? (await db.prepare('SELECT project_id FROM ws_chats WHERE id = ?').bind(chat).first<{ project_id: number | null }>().catch(() => null))?.project_id ?? null : null;
       taskId = await openTask(db, me.id, chat, pj || (Number(b.project) || null), taskKind, said || q);
+    }
+    // Long work (a game or app, deep research) goes to the background: the person may close the tab and come back to it.
+    if (!bgRun && taskId && cf.wf && (taskKind === 'app' || RESEARCH.test(said))) {
+      try {
+        const { bgSession } = await import('./bgtask.js');
+        const token = await bgSession(db, me.id);
+        await cf.wf.create({ id: `task-${taskId}-${Date.now()}`, params: { token, url: request.url, ip, task: taskId, client: me.id, body: { ...b, chat, __bg: true, __task: taskId, __uid: uid } } });
+        return out(202, { ok: true, bg: true, chat, uid, task: taskId });
+      } catch (e) { console.error('[bg start]', e); /* the Workflow is not there: do the work right here as before */ }
     }
   }
 
@@ -794,7 +814,7 @@ export async function handleWorkspace(db: DB, ai: AiBinding | undefined, request
   const url = new URL(request.url), m = request.method;
   const b = m === 'POST' ? ((await request.json().catch(() => ({}))) as Record<string, unknown>) : {};
   try {
-    if (path === 'ask' && m === 'POST') return ai ? await ask(db, ai, request, b, wait) : out(503, { ok: false });
+    if (path === 'ask' && m === 'POST') return ai ? await ask(db, ai, request, b, wait, cf) : out(503, { ok: false });
     // VAX Core-1: tasks — one list for the chat, the voice panel and the city (?chat=, ?project=, ?active=1).
     if (path === 'tasks' && m === 'GET') {
       const meT = await sessionClient(db, request);

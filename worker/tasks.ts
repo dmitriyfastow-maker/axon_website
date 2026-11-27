@@ -20,7 +20,7 @@ export const STEPS: Record<TaskKind, string[]> = {
   order: ['understand', 'brief', 'handoff'],
 };
 /** A task running longer than this lost its connection or its worker: show it as interrupted. */
-export const STALE_MIN = 8;
+export const STALE_MIN = 25; // background runs (a long game) may stay in one step for several minutes
 
 let ready = false;
 async function ensure(db: DB) {

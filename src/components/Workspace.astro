@@ -941,6 +941,18 @@ const ico = {
     if (st === 'cut' || (t.status === 'failed' && t.note !== 'no page' && t.note !== 'cannot')) box.append(btn('pri sm', TK.again, () => ask(t.goal)));
     return box;
   }
+  /** VAX Core-4: follows a background task until it ends, then shows its answer in its chat (or a note if you moved away). */
+  function watchTask(id: number, chatId: number) {
+    const tick = async () => {
+      const d = await (await fetch('/api/ws/tasks/' + id).catch(() => null))?.json().catch(() => null);
+      const t = d?.task as VTask | undefined;
+      if (!t) return setTimeout(tick, 5000);
+      const card = log.querySelector<HTMLElement>(`[data-task="${id}"]`);
+      if (t.status === 'running') { if (S.cur === chatId) { const c = taskCard(t); c.dataset.task = String(id); c.open = true; card ? card.replaceWith(c) : log.append(c); } return setTimeout(tick, 4000); }
+      if (S.cur === chatId) { await openChat(chatId); } else toast(({ ru: 'Фоновая задача готова', ua: 'Фонове завдання готове' } as R)[lang] || 'The background task is ready', ({ ru: 'Открыть', ua: 'Відкрити' } as R)[lang] || 'Open', () => openChat(chatId));
+    };
+    setTimeout(tick, 3000);
+  }
   /** Puts each task card under the answer it produced; an interrupted task without an answer shows at the end of the chat. */
   async function attachTasks(chatId: number) {
     if (!S.signed || !chatId) return;
@@ -950,6 +962,7 @@ const ico = {
       const m = t.result?.msg ? S.msgs.find((x) => x.id === t.result!.msg) : null;
       if (m) { m.task = t; const n = nodes.get(m); n?.querySelector('.tcard')?.remove(); n?.insertBefore(taskCard(t), n.querySelector('.mbar')); }
       else if (t.note === 'interrupted' && !log.querySelector(`[data-task="${t.id}"]`)) { const c = taskCard(t); c.dataset.task = String(t.id); log.append(c); }
+      else if (t.status === 'running' && !t.result?.msg && !log.querySelector(`[data-task="${t.id}"]`)) { const c = taskCard(t); c.dataset.task = String(t.id); c.open = true; log.append(c); watchTask(t.id, chatId); }
     }
   }
   function workIndicator(q: string) {
@@ -999,6 +1012,13 @@ const ico = {
       if (r.status === 503 && d.error === 'strong_down') { say = { role: 'assistant', content: (({ ru: 'Сильная модель сейчас не отвечает (сбой у поставщика ИИ). Объём не списан. Можно повторить через пару минут или получить ответ базовой моделью прямо сейчас — она проще.', ua: 'Сильна модель зараз не відповідає (збій у постачальника ШІ). Обсяг не списано. Можна повторити за кілька хвилин або отримати відповідь базовою моделлю просто зараз — вона простіша.' } as R)[lang] || 'The strong model is not answering right now (an AI provider outage). Nothing was taken from your volume. Try again in a few minutes, or get an answer from the simpler base model now.'), down: q } as Msg; }
       else if (r.status === 402 && d.error === 'volume') { say = { role: 'assistant', content: (({ ru: `Объём сильных моделей на этот месяц закончился — он обновится ${when(d.reset)}. Все возможности VAXO остаются вашими; что сделать сейчас — выберите ниже. Без вашего выбора я не переключусь на более слабую модель.`, ua: `Обсяг сильних моделей на цей місяць закінчився — він оновиться ${when(d.reset)}. Усі можливості VAXO залишаються вашими; що зробити зараз — оберіть нижче. Без вашого вибору я не перемкнуся на слабшу модель.` } as R)[lang] || `This month’s strong-model volume is used up — it renews ${when(d.reset)}. Every VAXO feature stays yours; choose below what to do now. I will not switch to a weaker model without your choice.`), vol: { q, packs: d.packs || [] } } as Msg; }
       else if (r.status === 429) say.content = d.error === 'hour' ? (({ ru: 'Очень много сообщений за час — дайте мне пару минут.', ua: 'Дуже багато повідомлень за годину — дайте мені кілька хвилин.' } as R)[lang] || 'That was a lot of messages in one hour. Give me a few minutes.') : d.error === 'guest' ? T.guestLimit : d.reset ? (d.error === 'month' ? T.lim.outMonth : d.error === 'week' ? T.lim.outWeek : T.lim.outDay).replace('{t}', when(d.reset)) : T.limit;
+      else if (d.ok && d.bg) {
+        // VAX Core-4: long work runs in the background — the tab may close; the result lands in this chat.
+        say = { role: 'assistant', content: (({ ru: 'Это большая задача — делаю её в фоне. Можно закрыть вкладку или заняться другим: результат появится в этом разговоре, а шаги видны в карточке ниже.', ua: 'Це велике завдання — роблю його у фоні. Можна закрити вкладку чи зайнятися іншим: результат зʼявиться в цій розмові, а кроки видно в картці нижче.' } as R)[lang] || 'This is a big task — I am doing it in the background. You can close the tab or do something else: the result appears in this chat, and the steps show in the card below.') } as Msg;
+        if (d.uid) mine.id = d.uid;
+        if (S.signed && d.chat && d.chat !== startCur) { if (!away()) { S.cur = d.chat; mineCur = d.chat; } if (!S.chats.some((x) => x.id === d.chat)) S.chats.unshift({ id: d.chat, title: plain(q).slice(0, 60), project: S.pendingProject || undefined }); S.pendingProject = 0; }
+        watchTask(d.task, d.chat);
+      }
       else if (d.ok) {
         say = { id: d.id ?? undefined, role: 'assistant', content: d.reply, tool: d.tool || undefined, doc: d.doc || undefined, image: d.image, deploy: d.deploy || undefined, site: d.site || undefined };
         if (d.uid) mine.id = d.uid;
