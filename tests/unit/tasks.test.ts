@@ -13,3 +13,13 @@ describe('apps the benchmark saw cut', () => {
     expect(WANTS_APP.test('Какое приложение лучше для заметок?')).toBe(false);
   });
 });
+
+import { scriptError } from '../../worker/jscheck';
+describe('server syntax check of made apps', () => {
+  it('passes valid pages, catches a broken script, skips JSON and external scripts', () => {
+    expect(scriptError('<html><script>let a = 1; function f(){ return a }</script></html>')).toBeNull();
+    expect(scriptError('<script type="module">import x from "./x.js"; export const y = 1;</script>')).toBeNull();
+    expect(scriptError('<script>let a = ;</script>')).toMatch(/Unexpected token/);
+    expect(scriptError('<script type="application/ld+json">{"a":1}</script><script src="x.js"></script>')).toBeNull();
+  });
+});

@@ -23,6 +23,7 @@ import { applyEdit, EDIT_FAIL, editPrompt, editReply, wantsSiteEdit, wantsUndo }
 import { editablePage, logTask } from './tasklog.js';
 import { closeTask, getTask, listTasks, openTask, stepTask, type TaskKind } from './tasks.js';
 import { isEmptyPromise, isFalseClaim, NO_PAGE, NOT_MADE } from './honesty.js';
+import { scriptError } from './jscheck.js';
 import { md } from '../src/scripts/md.js';
 import { buildTool, pullChecklist, pullList, READY, tidyReply, WANTS_TOOL } from './tools.js';
 import { checkKeys, cleanCfg, listPayments, loadCfg, newPayment, publicCfg, saveCfg } from './sitepay.js';
@@ -625,7 +626,18 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
   // A production task gets the "send to Vaxo production" card (stored in the deploy column as order:<title>).
   const deploy = shaped.deploy && asked[shaped.deploy]?.test(said) ? shaped.deploy
     : shaped.order || (BIG_TASK.test(said) && !QUESTION.test(said) && shaped.doc) ? `order:${(shaped.order || shaped.doc?.title || said).replace(/\s+/g, ' ').slice(0, 80)}` : null;
-  taskFail = promised ? 'promise' : /\[\[APP:/i.test(raw) && !/\[\[\/APP\]\]/i.test(raw) ? 'cut' : '';
+  // 27.11: a made app must parse (acorn, nothing is run). One repair try with the exact error; else honest «failed».
+  let syntax: string | null = null;
+  const ad = shaped.doc as (Doc & { app?: boolean }) | null;
+  if (ad?.app && (syntax = scriptError(ad.body))) {
+    const fixMsgs = [...turns, { role: 'assistant', content: raw }, { role: 'user', content: `(SYSTEM CHECK: the page has a JavaScript syntax error: «${syntax}». Send the WHOLE corrected page again between [[APP: ${ad.title}]] and [[/APP]], nothing else.)` }];
+    let fx: string | null = usedRoute ? await claudeReply(db, usedRoute, sys, fixMsgs, (c) => { usd += c; }) : null;
+    fx ??= await freeReply(ai, [{ role: 'system', content: sys }, ...fixMsgs], mode).catch(() => null);
+    const fd = fx ? shapeReply(fx, mode, q, lang).doc as (Doc & { app?: boolean }) | null : null;
+    if (fd?.app && !scriptError(fd.body)) { shaped.doc = fd; syntax = null; }
+    else reply += ({ ru: '\n\n⚠️ В коде нашлась ошибка, и с первого раза я её не исправил. Откройте результат — я попробую исправить ещё раз, или напишите «исправь ошибку».', ua: '\n\n⚠️ У коді знайшлася помилка, і з першого разу я її не виправив. Відкрийте результат — спробую виправити ще раз, або напишіть «виправ помилку».' } as Record<string, string>)[lang] || '\n\n⚠️ The code has an error I could not fix on the first try. Open the result and I will try again, or write “fix the error”.';
+  }
+  taskFail = promised ? 'promise' : /\[\[APP:/i.test(raw) && !/\[\[\/APP\]\]/i.test(raw) ? 'cut' : syntax ? 'syntax' : '';
   if (taskId) await stepTask(db, taskId, 'check');
   const id = await save(reply, { tool, doc: shaped.doc, deploy });
   {

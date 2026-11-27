@@ -42,7 +42,13 @@ try {
   ok('workspace signed in', !!st.signedIn);
   const ask = await get('/api/ws/ask', { method: 'POST', headers: H, body: JSON.stringify({ q: 'Сколько будет 17*23? Ответь одним числом.', lang: 'ru', mode: 'short', chat: 0 }) });
   const ad = await ask.json().catch(() => ({}));
-  ok('Vax answers', ask.status === 200 && /391/.test(ad.reply || ''), (ad.reply || '').slice(0, 60));
+  // 27.11: when Claude itself is down (e.g. no API balance) the honest answer is a choice, not a silent weaker model.
+  if (ask.status === 503 && ad.error === 'strong_down') {
+    ok('Vax: strong model down — honest choice shown (top up Claude to test the answer)', true, 'strong_down');
+    const again = await get('/api/ws/ask', { method: 'POST', headers: H, body: JSON.stringify({ q: 'Сколько будет 17*23? Ответь одним числом.', lang: 'ru', mode: 'short', chat: 0, base: true }) });
+    const bd = await again.json().catch(() => ({}));
+    ok('Vax answers on the base model after consent', again.status === 200 && /391/.test(bd.reply || '') && bd.fallback === true, (bd.reply || '').slice(0, 60));
+  } else ok('Vax answers', ask.status === 200 && /391/.test(ad.reply || ''), (ad.reply || '').slice(0, 60));
   if (ad.chat) {
     const sh = await (await get(`/api/ws/chat/${ad.chat}/share`, { method: 'POST', headers: H, body: '{}' })).json().catch(() => ({}));
     const card = sh.token ? await (await get(`/c/${sh.token}`)).text() : '';
