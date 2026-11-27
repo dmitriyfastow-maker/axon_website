@@ -62,6 +62,7 @@ import Base from '../layouts/Base.astro';
           <button type="button" data-view="pay" data-g="money" aria-pressed="false">💸 Выплаты <span class="pill" data-n="pay" hidden></span></button>
           <button type="button" data-view="team" data-g="money" aria-pressed="false">👥 Партнёры <span class="pill" data-n="team" hidden></span></button>
           <button type="button" data-view="links" data-g="system" aria-pressed="false">🔗 Ссылки и вход как клиент</button>
+          <button type="button" data-view="quality" data-g="system" aria-pressed="false">🎯 Качество VAX</button>
           <button type="button" data-view="work" data-g="system" aria-pressed="false">📋 Вся работа Claude</button>
           <button type="button" data-view="auto" data-g="system" aria-pressed="false">🤖 Автопилот</button>
           <button type="button" data-view="access" data-g="system" aria-pressed="false" hidden>🔐 Доступы</button>
@@ -237,6 +238,12 @@ import Base from '../layouts/Base.astro';
         <div class="table"><table><thead><tr><th>Партнёр</th><th>Клиент</th><th>За что</th><th>Сделка</th><th>%</th><th>К выплате</th><th>Статус</th><th></th></tr></thead><tbody data-pay></tbody></table></div>
       </section>
 
+      <section data-panel="quality" hidden>
+        <h2>🎯 Качество VAX</h2>
+        <p class="mut">Каждая задача клиента проверяется сервером: сделан ли результат на самом деле, не оборван ли он, не обещание ли это вместо работы. Здесь доля успешных задач по типам за 7 дней и реальная цена ИИ.</p>
+        <div data-quality><p class="mut">Загружаю…</p></div>
+      </section>
+
       <section data-panel="econ" hidden>
         <div data-econ><p class="mut">Загружаю экономику…</p></div>
       </section>
@@ -402,7 +409,7 @@ import Base from '../layouts/Base.astro';
     if (!r?.ok) return;
     me = r.me;
     $('[data-who]').textContent = me.role === 'owner' ? '' : `· ${me.name} (${me.role_name})`;
-    $$<HTMLButtonElement>('[data-view]').forEach((b) => { const v = b.dataset.view!; b.hidden = v !== 'help' && !(me.sections as string[]).includes(v === 'access' ? 'access' : v === 'outbox' || v === 'social' || v === 'video' ? 'work' : v === 'econ' ? 'fin' : v); });
+    $$<HTMLButtonElement>('[data-view]').forEach((b) => { const v = b.dataset.view!; b.hidden = v !== 'help' && !(me.sections as string[]).includes(v === 'access' ? 'access' : v === 'outbox' || v === 'social' || v === 'video' || v === 'quality' ? 'work' : v === 'econ' ? 'fin' : v); });
     if ((me.sections as string[]).includes('access')) loadAccess();
   }
 
@@ -504,7 +511,25 @@ import Base from '../layouts/Base.astro';
     $('[data-loginbox]').hidden = true; $('[data-app]').hidden = false; $('[data-on]').hidden = false;
     loadOutbox();
     renderToday(); renderInbox(); renderLeads(); renderTeam(); renderPay(); renderCartoon(); renderLinks();
-    loadAuto(); loadStats(); loadFin(); loadClaude(); loadWork(); loadSocial(); loadEcon();
+    loadAuto(); loadStats(); loadFin(); loadClaude(); loadWork(); loadSocial(); loadEcon(); loadQuality();
+  }
+
+  // Audit A11 (27.11): how often Vax really finished a task, by type, and what it cost (worker/tasklog.ts).
+  async function loadQuality() {
+    const box = $('[data-quality]');
+    const d = await api('/quality').catch(() => null);
+    if (!d?.ok) { box.replaceChildren(el('p', { class: 'mut' }, 'Нет данных: сервер не ответил.')); return; }
+    const K: Record<string, string> = { answer: 'Ответ', doc: 'Документ', tool: 'Калькулятор', app: 'Игра / приложение', app_run: 'Игра упала в браузере', site: 'Сайт', site_edit: 'Правка сайта', order: 'Задача в производство', image: 'Картинка' };
+    const N: Record<string, string> = { promise: 'обещал вместо результата', cut: 'обрыв', not_made: 'честно: не сделано', 'no change': 'правка не применилась', 'no title': 'сайт без названия', fallback: 'сильная модель не ответила' };
+    const kinds = (d.kinds || []) as R[];
+    const total = kinds.reduce((a, k) => a + k.n, 0), ok = kinds.reduce((a, k) => a + k.ok, 0), usd = kinds.reduce((a, k) => a + (k.usd || 0), 0);
+    const rate = total ? Math.round((ok / total) * 100) : 0;
+    const head = el('p', {}, el('b', {}, `${rate}% задач выполнено`), ` · ${total} задач · расход ИИ $${usd.toFixed(2)} за 7 дней · цель 90–95%`);
+    const tb = el('table', { class: 'tbl' }, el('tr', {}, el('th', {}, 'Тип'), el('th', {}, 'Задач'), el('th', {}, 'Успешно'), el('th', {}, 'Расход'), el('th', {}, 'Средняя цена')),
+      ...kinds.map((k) => el('tr', {}, el('td', {}, K[k.kind] || k.kind), el('td', {}, String(k.n)), el('td', {}, `${k.rate}%`), el('td', {}, `$${(k.usd || 0).toFixed(3)}`), el('td', {}, `$${(k.avg || 0).toFixed(4)}`))));
+    const fails = (d.fails || []) as R[];
+    const fl = el('div', {}, el('h3', {}, 'Последние провалы'), ...(fails.length ? fails.map((f) => el('p', { class: 'mut' }, `${String(f.at).slice(5, 16)} · ${K[f.kind] || f.kind} · ${f.model} · ${String(f.note || '').split(',').map((x) => N[x] || x).join(', ')}`)) : [el('p', { class: 'mut' }, 'Провалов нет.')]));
+    box.replaceChildren(head, total ? tb : el('p', { class: 'mut' }, 'За 7 дней задач ещё не было.'), fl);
   }
 
   async function loadEcon() {

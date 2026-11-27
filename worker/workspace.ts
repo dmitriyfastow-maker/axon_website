@@ -155,6 +155,8 @@ export function siteLiveText(lang: string, url: string, s: Site, access = true, 
 
 // 18.11: games and interactive apps — one self-contained HTML page, played live on the Canvas.
 const APP_RE = /\[\[APP:\s*([^\]]{1,120})\]\]([\s\S]*?)(?:\[\[\/APP\]\]|$)/i;
+/** A change to an app already made in this chat: fix, improve, add, make it harder… */
+const APP_CHANGE = /(исправ|почин|ошибк|улучш|доработ|передела|добав|убер|сделай (её|ее|его) |усложн|упрост|ускор|замедл|виправ|помилк|покращ|додай|fix|bug|error|improve|add|remove|make it|harder|easier|faster|slower)/i;
 export const WANTS_APP = /(игр[уаы]\b|игру|game|гру\b|ігр|аркад|платформер|змейк|тетрис|викторин|квиз|quiz|симулятор|simulator|интерактивн|інтерактивн|interactive|мини-?приложени|міні-?застосун|web ?app|анимаци[юя] на|html5)/i;
 const DOC_RE = /\[\[DOC:\s*([^\]]{1,120})\]\]([\s\S]*?)(?:\[\[\/DOC\]\]|$)/i;
 const DEPLOY_RE = /\[\[DEPLOY:\s*(crm|partner|site)\s*\]\]/i;
@@ -462,11 +464,15 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
   if (me && !baseOnly) {
     // Signed in: Claude (Haiku for easy messages, the plan's strong model for hard ones); guests: the free models.
     const al = leadIds.length ? await allowance(db, leadIds).catch(() => null) : null;
-    const want = { leadId: leadIds[0] ?? null, clientId: me.id, plan: al?.plan ?? 'start', trial: !!al?.trial, level: WANTS_APP.test(said) ? 2 : taskLevel(q, mode === 'deep', /📎/u.test(q)), ipKey: await ipKey(ip) }; // a game or an app is real code: the plan's strong model
+    const lastApp = !WANTS_APP.test(said) && APP_CHANGE.test(said) ? await db.prepare(`SELECT doc FROM ws_msgs WHERE chat_id = ? AND role = 'assistant' AND doc LIKE '%"app":true%' ORDER BY id DESC LIMIT 1`).bind(chat).first<{ doc: string }>().catch(() => null) : null;
+    const want = { leadId: leadIds[0] ?? null, clientId: me.id, plan: al?.plan ?? 'start', trial: !!al?.trial, level: WANTS_APP.test(said) || lastApp ? 2 : taskLevel(q, mode === 'deep', /📎/u.test(q)), ipKey: await ipKey(ip) }; // a game or an app is real code: the plan's strong model
     const route = await routeFor(db, { ...want, choice: cut(b.model, 20) || 'auto' }).catch(() => null);
     if (route && (FRESH.test(said) || RESEARCH.test(said))) (route as { search?: boolean }).search = true;
     if (route && /https?:\/\/[^\s]{4,}/i.test(q)) (route as { fetch?: boolean }).fetch = true;
-    if (route && WANTS_APP.test(said)) { (route as { app?: boolean }).app = true; const lt = turns[turns.length - 1]; if (lt?.role === 'user') lt.content += '\n\n(APP MODE: build it now as ONE complete self-contained HTML page between [[APP: title]] and [[/APP]] — inline CSS and JS, no external files, works with touch on a phone and with keyboard/mouse on a computer, polished visuals, sound via WebAudio if it helps, a start screen, score or progress, restart. In the chat: 1–2 lines what it is and how to play/use it.)'; }
+    // 27.11 (real run): «fix the error in the game» was not an app task — small budget, a cut page, and the model never saw
+    // the code it was fixing. A change to the app of this chat is app mode, with the current code attached.
+    if (route && lastApp) { try { const ap = JSON.parse(lastApp.doc) as { title: string; body: string }; const lt = turns[turns.length - 1]; if (lt?.role === 'user') lt.content += `\n\n(THE CURRENT CODE of «${ap.title}», change it as asked and send the whole corrected page:\n${ap.body.slice(0, 60000)})`; } catch { /* not an app */ } }
+    if (route && (WANTS_APP.test(said) || lastApp)) { (route as { app?: boolean }).app = true; const lt = turns[turns.length - 1]; if (lt?.role === 'user') lt.content += '\n\n(APP MODE: build it now as ONE complete self-contained HTML page between [[APP: title]] and [[/APP]] — inline CSS and JS, no external files, works with touch on a phone and with keyboard/mouse on a computer, polished visuals, sound via WebAudio if it helps, a start screen, score or progress, restart. In the chat: 1–2 lines what it is and how to play/use it.)'; }
     // Research mode (18.11): several searches, sources compared, a report with links on the Canvas.
     if (route && RESEARCH.test(said)) { (route as { deep?: boolean }).deep = true; const lt = turns[turns.length - 1]; if (lt?.role === 'user') lt.content += '\n\n(RESEARCH MODE: search several independent sources, compare them, give exact numbers and dates, and put a full report between [[DOC: title]] and [[/DOC]] with a «Sources» section listing each source name and link. In the chat give the 3 key findings.)'; }
     if (route) raw = await claudeReply(db, route, sys, turns, (c) => { usd = c; });
@@ -546,7 +552,7 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
   {
     const cutApp = /\[\[APP:/i.test(raw) && !/\[\[\/APP\]\]/i.test(raw);
     const kind = tool ? 'tool' : /\[\[APP:/i.test(raw) ? 'app' : shaped.doc ? 'doc' : deploy ? 'order' : 'answer';
-    wait(logTask(db, me?.id ?? null, me ? chat : null, kind, usedRoute?.tier.model || 'free', usd, !promised && !cutApp, [promised ? 'promise' : '', cutApp ? 'cut' : '', reply === NOT_MADE[lang] ? 'not_made' : ''].filter(Boolean).join(',')));
+    wait(logTask(db, me?.id ?? null, me ? chat : null, kind, usedRoute?.tier.model || 'free', usd, !promised && !cutApp, [promised ? 'promise' : '', cutApp ? 'cut' : '', reply === NOT_MADE[lang] ? 'not_made' : '', noCharge ? 'fallback' : ''].filter(Boolean).join(',')));
   }
 
   if (me) {
@@ -555,7 +561,7 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
     if (n === 1 || n % 3 === 0) wait(learn(db, ai, me.id, recent).catch((e) => console.error('[ws learn]', e)));
   }
   // Decision 63: a serious task done on the base model is marked, so people see what the paid level adds.
-  return out(200, { ok: true, chat, uid, id, reply, tool, doc: shaped.doc, deploy, paid, ...(baseOnly ? { base: true } : {}), ...(!paid && !everyday(said) ? { tier: 'base' } : {}) });
+  return out(200, { ok: true, chat, uid, id, reply, tool, doc: shaped.doc, deploy, paid, ...(noCharge ? { fallback: true } : {}), ...(baseOnly ? { base: true } : {}), ...(!paid && !everyday(said) ? { tier: 'base' } : {}) });
 }
 
 /** Decision 46: a project is a business. Its own site, CRM, site chat and partner links live in its biz. */
@@ -742,6 +748,14 @@ export async function handleWorkspace(db: DB, ai: AiBinding | undefined, request
     }
     if (path === 'import/link' && m === 'POST') { const r = await readShareLink(String(b.url || '')); return out(r.ok ? 200 : 400, r); }
     const me = await sessionClient(db, request);
+    // 27.11: an app that crashed when it really ran in the person's browser — counted in «Качество VAX» (one per message).
+    if (path === 'apperr' && m === 'POST') {
+      if (!me) return out(200, { ok: true });
+      const id = Number(b.id) || 0, err = cut(b.err, 200);
+      const own = id ? await db.prepare('SELECT m.chat_id FROM ws_msgs m JOIN ws_chats c ON c.id = m.chat_id WHERE m.id = ? AND c.client_id = ?').bind(id, me.id).first<{ chat_id: number }>().catch(() => null) : null;
+      if (own) wait(logTask(db, me.id, own.chat_id, 'app_run', 'browser', 0, false, `#${id} ${err}`));
+      return out(200, { ok: true });
+    }
     if (path === 'agent' && m === 'POST') {
       // Vax for Chrome: one next step on the person's tab (worker/agent.ts).
       if (!me) return out(401, { ok: false, error: 'sign' });

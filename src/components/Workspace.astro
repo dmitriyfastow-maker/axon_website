@@ -973,6 +973,8 @@ const ico = {
           await useProject(pj.id);
         }
         baseTier = d.tier === 'base' && (!S.plan || S.plan === 'start');
+        // Audit (27.11): the strong model did not answer this time — say so, and that nothing was taken from the volume.
+        if (d.fallback) toast(({ ru: 'Сильная модель сейчас не ответила — этот ответ дала базовая модель, объём не списан. Повторите задачу через минуту для полного качества.', ua: 'Сильна модель зараз не відповіла — цю відповідь дала базова модель, обсяг не списано. Повторіть завдання за хвилину для повної якості.' } as R)[lang] || 'The strong model did not answer this time — this reply came from the base model and nothing was taken from your volume. Repeat the task in a minute for full quality.');
         if (d.base) { let seen = false; try { seen = sessionStorage.getItem('vx_base') === '1'; sessionStorage.setItem('vx_base', '1'); } catch {} if (!seen) toast(({ ru: 'Объём сильных моделей на этот месяц использован. Vax продолжает без ограничений на базовой модели; сильные вернутся с новым месяцем или с пополнением.', ua: 'Обсяг сильних моделей на цей місяць використано. Vax продовжує без обмежень на базовій моделі; сильні повернуться з новим місяцем або з поповненням.' } as R)[lang] || 'This month’s volume for the strong models is used. Vax keeps going without limits on the base model; the strong ones return with the new month or a top-up.'); }
         if (S.signed && (d.tool || d.doc || d.site || d.image)) S.objects.unshift({ id: d.id, chat: d.chat, kind: d.site ? 'site' : d.tool ? 'tool' : d.doc ? 'doc' : 'image', title: d.site?.title || d.tool?.title || d.doc?.title || '', url: d.site?.url });
       }
@@ -1302,11 +1304,28 @@ const ico = {
     return box;
   }
   // 18.11: a game or an interactive app runs live here; download, full screen, its code and its history.
+  const autoFixed = new Set<number>(); // chats where Vax already fixed an app by itself once (no loops)
   function appView(m: Msg) {
     const AT = ({ ru: { full: '⛶ На весь экран', dl: '⬇ Скачать', code: '</> Код', run: '▶ Запустить', save: 'Сохранить', saved: 'Сохранено', again: '↻ Заново', ask: 'Улучшить', askQ: 'Улучши игру/приложение «{t}»: ' }, ua: { full: '⛶ На весь екран', dl: '⬇ Завантажити', code: '</> Код', run: '▶ Запустити', save: 'Зберегти', saved: 'Збережено', again: '↻ Заново', ask: 'Покращити', askQ: 'Покращ гру/застосунок «{t}»: ' }, en: { full: '⛶ Full screen', dl: '⬇ Download', code: '</> Code', run: '▶ Run', save: 'Save', saved: 'Saved', again: '↻ Restart', ask: 'Improve', askQ: 'Improve the game/app “{t}”: ' } } as Record<string, Record<string, string>>)[lang] || {};
     const box = el('div', 'appv'), bar = el('div', 'tbar'), f = el('iframe', 'appf') as HTMLIFrameElement, area = el('textarea', 'src') as HTMLTextAreaElement;
     f.setAttribute('sandbox', 'allow-scripts allow-pointer-lock'); f.setAttribute('allow', 'fullscreen; autoplay'); f.title = m.doc!.title;
-    const run = () => { f.srcdoc = m.doc!.body; };
+    // Audit (27.11, real browser runs): a closed HTML can still crash on start. The page reports its own errors; on the
+    // first one Vax says so and fixes it once by itself (the newest result only), otherwise a «Fix» button stays.
+    const GUARD = '<scr' + 'ipt>(function(){var s=0;function r(m){if(s++>2)return;try{parent.postMessage({vxAppErr:String(m).slice(0,240)},"*")}catch(e){}}addEventListener("error",function(e){r(e.message||e.error)});addEventListener("unhandledrejection",function(e){r(e.reason)})})()</scr' + 'ipt>';
+    const run = () => { const b = m.doc!.body; f.srcdoc = /<head[^>]*>/i.test(b) ? b.replace(/<head[^>]*>/i, (h) => h + GUARD) : GUARD + b; };
+    const errNote = el('div', 'apperr'); errNote.hidden = true;
+    const onErr = (e: MessageEvent) => {
+      if (!f.isConnected) { removeEventListener('message', onErr); return; }
+      if (e.source !== f.contentWindow || !e.data?.vxAppErr || !errNote.hidden) return;
+      const err = String(e.data.vxAppErr);
+      const fixQ = (({ ru: `В «${m.doc!.title}» ошибка при запуске: ${err}. Найди причину, исправь и пришли полную исправленную версию целиком.`, ua: `У «${m.doc!.title}» помилка під час запуску: ${err}. Знайди причину, виправ і надішли повну виправлену версію цілком.` } as R)[lang] || `«${m.doc!.title}» crashes on start: ${err}. Find the cause, fix it and send the full corrected version.`);
+      if (S.signed && m.id) post('/api/ws/apperr', { id: m.id, err }).catch(() => {});
+      const auto = m === S.msgs[S.msgs.length - 1] && !S.busy && !autoFixed.has(S.cur);
+      errNote.hidden = false;
+      errNote.replaceChildren(el('span', '', auto ? (({ ru: 'Нашёл ошибку при запуске — исправляю сам…', ua: 'Знайшов помилку під час запуску — виправляю сам…' } as R)[lang] || 'Found an error on start — fixing it myself…') : (({ ru: 'При запуске есть ошибка.', ua: 'Під час запуску є помилка.' } as R)[lang] || 'There is an error on start.')), ...(auto ? [] : [btn('pri sm', (({ ru: 'Исправить', ua: 'Виправити' } as R)[lang] || 'Fix'), () => ask(fixQ))]));
+      if (auto) { autoFixed.add(S.cur); setTimeout(() => ask(fixQ), 400); }
+    };
+    addEventListener('message', onErr);
     run(); area.value = m.doc!.body; area.hidden = true; area.spellcheck = false;
     const full = btn('pri sm', AT.full, () => { (f.requestFullscreen?.() as Promise<void> | undefined)?.catch?.(() => {}); });
     const again = btn('sec', AT.again, run);
@@ -1317,7 +1336,7 @@ const ico = {
     const better = btn('sec', '✨ ' + AT.ask, () => { input.value = AT.askQ.replace('{t}', m.doc!.title); input.focus(); input.dispatchEvent(new Event('input', { bubbles: true })); });
     const hist = btn('sec', '↶ ' + VT.h, () => { if (!S.signed || !m.id) { needSign(); return; } histMenu(hist, 'doc', String(m.id), (data) => { try { m.doc = JSON.parse(data); } catch { return; } area.value = m.doc!.body; run(); }); });
     bar.append(full, again, dl, code, better, hist);
-    box.append(bar, f, area, save);
+    box.append(bar, errNote, f, area, save);
     return box;
   }
   function docView(m: Msg) {
@@ -2224,6 +2243,9 @@ const ico = {
       const lim = el('section', 'blk');
       const more = el('a', 'lnk', T.lim.more + ' →') as HTMLAnchorElement; more.href = `${pre}/#pricing`;
       lim.append(el('h3', '', T.lim.h), meter(T.lim.month, S.usage.month || S.usage.week), el('p', 'hint', T.lim.note), more);
+      // P1 (27.11): what the volume is made of — the plan and the bonuses on top, all of it on the strong models.
+      const bn = Number((S.usage as R).bonus) || 0;
+      if (bn > 0) lim.insertBefore(el('p', 'hint', (({ ru: `В объём уже входят ваши бонусы: +${bn}% к тарифу. Весь объём — на сильных моделях; когда он закончится, Vax продолжит на базовой модели без ограничений.`, ua: `В обсяг уже входять ваші бонуси: +${bn}% до тарифу. Увесь обсяг — на сильних моделях; коли він закінчиться, Vax продовжить на базовій моделі без обмежень.` } as R)[lang] || `Your bonuses are already in this volume: +${bn}% on top of the plan. All of it runs on the strong models; when it runs out, Vax keeps going on the base model without limits.`)), more);
       const tp = topups(); if (tp) lim.append(tp);
       box.append(lim);
     }
@@ -3326,6 +3348,7 @@ const ico = {
   .npj .ex button { border: 1px solid var(--line2, #ccc); background: none; color: var(--ink); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13.5px; cursor: pointer; }
   .appv { display: grid; gap: 10px; }
   .appv .appf { width: 100%; height: min(72vh, 760px); border: 1px solid var(--line, #2b2d30); border-radius: 14px; background: #fff; }
+  .appv .apperr { margin: 0 0 8px; padding: 8px 12px; border-radius: 10px; background: #fff4e5; color: #8a4b00; display: flex; gap: 10px; align-items: center; font-size: 14px; }
   .appv .src { min-height: 260px; font: 12px/1.45 ui-monospace, monospace; }
   dialog.vmode { width: min(560px, 96vw); max-height: 94vh; border: 0; border-radius: 26px; padding: 0; background: #0f1012; color: #f3f3f1; }
   dialog.vmode::backdrop { background: rgba(0,0,0,.6); backdrop-filter: blur(6px); }

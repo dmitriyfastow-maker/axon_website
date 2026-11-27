@@ -84,7 +84,7 @@ export const topupDesc = (usd: number, month: string) => `${TOPUP_DESC}, +$${usd
 // Decision 67 (18.11): results give a small bonus (max +10%, Dmitry 18.11); the big rewards are for friends who pay (referrals.ts).
 export const GAME_BONUS = [0, 0, 0, 3, 3, 5, 5, 7, 7, 8, 10];
 export const WELCOME = { pct: 50, paid: 20 };
-export type Limits = { day: { pct: number; reset: string }; week: { pct: number; reset: string }; month: { pct: number; reset: string }; blocked: 'month' | null; packs: number[]; gift?: { pct: number; until: string }; invited?: boolean; friends?: number };
+export type Limits = { day: { pct: number; reset: string }; week: { pct: number; reset: string }; month: { pct: number; reset: string }; blocked: 'month' | null; packs: number[]; gift?: { pct: number; until: string }; invited?: boolean; friends?: number; cap?: number; base?: number; bonus?: number };
 export async function wsLimits(db: DB, clientId: number, plan: string): Promise<Limits> {
   const now = new Date();
   const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)), next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
@@ -124,7 +124,10 @@ export async function wsLimits(db: DB, clientId: number, plan: string): Promise<
   const cap = Math.round((MONTH_CAPS[plan] ?? MONTH_CAPS.start) * mult * (1 + ((gift ? giftPct : 0) + bankPct) / 100) + forFriends + proTop + extra * TOPUP_RATE + cashback);
   const used = (await db.prepare('SELECT COALESCE(SUM(work), 0) AS n FROM ws_work WHERE client_id = ? AND at >= ?').bind(clientId, start.toISOString().slice(0, 19).replace('T', ' ')).first<{ n: number }>().catch(() => null))?.n ?? 0;
   const m = { pct: Math.min(100, Math.round((used / cap) * 100)), reset: next.toISOString() };
-  return { day: m, week: m, month: m, blocked: used >= cap ? 'month' : null, packs: plan === 'start' ? [] : TOPUP_PACKS, ...(gift ? { gift } : {}), ...(ref ? { invited: true } : {}), ...(forFriends ? { friends: friends.length } : {}) };
+  // P1: the person sees what their volume is made of — the plan itself and the bonuses on top (in % of the plan).
+  const base = MONTH_CAPS[plan] ?? MONTH_CAPS.start;
+  const bonus = Math.max(0, Math.round(((cap - base) / base) * 100));
+  return { cap, base, bonus, day: m, week: m, month: m, blocked: used >= cap ? 'month' : null, packs: plan === 'start' ? [] : TOPUP_PACKS, ...(gift ? { gift } : {}), ...(ref ? { invited: true } : {}), ...(forFriends ? { friends: friends.length } : {}) };
 }
 export async function wsLimitsOld(db: DB, clientId: number, plan: string) {
   const w = windows();

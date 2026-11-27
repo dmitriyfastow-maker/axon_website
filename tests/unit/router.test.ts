@@ -19,7 +19,15 @@ describe('pickTier', () => {
   });
   it('safety net: the pool falls back to Haiku, half the price stops Claude', () => {
     expect(pickTier('care', false, true, paid(TIERS.care.price * 0.5), true)).toBeNull();
-    expect(pickTier('growth', false, true, paid(0, POOL), true)).toBe(EASY);
+    // P2: a spent pool keeps the strong model for a client inside their own share; heavy users and the hard stop go to Haiku.
+    expect(pickTier('growth', false, true, paid(0, POOL), true)?.model).toBe('claude-sonnet-5-5');
+    expect(pickTier('growth', false, true, paid(TIERS.growth.price * POOL_SHARE, POOL), true)).toBe(EASY);
+    expect(pickTier('growth', false, true, paid(0, POOL * 1.5), true)).toBe(EASY);
+  });
+  it('P1: bonuses raise the ceiling to the volume the client sees', () => {
+    expect(pickTier('care', false, true, { ...paid(TIERS.care.price * 0.5), cap: 30 }, true)?.model).toBe('claude-sonnet-5-5');
+    expect(pickTier('care', false, true, { ...paid(30), cap: 30 }, true)).toBeNull();
+    expect(pickTier('care', false, true, { ...paid(TIERS.care.price * 0.5), cap: 5 }, true)).toBeNull();
   });
 });
 describe('isHard', () => {

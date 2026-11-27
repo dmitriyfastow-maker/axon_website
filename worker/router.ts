@@ -57,7 +57,7 @@ export function isHard(text: string, deep = false, files = false): boolean {
   return deep || files || text.length > 400 || HARD.test(text);
 }
 
-export type Spend = { lead: number; all: number; pool: number; user?: number; ip?: number; free?: number };
+export type Spend = { lead: number; all: number; pool: number; user?: number; ip?: number; free?: number; cap?: number };
 /** The models a paid client may pick by hand. New versions go on top; older ones move to "Other models" in the cabinet. */
 export const CATALOG: Record<string, Tier> = {
   'opus-5-5': { model: 'claude-opus-5-5', effort: 'high', price: 0 },
@@ -94,8 +94,14 @@ export function pickTier(plan: string, trial: boolean, hard: boolean, s: Spend, 
   }
   // The client's own monthly budget is enforced by the workspace limits; here only the safety net: the month's pool of all
   // paying clients, and one client never past half their price in AI.
-  if (s.lead >= t.price * 0.5) return null;
-  if (s.all >= s.pool) return EASY;
+  // P1 (27.11, Dmitry): the client's own ceiling is the volume they really see, bonuses included (each bonus is paid for:
+  // renewals, friends' payments), never less than half the price. So «осталось 40%» always means strong models.
+  if (s.lead >= Math.max(t.price * 0.5, s.cap ?? 0)) return null;
+  // P2 (27.11): the shared pool is a money guard, not a reason to lower quality for everyone. When it is spent, a client
+  // still inside their own share of it (POOL_SHARE of their price) keeps the strong model; only those living on the
+  // others' unused budget move to Haiku. Past 150% of the pool everyone moves to Haiku: the hard stop for the company.
+  if (s.all >= s.pool * 1.5) return EASY;
+  if (s.all >= s.pool && s.lead >= t.price * POOL_SHARE) return EASY;
   return hard ? t : EASY;
 }
 
@@ -119,7 +125,9 @@ export async function routeFor(db: DB, o: { leadId: number | null; clientId: num
   let s: Spend;
   if (paid) {
     const paying = (await db.prepare(`SELECT l.plan FROM leads l WHERE l.plan IN ('lite', 'personal', 'care', 'growth', 'pro') AND EXISTS (SELECT 1 FROM invoices i WHERE i.lead_id = l.id AND i.status = 'paid' AND i.at > datetime('now', '-35 days'))`).all<{ plan: string }>().catch(() => ({ results: [] as { plan: string }[] }))).results;
-    s = { lead: await one(ledger), all: all.usd - all.free, pool: monthPool(paying.map((r) => r.plan)) };
+    const { wsLimits } = await import('./allowance.js');
+    const lim = await wsLimits(db, o.clientId, o.plan).catch(() => null);
+    s = { lead: await one(ledger), all: all.usd - all.free, pool: monthPool(paying.map((r) => r.plan)), cap: lim?.cap ? lim.cap / 100 : undefined };
   } else {
     const ip = o.ipKey ? Number((await db.prepare('SELECT value FROM settings WHERE key = ?').bind(ipLedger(o.ipKey)).first<{ value: string }>().catch(() => null))?.value || 0) : 0;
     s = { lead: 0, all: 0, pool: 0, user: await one(ledger), ip, free: all.free };
