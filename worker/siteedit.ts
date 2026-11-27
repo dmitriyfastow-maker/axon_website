@@ -3,11 +3,13 @@
 // what really changed. If nothing changed, Vax says so honestly instead of «done».
 import { cleanSite, type Site } from './modules.js';
 
-const VERB = /(измени|поменя|замени|смени|добав|убер|удали|исправ|перепиш|переделай|сделай|обнови|постав|перекрас|переимен|зміни|поміня|заміни|додай|прибер|видали|виправ|перепиши|онови|зроби|change|replace|add|remove|delete|fix|rewrite|update|make|rename|recolou?r|set)/i;
+const VERB = /(верни|вернуть|откат|отмени|поверни|скасуй|restore|revert|undo|измени|поменя|замени|смени|добав|убер|удали|исправ|перепиш|переделай|сделай|обнови|постав|перекрас|переимен|зміни|поміня|заміни|додай|прибер|видали|виправ|перепиши|онови|зроби|change|replace|add|remove|delete|fix|rewrite|update|make|rename|recolou?r|set)/i;
 const PART = /(сайт|страниц|сторінк|лендинг|цвет|колір|кольор|фон|раздел|розділ|блок|секци|секці|заголов|подзаголов|кнопк|услуг|послуг|меню|прайс|цен[аыу]|ціни|текст|опис|описани|о нас|про нас|шапк|вопрос|питанн|faq|шаг|крок|стил|тон|site|page|colou?r|background|section|block|headline|title|subtitle|button|services?|menu|prices?|text|about|faq|questions?|steps?|style|tone)/i;
 const NEW_SITE = /(нов(ый|ий|ую)\s+(сайт|лендинг|страниц)|new\s+(site|page|website|landing)|ещё\s+(один\s+)?сайт|ще\s+(один\s+)?сайт|another\s+(site|page))/i;
 
 /** An edit wish for a page the person already has (checked only when the chat's project has a live page). */
+/** «Верни как было», «отмени последнюю правку»: the previous saved version comes back, no model needed. */
+export const wantsUndo = (q: string) => /(верни|вернуть|откат|отмени|поверни|скасуй|restore|revert|undo)/i.test(q) && /(как было|прежн|предыдущ|последн|правк|изменени|назад|попередн|як було|back|previous|last (change|edit)|undo)/i.test(q) && !/#[0-9a-f]{6}|цвет|колір|colou?r|заголов|услуг|кнопк|текст/i.test(q);
 export const wantsSiteEdit = (q: string) => q.length <= 600 && VERB.test(q) && PART.test(q) && !NEW_SITE.test(q);
 
 const FIELDS = ['title', 'sub', 'about', 'kicker', 'accent', 'color', 'promise', 'cta', 'ask', 'services', 'steps', 'faq', 'style', 'hero'] as const;

@@ -19,7 +19,7 @@ import type { DB } from './partner.js';
 import { claudeReply, routeFor, taskLevel } from './router.js';
 import { sanitizeTool, type ToolSpec } from './toolcore.js';
 import { mathNote } from './calc.js';
-import { applyEdit, EDIT_FAIL, editPrompt, editReply, wantsSiteEdit } from './siteedit.js';
+import { applyEdit, EDIT_FAIL, editPrompt, editReply, wantsSiteEdit, wantsUndo } from './siteedit.js';
 import { editablePage, logTask } from './tasklog.js';
 import { isEmptyPromise, isFalseClaim, NO_PAGE, NOT_MADE } from './honesty.js';
 import { md } from '../src/scripts/md.js';
@@ -329,6 +329,19 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
   // project, applied by the server, with the old version kept. Before WANTS_SITE: «сделай сайт зелёным» is an edit there.
   if (me && chat && wantsSiteEdit(said)) {
     const pg = await editablePage(db, me.id, chat);
+    if (pg && wantsUndo(said)) {
+      // 27.11 (live check): «верни цвет обратно» got «Готово» while nothing changed. Undo is a real restore of the last version.
+      const last = await db.prepare(`SELECT id, data FROM ws_versions WHERE client_id = ? AND kind = 'site' AND ref = ? ORDER BY id DESC LIMIT 1`).bind(me.id, pg.slug).first<{ id: number; data: string }>().catch(() => null);
+      const ulang = ['ru', 'ua', 'en'].includes(lang) ? lang : pg.site.lang;
+      if (last && await updateLiveSite(db, me.id, pg.slug, JSON.parse(last.data), pg.site.lang)) {
+        await db.prepare('DELETE FROM ws_versions WHERE id = ?').bind(last.id).run().catch(() => {});
+        // updateLiveSite kept the page we just left as a version: that one is the «redo».
+        const url = `${new URL(request.url).origin}/s/${pg.slug}`, back = JSON.parse(last.data);
+        const reply = ({ ru: `Готово — вернул сайт к прошлой версии.\nСтраница: ${url}\nЕсли нужно снова как было до отката — напишите «верни последнюю правку».`, ua: `Готово — повернув сайт до попередньої версії.\nСторінка: ${url}`, en: `Done — the site is back to the previous version.\nPage: ${url}` } as Record<string, string>)[ulang] || `Done — the site is back to the previous version.\nPage: ${url}`;
+        await logTask(db, me.id, chat, 'site_edit', 'undo', 0, true, 'undo');
+        return out(200, { ok: true, chat, uid, id: await save(reply, { site: { ...back, url, slug: pg.slug } as Site }), reply, site: { ...back, url, slug: pg.slug } });
+      }
+    }
     if (pg) {
       const al = leadIds.length ? await allowance(db, leadIds).catch(() => null) : null;
       const route = await routeFor(db, { leadId: leadIds[0] ?? null, clientId: me.id, plan: al?.plan ?? 'start', trial: !!al?.trial, level: 1, ipKey: await ipKey(ip) }).catch(() => null);

@@ -19,7 +19,7 @@ export function isEmptyPromise(reply: string): boolean {
 }
 
 // «Что я сделал: обновил цвет… Всё готово на холсте» with no result on the Canvas: a claim of work nobody did.
-const CLAIM = /(готово|сделал|обновил|добавил|изменил|внес|внёс|применил|применено|собрал|оформил|настроил|зробив|оновив|додав|змінив|застосовано|зібрав|налаштував|done|updated|added|changed|applied)[^.!?\n]{0,90}(холст|полотн|canvas|вкладк|в настройках|на сайте|на сайті|сайт[еау]?\b|on (the|your) site|tab)|что я сделал|що я зробив|what i (did|changed)/i;
+const CLAIM = /(готово|сделал|обновил|добавил|изменил|внес|внёс|применил|применено|собрал|оформил|настроил|зробив|оновив|додав|змінив|застосовано|зібрав|налаштував|done|updated|added|changed|applied)[^.!?\n]{0,90}(холст|полотн|canvas|вкладк|в настройках|на сайте|на сайті|сайт[еау]?(?![а-яёіїє])|on (the|your) site|\btab\b)|что я сделал|що я зробив|what i (did|changed)/i;
 export const isFalseClaim = (reply: string) => CLAIM.test(reply.replace(/\s+/g, ' '));
 
 export const NOT_MADE: Record<string, string> = {

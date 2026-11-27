@@ -72,3 +72,16 @@ describe('honesty: a false «done»', () => {
     expect(isFalseClaim('Вот план на неделю: понедельник — кардио, вторник — силовая.')).toBe(false);
   });
 });
+
+import { wantsUndo } from '../../worker/siteedit';
+describe('live check 27.11: revert and Cyrillic claims', () => {
+  it('a false «готово» about the site is caught (Cyrillic word end)', () => {
+    expect(isFalseClaim('Готово, основной цвет сайта снова зелёный #2e7d32.')).toBe(true);
+  });
+  it('«верни цвет зелёный» is an edit, «верни как было» is an undo', () => {
+    expect(wantsSiteEdit('Верни цвет сайта зелёный #2e7d32')).toBe(true);
+    expect(wantsUndo('Верни цвет сайта зелёный #2e7d32')).toBe(false);
+    expect(wantsUndo('Отмени последнюю правку на сайте')).toBe(true);
+    expect(wantsUndo('Верни сайт как было')).toBe(true);
+  });
+});
