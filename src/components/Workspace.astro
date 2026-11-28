@@ -1006,8 +1006,10 @@ const ico = {
     const startCur = S.cur, startMsgs = S.msgs; let mineCur = startCur; const away = () => S.cur !== mineCur || S.msgs !== startMsgs;
     let say: Msg = { role: 'assistant', content: T.err };
     let baseTier = false, lost = false;
+    // 28.11: one id per sent message — the server runs an operation once even if the same request arrives twice
+    const opId = (crypto as Crypto & { randomUUID?: () => string }).randomUUID?.() || String(Date.now()) + Math.random();
     try {
-      const r = await post('/api/ws/ask', { q, lang, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, mode: S.mode, model: MODEL, ...(baseOk || baseOnce ? { base: true } : {}), chat: S.signed ? S.cur : 0, project: S.pendingProject || S.proj?.id || 0, ...(S.signed ? {} : { history, memory: S.memory }) });
+      const r = await post('/api/ws/ask', { op: opId, q, lang, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, mode: S.mode, model: MODEL, ...(baseOk || baseOnce ? { base: true } : {}), chat: S.signed ? S.cur : 0, project: S.pendingProject || S.proj?.id || 0, ...(S.signed ? {} : { history, memory: S.memory }) });
       if (r.status >= 520) throw new Error('lost'); // Cloudflare: the connection to the worker broke
       const d = await r.json();
       // Dmitry 27.11: the strong-model volume is spent — the person chooses: a bigger plan, a top-up, or the base model.

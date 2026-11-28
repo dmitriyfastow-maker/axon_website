@@ -51,8 +51,8 @@ import Base from '../layouts/Base.astro';
       if (btn) btn.onclick = async () => {
         btn.disabled = true;
         const agree = document.querySelector<HTMLInputElement>('[data-agree]');
-        const p = await fetch(`/api/invoice/${q}/pay`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ auto: !!agree?.checked }) }).then((x) => x.json()).catch(() => null);
-        if (p?.url) location.href = p.url; else { btn.disabled = false; if (cm) cm.textContent = t.err; }
+        const p = await fetch(`/api/invoice/${q}/pay`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ auto: !!agree?.checked, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, lang: lg }) }).then((x) => x.json()).catch(() => null);
+        if (p?.url) location.href = p.url; else { btn.disabled = false; if (cm) cm.textContent = p?.msg || t.err; }
       };
       // Subscription autopay: show it and let the client switch it off in one click.
       if (/^Vaxo .+ subscription/.test(i.description)) {

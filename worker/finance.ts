@@ -136,7 +136,8 @@ export async function handleFinanceAdmin(db: DB, request: Request, path: string,
     if (cancel[1] === 'payment') await db.prepare(`DELETE FROM bonuses WHERE kind = 'cashback' AND note = ?`).bind(`payment:${cancel[2]}`).run();
     if (cancel[1] === 'payment') await referralOnRefund(db, Number(cancel[2]));
     // A refunded client means no partner commission: unpaid payouts of that deal are cancelled (Dmitry 17.11).
-    if (cancel[1] === 'payment') await db.prepare(`UPDATE payouts SET status = 'cancelled' WHERE status = 'due' AND lead_id = (SELECT lead_id FROM payments WHERE id = ?)`).bind(Number(cancel[2])).run().catch(() => {});
+    // 28.11: also a chargeback or a late refund after the commission was paid → offset against future payouts (clawback)
+    if (cancel[1] === 'payment') { const lp = await db.prepare('SELECT lead_id FROM payments WHERE id = ?').bind(Number(cancel[2])).first<{ lead_id: number | null }>().catch(() => null); if (lp?.lead_id) await (await import('./payouts.js')).clawback(db, lp.lead_id, b.chargeback ? 'chargeback' : 'refund'); }
     return json(200, { ok: true });
   }
   if (path === 'code' && request.method === 'POST') {

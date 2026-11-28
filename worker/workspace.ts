@@ -17,6 +17,7 @@ import { agentStep } from './agent.js';
 import { getVersion, keepVersion, listVersions } from './versions.js';
 import type { DB } from './partner.js';
 import { claudeReply, routeFor, taskLevel } from './router.js';
+import { allotFor, fluxUsd, release, reserve, settle, toPlatform, type Hold } from './gate.js';
 import { sanitizeTool, type ToolSpec } from './toolcore.js';
 import { mathNote } from './calc.js';
 import { applyEdit, EDIT_FAIL, editPrompt, editReply, wantsSiteEdit, wantsUndo } from './siteedit.js';
@@ -325,6 +326,11 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
       const hour = (await db.prepare(`SELECT COUNT(*) AS n FROM ws_msgs m JOIN ws_chats c ON c.id = m.chat_id WHERE c.client_id = ? AND m.role = 'user' AND m.at > datetime('now', '-1 hour')`).bind(me.id).first<{ n: number }>().catch(() => null))?.n ?? 0;
       if (hour >= 60) return out(429, { ok: false, error: 'hour', reset: new Date(Date.now() + 36e5).toISOString() });
     }
+    // 28.11: the same operation (same op id) runs once — a resent request cannot pay twice
+    if (typeof b.op === 'string' && b.op.length >= 8 && !bgRun) {
+      const r = await db.prepare(`INSERT INTO settings (key, value) VALUES (?, datetime('now')) ON CONFLICT(key) DO NOTHING`).bind(`wsop_${me.id}_${b.op.slice(0, 64)}`, ).run().catch(() => null) as { meta?: { changes?: number } } | null;
+      if (r && r.meta && r.meta.changes === 0) return out(409, { ok: false, error: 'duplicate' });
+    }
     chat = Number(b.chat) || 0;
     if (chat && !(await db.prepare('SELECT 1 FROM ws_chats WHERE id = ? AND client_id = ?').bind(chat, me.id).first())) chat = 0;
     if (chat) {
@@ -345,7 +351,7 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
     history = h.flatMap((m: any) => ((m?.role === 'user' || m?.role === 'assistant') && typeof m.content === 'string' ? [{ role: m.role as Turn['role'], content: forModel(m.content).slice(0, 1600) }] : []));
   }
 
-  let usd = 0, noCharge = false;
+  let usd = 0, usdPlat = 0, noCharge = false;
   // VAX Core-1: the task card of this request (signed in only). It closes together with the saved answer.
   let taskId = 0, taskKind: TaskKind | null = null, taskFail = '';
   const save = async (reply: string, x: { tool?: ToolSpec | null; doc?: Doc | null; image?: string; deploy?: string | null; site?: Site | null }) => {
@@ -481,7 +487,15 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
   if (WANTS_IMAGE.test(said)) {
     // Signed-in people count per account and get their plan's daily cap; guests count per network, 5 a day.
     const imgPlan = leadIds.length ? ((await allowance(db, leadIds).catch(() => null))?.plan ?? 'start') : 'start';
+    // 28.11 money gate: a picture (Flux + the prompt by Gemma) is reserved and settled at its exact sub-cent price — the
+    // person's volume for a paying client, the platform's free budget for the free plan and guests.
+    const imgUsd = fluxUsd() + 0.0005, gk = { grp: crypto.randomUUID() };
+    let gh: Hold | null = null;
+    if (me && imgPlan !== 'start') { const al = await allotFor(db, me.id, imgPlan, (await wsLimits(db, me.id, imgPlan)).cap ?? 0); gh = await reserve(db, { client: me.id, provider: 'workers_ai', op: 'image', est: imgUsd, grp: gk.grp, abs: al.abs, g: al.g }); }
+    else gh = await reserve(db, { client: me?.id ?? 0, provider: 'workers_ai', op: 'image', est: imgUsd, grp: gk.grp, payer: 'platform', abs: 0, g: 0 });
+    if (!gh) return out(me && imgPlan !== 'start' ? 402 : 429, { ok: false, error: me && imgPlan !== 'start' ? 'volume' : 'hour', chat });
     const pic = await drawImage(ai, db, said, lang, leadIds.length ? 'client:' + leadIds[0] : ip, leadIds.length ? IMG_CAP[imgPlan] ?? 40 : 10, imgPlan !== 'start').catch((e) => { console.error('[ws image]', e); return null; });
+    if (pic?.image) await settle(db, gh, imgUsd); else await release(db, gh, pic ? 'no_image' : 'error');
     if (pic) return out(200, { ok: true, chat, uid, id: await save(pic.reply, { image: pic.image }), ...pic });
   }
 
@@ -561,10 +575,20 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
     if (route) raw = await claudeReply(db, route, sys, turns, (c) => { usd = c; });
     if (raw) usedRoute = route;
     // A hand-picked model that failed: answer on Auto rather than drop to the free models.
-    if (route && !raw && b.model && b.model !== 'auto') { const r2 = await routeFor(db, want).catch(() => null); if (r2) raw = await claudeReply(db, r2, sys, turns, (c) => { usd = c; }); }
+    if (route && !raw && !route.gateFail && b.model && b.model !== 'auto') { const r2 = await routeFor(db, want).catch(() => null); if (r2) { raw = await claudeReply(db, r2, sys, turns, (c) => { usd += c; }); if (raw) usedRoute = r2; } }
+    // 28.11 money gate: the person's absolute limit (or the free pool) has no room for this call → the same honest choice
+    // as an empty volume: a bigger plan, a top-up or the base model with their «yes». Nothing was spent, nothing is charged.
+    if (route?.gateFail && !raw && al && al.plan !== 'start' && !al.trial && b.base !== true) {
+      if (uid) await db.prepare('DELETE FROM ws_msgs WHERE id = ?').bind(uid).run().catch(() => {});
+      if (taskId) await closeTask(db, taskId, { ok: false, note: 'cancelled', what: 'answer' }).catch(() => {});
+      const lim2 = await wsLimits(db, me.id, al.plan).catch(() => null);
+      return out(402, { ok: false, error: 'volume', reset: lim2?.month.reset, packs: lim2?.packs ?? [], plan: al.plan, chat });
+    }
     paid = !!raw && !!route && route.ledger > 0;
     // Audit Э2 (27.11): a paying client whose Claude answer failed gets the free model, and that answer is not charged.
     if (!raw && al && al.plan !== 'start' && !al.trial) noCharge = true;
+    // whatever a failed strong-model attempt cost is VAXO's, not the person's consumption
+    if (noCharge && route?.gate) await toPlatform(db, route.gate.grp, 'claude_failed').catch(() => {});
     // Dmitry 27.11: no silent swap to a weaker model. A paying client whose strong model failed chooses: try again, or the
     // base model now. Their message leaves the chat so «try again» does not duplicate it.
     if (!raw && route && al && al.plan !== 'start' && !al.trial && b.base !== true) {
@@ -646,7 +670,9 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
   let promised = !tool && !shaped.doc && !acted && ((!shaped.order && !shaped.deploy && isEmptyPromise(reply)) || isFalseClaim(reply));
   if (promised) {
     const again = [...turns, { role: 'assistant', content: raw }, { role: 'user', content: '(SYSTEM CHECK: your last reply promised to do it, but nothing was made — there is no result in it. Do it now in this reply, completely, with the right markers ([[DOC]], [[APP]], a table or the text itself). If it cannot be done here, say plainly in one line what you cannot do and give what you can right now. Never say you will do it later or in the background.)' }];
-    let r2: string | null = usedRoute ? await claudeReply(db, usedRoute, sys, again, (c) => { usd += c; }) : null;
+    // the repeat is VAXO's own quality check: its cost goes to the platform, not to the person's volume
+    if (usedRoute?.gate) usedRoute.gate = { ...usedRoute.gate, payer: 'platform' };
+    let r2: string | null = usedRoute ? await claudeReply(db, usedRoute, sys, again, (c) => { usdPlat += c; }) : null;
     r2 ??= await freeReply(ai, [{ role: 'system', content: sys }, ...again], mode).catch(() => null);
     if (r2) {
       const s2 = shapeReply(r2, mode, q, lang), p2 = pullList(s2.reply);
@@ -665,7 +691,8 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
   const ad = shaped.doc as (Doc & { app?: boolean }) | null;
   if (ad?.app && (syntax = scriptError(ad.body))) {
     const fixMsgs = [...turns, { role: 'assistant', content: raw }, { role: 'user', content: `(SYSTEM CHECK: the page has a JavaScript syntax error: «${syntax}». Send the WHOLE corrected page again between [[APP: ${ad.title}]] and [[/APP]], nothing else.)` }];
-    let fx: string | null = usedRoute ? await claudeReply(db, usedRoute, sys, fixMsgs, (c) => { usd += c; }) : null;
+    if (usedRoute?.gate) usedRoute.gate = { ...usedRoute.gate, payer: 'platform' };
+    let fx: string | null = usedRoute ? await claudeReply(db, usedRoute, sys, fixMsgs, (c) => { usdPlat += c; }) : null;
     fx ??= await freeReply(ai, [{ role: 'system', content: sys }, ...fixMsgs], mode).catch(() => null);
     const fd = fx ? shapeReply(fx, mode, q, lang).doc as (Doc & { app?: boolean }) | null : null;
     if (fd?.app && !scriptError(fd.body)) { shaped.doc = fd; syntax = null; }

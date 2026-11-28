@@ -47,7 +47,9 @@ export function limitText(lang: string | null, a: Allowance): string {
    renews at 00:00 UTC, the week on Monday 00:00 UTC. The person sees percentages and the time it renews, never units. */
 export type Work = { short?: boolean; deep?: boolean; tool?: boolean; site?: boolean; image?: boolean; usd?: number };
 export function workOf(w: Work): number {
-  let n = w.site || w.image ? 3 : w.deep ? 2 : 1;
+  if (w.image && !w.usd && !w.tool && !w.site) return 0.1;
+  // 28.11: a picture costs what it really costs (Flux on Workers AI ≈ $0.0007 = 0.07 units), no longer a flat 3 units
+  let n = w.site ? 3 : w.image ? 0.1 : w.deep ? 2 : 1;
   if (w.usd) n = Math.max(n, w.usd * 100);
   if (w.tool) n += 1;
   return Math.round(n * 10) / 10;

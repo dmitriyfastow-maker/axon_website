@@ -93,6 +93,25 @@ export async function allPayouts(db: DB) {
   return results;
 }
 
+/** Statutory withdrawal periods for distance contracts where they are longer than nothing (EU/EEA/UK 14 days; Brazil 7).
+ *  Our own refund window (RATES.holdDays, 14 days) is a promise to everyone, so the hold is never shorter than it. */
+export const STATUTORY_DAYS: Record<string, number> = { BR: 7 };
+for (const c of 'AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE IS LI NO GB'.split(' ')) STATUTORY_DAYS[c] = 14;
+export const holdDaysFor = (country?: string | null) => Math.max(RATES.holdDays, STATUTORY_DAYS[(country || '').toUpperCase()] ?? 0);
+/** Card networks accept chargebacks for about 120 days; after that a commission is final (no endless holds). */
+export const CLAWBACK_DAYS = 120;
+/** A late refund or a chargeback (partner terms, «When you get paid»): unpaid commission of the sale is cancelled; a commission
+ *  already paid is not taken back by force — a negative line is offset against the partner's future payouts. Only within
+ *  CLAWBACK_DAYS of the payment. Idempotent: the same sale is never clawed back twice. */
+export async function clawback(db: DB, leadId: number, reason: 'refund' | 'chargeback' | 'fraud'): Promise<{ cancelled: number; offset: number }> {
+  const c = await db.prepare(`UPDATE payouts SET status = 'cancelled' WHERE lead_id = ? AND status = 'due' AND amount_usd > 0`).bind(leadId).run().catch(() => null) as { meta?: { changes?: number } } | null;
+  const paid = (await db.prepare(`SELECT id, partner_id, kind, rate, base_usd, amount_usd FROM payouts p WHERE lead_id = ? AND status = 'paid' AND amount_usd > 0
+      AND created_at > datetime('now', ?) AND NOT EXISTS (SELECT 1 FROM payouts x WHERE x.lead_id = p.lead_id AND x.kind = 'clawback:' || p.id)`).bind(leadId, `-${CLAWBACK_DAYS} days`).all<{ id: number; partner_id: number; kind: string; rate: number; base_usd: number; amount_usd: number }>().catch(() => ({ results: [] as never[] }))).results || [];
+  for (const p of paid) await db.prepare(`INSERT INTO payouts (partner_id, lead_id, kind, rate, base_usd, amount_usd, status) VALUES (?, ?, ?, ?, ?, ?, 'due')`).bind(p.partner_id, leadId, 'clawback:' + p.id, p.rate, -p.base_usd, -p.amount_usd).run();
+  if (paid.length) await db.prepare(`INSERT INTO events (kind, path) VALUES ('clawback', ?)`).bind(`${reason}:${leadId}:${paid.map((p) => p.id).join(',')}`).run().catch(() => {});
+  return { cancelled: c?.meta?.changes ?? 0, offset: paid.length };
+}
+
 export async function setPayout(db: DB, id: number, status: string) {
   if (!['due', 'paid', 'cancelled'].includes(status)) return false;
   // No payout is sent before the partner fills in the payout details (country, status, residency, 18+, terms).
@@ -100,8 +119,13 @@ export async function setPayout(db: DB, id: number, status: string) {
     const ok = await db.prepare('SELECT pr.payout_filled_at AS f FROM payouts p JOIN partners pr ON pr.id = p.partner_id WHERE p.id = ?').bind(id).first<{ f: string | null }>().catch(() => ({ f: 'no-column-yet' }));
     if (!ok?.f) return false;
     // Dmitry 17.11: a partner is paid only after the client's 14-day refund window has passed, never earlier.
-    const ripe = await db.prepare(`SELECT 1 AS x FROM payouts WHERE id = ? AND created_at <= datetime('now', '-${RATES.holdDays} days')`).bind(id).first().catch(() => null);
+    // 28.11: the hold is the longer of our refund window and the buyer's statutory withdrawal period (holdDaysFor), and a
+    // sale flagged by the country/sanctions check is never paid out until the owner clears it.
+    const pl = await db.prepare(`SELECT p.lead_id, p.created_at, l.country FROM payouts p LEFT JOIN leads l ON l.id = p.lead_id WHERE p.id = ?`).bind(id).first<{ lead_id: number; created_at: string; country: string | null }>().catch(() => null);
+    if (!pl) return false;
+    const ripe = Date.parse(pl.created_at.replace(' ', 'T') + 'Z') <= Date.now() - holdDaysFor(pl.country) * 864e5;
     if (!ripe) return false;
+    if (await (await import('./geo.js')).geoHold(db, pl.lead_id)) return false;
   }
   await db.prepare(`UPDATE payouts SET status = ?, paid_at = CASE WHEN ? = 'paid' THEN datetime('now') ELSE NULL END WHERE id = ?`).bind(status, status, id).run();
   return true;

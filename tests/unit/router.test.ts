@@ -17,17 +17,11 @@ describe('pickTier', () => {
     expect(pickTier('pro', false, true, paid(), true)?.model).toBe('claude-opus-5-5');
     expect(pickTier('personal', false, true, paid(), true)?.model).toBe('claude-sonnet-5-5');
   });
-  it('safety net: the pool falls back to Haiku, half the price stops Claude', () => {
-    expect(pickTier('care', false, true, paid(TIERS.care.price * 0.5), true)).toBeNull();
-    // P2: a spent pool keeps the strong model for a client inside their own share; heavy users and the hard stop go to Haiku.
-    expect(pickTier('growth', false, true, paid(0, POOL), true)?.model).toBe('claude-sonnet-5-5');
-    expect(pickTier('growth', false, true, paid(TIERS.growth.price * POOL_SHARE, POOL), true)).toBe(EASY);
-    expect(pickTier('growth', false, true, paid(0, POOL * 1.5), true)).toBe(EASY);
-  });
-  it('P1: bonuses raise the ceiling to the volume the client sees', () => {
-    expect(pickTier('care', false, true, { ...paid(TIERS.care.price * 0.5), cap: 30 }, true)?.model).toBe('claude-sonnet-5-5');
-    expect(pickTier('care', false, true, { ...paid(30), cap: 30 }, true)).toBeNull();
-    expect(pickTier('care', false, true, { ...paid(TIERS.care.price * 0.5), cap: 5 }, true)).toBeNull();
+  it('28.11: money is decided by the gate, never by a quiet switch to a weaker model', () => {
+    // a spent pool or a spent half price no longer changes the model — the gate refuses the call instead (gate.test.ts)
+    expect(pickTier('growth', false, true, paid(0, POOL * 2), true)?.model).toBe('claude-sonnet-5-5');
+    expect(pickTier('care', false, true, { ...paid(TIERS.care.price), cap: 5 }, true)?.model).toBe('claude-sonnet-5-5');
+    expect(pickTier('growth', false, true, paid(TIERS.growth.price * POOL_SHARE, POOL), true)?.model).toBe('claude-sonnet-5-5');
   });
 });
 describe('isHard', () => {

@@ -5,6 +5,7 @@
 import { toMarkers, toolResult, TOOLS_NOTE, vaxTools, type ToolUse } from './vaxtools.js';
 import Anthropic from '@anthropic-ai/sdk';
 import type { DB } from './partner.js';
+import { allotFor, claudeCeiling, release, reserve, settle, SEARCH_USD, type Hold } from './gate.js';
 
 type Tier = { model: string; effort: 'medium' | 'high'; price: number };
 
@@ -93,16 +94,10 @@ export function pickTier(plan: string, trial: boolean, hard: boolean, s: Spend, 
     if ((s.user ?? 0) >= FREE_CAP.user || (s.ip ?? 0) >= FREE_CAP.ip || (s.free ?? 0) >= FREE_CAP.all) return null;
     return EASY;
   }
-  // The client's own monthly budget is enforced by the workspace limits; here only the safety net: the month's pool of all
-  // paying clients, and one client never past half their price in AI.
-  // P1 (27.11, Dmitry): the client's own ceiling is the volume they really see, bonuses included (each bonus is paid for:
-  // renewals, friends' payments), never less than half the price. So «осталось 40%» always means strong models.
-  if (s.lead >= Math.max(t.price * 0.5, s.cap ?? 0)) return null;
-  // P2 (27.11): the shared pool is a money guard, not a reason to lower quality for everyone. When it is spent, a client
-  // still inside their own share of it (POOL_SHARE of their price) keeps the strong model; only those living on the
-  // others' unused budget move to Haiku. Past 150% of the pool everyone moves to Haiku: the hard stop for the company.
-  if (s.all >= s.pool * 1.5) return EASY;
-  if (s.all >= s.pool && s.lead >= t.price * POOL_SHARE) return EASY;
+  // 28.11 (Dmitry): money is no longer decided here. The old safety net «max(50% of the price, cap)» allowed spending past
+  // the person's budget and is gone; so is the pool's quiet switch to Haiku. Every paid call now passes the money gate
+  // (gate.ts): an atomic reservation inside the person's absolute limit, the real free pool and the platform budget.
+  // The router only picks the model for the task — quality is never lowered to save money.
   return hard ? t : EASY;
 }
 
@@ -113,7 +108,9 @@ const month = () => new Date().toISOString().slice(0, 7);
 const ipLedger = (ipKey: string) => `freeip_${ipKey}_${month()}`;
 
 /** The ledger row a reply is charged to: the lead for paying clients, minus the client id for free accounts. */
-export type Route = { tier: Tier; ledger: number; ipKey?: string };
+export type Route = { tier: Tier; ledger: number; ipKey?: string; gate?: Gate; gateFail?: boolean };
+/** Who pays for this call and within which limits (gate.ts). Without it no paid call runs. */
+export type Gate = { client: number; abs: number; g: number; grp: string; payer?: 'user' | 'platform' };
 
 export async function routeFor(db: DB, o: { leadId: number | null; clientId: number; plan: string; trial: boolean; hard?: boolean; level?: number; ipKey?: string; choice?: string }): Promise<Route | null> {
   if (!apiKey) return null;
@@ -124,17 +121,23 @@ export async function routeFor(db: DB, o: { leadId: number | null; clientId: num
   const all = await db.prepare('SELECT COALESCE(SUM(usd), 0) AS usd, COALESCE(SUM(CASE WHEN lead_id < 0 THEN usd ELSE 0 END), 0) AS free FROM api_usage WHERE month = ?').bind(m).first<{ usd: number; free: number }>().catch(() => null);
   if (!all) return null; // the table is missing: spend nothing we cannot count
   let s: Spend;
+  let gate: Gate | undefined;
   if (paid) {
     const paying = (await db.prepare(`SELECT l.plan FROM leads l WHERE l.plan IN ('lite', 'personal', 'care', 'growth', 'pro') AND EXISTS (SELECT 1 FROM invoices i WHERE i.lead_id = l.id AND i.status = 'paid' AND i.at > datetime('now', '-35 days'))`).all<{ plan: string }>().catch(() => ({ results: [] as { plan: string }[] }))).results;
     const { wsLimits } = await import('./allowance.js');
-    const lim = await wsLimits(db, o.clientId, o.plan).catch(() => null);
-    s = { lead: await one(ledger), all: all.usd - all.free, pool: monthPool(paying.map((r) => r.plan)), cap: lim?.cap ? lim.cap / 100 : undefined };
+    // the project room has no account id: its owner is the lead's client, or the lead itself
+    const cid = o.clientId || (await db.prepare('SELECT client_id FROM leads WHERE id = ?').bind(o.leadId).first<{ client_id: number | null }>().catch(() => null))?.client_id || -(o.leadId as number);
+    const lim = cid > 0 ? await wsLimits(db, cid, o.plan).catch(() => null) : null;
+    const { MONTH_CAPS } = await import('./allowance.js');
+    const al = await allotFor(db, cid, o.plan, lim?.cap ?? MONTH_CAPS[o.plan] ?? 0);
+    gate = { client: cid, abs: al.abs, g: al.g, grp: crypto.randomUUID() };
+    s = { lead: al.spent, all: all.usd - all.free, pool: monthPool(paying.map((r) => r.plan)), cap: al.abs };
   } else {
     const ip = o.ipKey ? Number((await db.prepare('SELECT value FROM settings WHERE key = ?').bind(ipLedger(o.ipKey)).first<{ value: string }>().catch(() => null))?.value || 0) : 0;
     s = { lead: 0, all: 0, pool: 0, user: await one(ledger), ip, free: all.free };
   }
   const tier = pickModel(o.plan, o.trial || !paid, o.level ?? (o.hard ? 2 : 0), o.choice || 'auto', s, true);
-  return tier ? { tier, ledger, ipKey: paid ? undefined : o.ipKey } : null;
+  return tier ? { tier, ledger, ipKey: paid ? undefined : o.ipKey, gate } : null;
 }
 
 /** One reply from Claude, or null, and then the caller uses the free models. */
@@ -171,16 +174,43 @@ export async function claudeReply(db: DB, route: Route, system: string, messages
     };
     type Resp = { stop_reason: string; usage: Usage; content: { type: string; text?: string; id?: string; name?: string; input?: Record<string, unknown> }[] };
     // Long answers stream (no HTTP timeout on a big page); short ones stay a plain request.
-    const call = async () => (params.max_tokens > 8000 ? await client.beta.messages.stream(params as never).finalMessage() : await client.beta.messages.create(params as never)) as unknown as Resp;
-    let r = await call();
+    const raw = async () => (params.max_tokens > 8000 ? await client.beta.messages.stream(params as never).finalMessage() : await client.beta.messages.create(params as never)) as unknown as Resp;
+    // 28.11 money gate: every single call (first, continuations, tool rounds) reserves its ceiling first, then writes its
+    // exact cost (tokens + web searches) at once — a break later in the reply can no longer lose an already paid call.
+    const G = route.gate;
+    if (!G) return null; // no reservation possible → no paid call
+    const R = route as { search?: boolean; deep?: boolean; fetch?: boolean };
+    let usd = 0;
+    const call = async (): Promise<Resp | null> => {
+      const chars = JSON.stringify(params.system).length + JSON.stringify(params.messages).length + JSON.stringify((params as { tools?: unknown }).tools ?? '').length;
+      const est = claudeCeiling(tier.model, chars, params.max_tokens, R.search && !haiku ? (R.deep ? 6 : 2) : 0, R.fetch && !haiku ? (R.deep ? 5 : 3) : 0);
+      const h: Hold | null = await reserve(db, { client: G.client, provider: 'anthropic', op: tier.model, est, grp: G.grp, payer: G.payer, abs: G.abs, g: G.g });
+      if (!h) { route.gateFail = true; return null; }
+      let res: Resp;
+      try { res = await raw(); } catch (e) {
+        // a stream that broke may already have produced paid tokens: count the full reservation to the platform (unknown ≠ free)
+        // an API answer with a status (no credit, bad request, overload) is refused before any generation: nothing was paid
+        const refused = typeof (e as { status?: unknown })?.status === 'number';
+        if (params.max_tokens > 8000 && !refused) await settle(db, h, h.est, 'platform').catch(() => {}); else await release(db, h, 'api_error').catch(() => {});
+        throw e;
+      }
+      const searches = Number((res.usage as { server_tool_use?: { web_search_requests?: number } }).server_tool_use?.web_search_requests) || 0;
+      const c = costUsd(tier.model, res.usage) + searches * SEARCH_USD;
+      usd += c;
+      await settle(db, h, c);
+      await db.prepare(`INSERT INTO api_usage (lead_id, month, usd) VALUES (?, ?, ?) ON CONFLICT (lead_id, month) DO UPDATE SET usd = usd + excluded.usd`).bind(route.ledger, month(), c).run().catch(() => {});
+      return res;
+    };
+    const first = await call();
+    if (!first) return null;
+    let r: Resp = first;
     // Server tools (search/fetch) can stop with pause_turn mid-work: send the turn back so Claude finishes,
     // otherwise the client gets half an answer. At most 2 continuations; cost of each is counted.
-    let usd = costUsd(tier.model, r.usage);
     const parts: { type: string; text?: string }[] = [...r.content];
     for (let i = 0; i < 2 && r.stop_reason === 'pause_turn'; i++) {
       params.messages = [...params.messages, { role: 'assistant', content: r.content }];
-      r = await call();
-      usd += costUsd(tier.model, r.usage);
+      const n = await call(); if (!n) break;
+      r = n;
       parts.push(...r.content);
     }
     // Core-3: Claude called our tools → answer each call, let it finish the reply (at most 2 rounds). The calls become
@@ -191,8 +221,8 @@ export async function claudeReply(db: DB, route: Route, system: string, messages
       if (!uses.length) break;
       for (const u of uses) marks.push(...toMarkers(u));
       params.messages = [...params.messages, { role: 'assistant', content: r.content }, { role: 'user', content: uses.map((u) => { const t = toolResult(u); return { type: 'tool_result', tool_use_id: u.id, content: t.text, ...(t.ok ? {} : { is_error: true }) }; }) }];
-      r = await call();
-      usd += costUsd(tier.model, r.usage);
+      const n = await call(); if (!n) break;
+      r = n;
       parts.push(...r.content);
     }
     // Audit R1 (26.11): a long game can hit max_tokens before [[/APP]] — the client got a cut page marked «done».
@@ -201,14 +231,12 @@ export async function claudeReply(db: DB, route: Route, system: string, messages
     // 27.11 (benchmark): the model may start an app on its own (a shop, a cabinet) without app mode — continue it too.
     for (let i = 0; i < 3 && r.stop_reason === 'max_tokens' && /\[\[APP:/i.test(said()) && !/\[\[\/APP\]\]/i.test(said()); i++) {
       params.messages = [...params.messages, { role: 'assistant', content: said().trimEnd() }, { role: 'user', content: 'Your reply was cut off by the length limit. Continue EXACTLY from the last character you wrote — no repetition, no greeting, no code fence, no explanation — and finish the page, then write [[/APP]].' }];
-      r = await call();
-      usd += costUsd(tier.model, r.usage);
+      const n = await call(); if (!n) break;
+      r = n;
       parts.push(...r.content);
     }
     onCost?.(usd);
     if (usd > 0) db.prepare("DELETE FROM settings WHERE key = 'claude_trouble_last'").run().catch(() => {});
-    await db.prepare(`INSERT INTO api_usage (lead_id, month, usd) VALUES (?, ?, ?) ON CONFLICT (lead_id, month) DO UPDATE SET usd = usd + excluded.usd`)
-      .bind(route.ledger, month(), usd).run();
     if (route.ipKey) {
       const k = ipLedger(route.ipKey);
       const prev = Number((await db.prepare('SELECT value FROM settings WHERE key = ?').bind(k).first<{ value: string }>().catch(() => null))?.value || 0);

@@ -68,6 +68,10 @@ async function check(db: DB, token: string, ai: AiBinding | undefined, notify: N
   if (st === 'success' && inv.status === 'open') {
     await settleInvoice(db, ai, notify, inv.id, 'card', base);
     await rememberCard(db, inv, d).catch((e) => console.error('[autopay card]', e));
+    // 28.11: the card's country, when mono tells it. A card from a blocked country holds partner payouts and goes to the
+    // owner for a refund decision (money actions stay with people).
+    { const g = await import('./geo.js'); const cc = g.cardCountry(d); const v = g.saleVerdict({ card: cc });
+      if (!v.ok) { await g.recordVerdict(db, inv.lead_id ?? null, v, 'paid'); await notify(`⛔ Оплата счёта ${inv.number} картой из ${cc}: продажи туда закрыты. Партнёрская выплата по клиенту задержана. Решите, оформлять ли возврат.`).catch(() => {}); } }
     await partnerBonus(db, inv).catch((e) => console.error('[partner bonus]', e));
     await labOnPaid(db, inv.id, d, notify).catch((e) => console.error('[lab paid]', e));
     await shopOnPaid(db, inv.id, notify).catch((e) => console.error('[shop paid]', e));
