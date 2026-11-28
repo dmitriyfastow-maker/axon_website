@@ -1,5 +1,5 @@
 // Partner AI coach: Vax answers partners in their cabinet — where to find clients, what to write, which offer fits,
-// how commissions work. Honest selling only; 30 questions per partner per day so the free AI allocation lasts.
+// how commissions work. Honest selling only; 20 questions per partner per day so the free AI allocation lasts.
 import type { DB } from './partner.js';
 import { FACTS, type AiBinding } from './chat.js';
 import { json as parse } from './autopilot.js';

@@ -208,7 +208,7 @@ export async function referralOnRefund(db: DB, paymentId: number) {
 }
 
 /** Decision 67 (18.11): every FRIENDS_PER_MONTH friends whose payment stayed 14 days give the inviter a month of Pro:
- *  on the Free plan the Pro plan itself for 30 days, on a paid plan the Pro month's volume on top. At most 6 a year.
+ *  on the Free plan the Pro plan itself for 30 days, on a paid plan the Pro month's volume on top. At most 12 a year.
  *  Three paid friends bring Vaxo at least 3 × $17.8, the gift costs at most $14.25 of AI — always in the plus. */
 export const FRIEND_REWARD = { friends: 3, days: 30, maxYear: 12 };
 export type ProReward = { until: string; mode: 'plan' | 'volume'; got: string[] };
