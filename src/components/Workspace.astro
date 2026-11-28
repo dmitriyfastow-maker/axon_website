@@ -296,6 +296,7 @@ const ico = {
   const T = JSON.parse(root.querySelector('[data-t]')!.textContent || '{}');
   const CT = JSON.parse(root.querySelector('[data-ct]')!.textContent || '{}');
   const lang = root.dataset.lang || 'en', pre = root.dataset.pre || '';
+  const AI_PIC = lang === 'ru' ? 'Создано ИИ' : lang === 'ua' ? 'Створено ШІ' : 'Made with AI'; // AI Act art. 50
   const $ = <E extends Element = HTMLElement>(s: string) => root.querySelector<E>(s)!;
   const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
   const btn = (cls: string, text: string, go: () => void) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = go; return b; };
@@ -803,7 +804,7 @@ const ico = {
     if (m.site) d.append(acard(T.open, m.site.title || T.siteCard, () => showArt(m)));
     if (m.tool) d.append(acard(T.open, m.tool.title, () => showArt(m)));
     else if (m.doc) d.append(acard(T.open, m.doc.title, () => showArt(m)));
-    if (m.image) { const i = el('img', 'pic'); i.src = m.image; i.alt = ''; d.append(i); }
+    if (m.image) { const i = el('img', 'pic'); i.src = m.image; i.alt = AI_PIC; d.append(i, el('div', 'aimark', '✦ ' + AI_PIC)); }
     if (m.deploy?.startsWith('order:')) d.append(orderCard(m));
     else if (m.deploy) d.append(btn('pri sm', `${T.dep}: ${m.deploy === 'partner' ? T.parCab : T[m.deploy]}`, () => panel(m.deploy!)));
     // A task that did not go through: one tap sends it again (the failed pair leaves the chat first).
@@ -2905,6 +2906,7 @@ const ico = {
   .wsp .acard:hover { border-color: var(--ink); }
   .wsp .acard small { color: var(--accText); font-size: 13px; }
   .wsp .pic { display: block; max-width: min(100%, 440px); margin-top: 10px; border-radius: 12px; }
+  .wsp .aimark { margin-top: 4px; font-size: 11px; opacity: .6; }
   .wsp .in { display: flex; align-items: flex-end; gap: 6px; margin: 0 max(16px, calc((100% - 760px) / 2)) 16px; padding: 8px; border: 1px solid var(--line); border-radius: 16px; background: var(--surf); }
   .wsp .att-tray { margin: 0 max(16px, calc((100% - 760px) / 2)) 6px; }
   .wsp .in textarea { flex: 1; min-width: 0; resize: none; border: 0; outline: 0; background: none; color: var(--ink); font: 16px/1.4 var(--font); padding: 9px 6px; max-height: 160px; }

@@ -2,6 +2,7 @@
 // A small model first screens the wish and turns it into an English prompt; anything unsafe is refused.
 import type { AiBinding } from './chat.js';
 import type { DB } from './partner.js';
+import { b64ToBytes, markB64, markJpeg } from './aimark.js';
 
 const SCREEN = '@cf/google/gemma-4-26b-a4b-it';
 const IMAGE = '@cf/black-forest-labs/flux-1-schnell';
@@ -43,7 +44,7 @@ export async function drawImage(ai: AiBinding, db: DB | undefined, wish: string,
   const r = (await ai.run(IMAGE, { prompt: prompt.slice(0, 500), steps: fine ? 8 : 4 })) as { image?: string };
   if (!r?.image) return null;
   await db.prepare(`INSERT INTO events (kind, path) VALUES ('img', ?)`).bind(who).run().catch(() => {});
-  return { reply: ok, image: `data:image/jpeg;base64,${r.image}` };
+  return { reply: ok, image: `data:image/jpeg;base64,${markB64(r.image)}` };
 }
 
 /* Decision 43d: every site Vax builds gets its own hero picture. The model writes a photo prompt from the business
@@ -63,7 +64,7 @@ export async function heroImage(ai: AiBinding | undefined, db: DB, who: string, 
     const r = (await ai.run(IMAGE, { prompt: (prompt + ', high detail, no text').slice(0, 500), steps: 6 })) as { image?: string };
     if (!r?.image) return null;
     const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
-    await db.prepare('INSERT INTO site_images (id, data, who) VALUES (?, ?, ?)').bind(id, r.image, key).run();
+    await db.prepare('INSERT INTO site_images (id, data, who) VALUES (?, ?, ?)').bind(id, markB64(r.image), key).run();
     await db.prepare(`INSERT INTO events (kind, path) VALUES ('heroimg', ?)`).bind(key).run().catch(() => {});
     return id;
   } catch (e) { console.error('[hero]', e); return null; }
@@ -72,9 +73,9 @@ export async function heroImage(ai: AiBinding | undefined, db: DB, who: string, 
 export async function serveImage(db: DB, id: string): Promise<Response> {
   const r = await db.prepare('SELECT data FROM site_images WHERE id = ?').bind(id).first<{ data: string }>().catch(() => null);
   if (!r) return new Response('Not found', { status: 404 });
-  const bin = atob(r.data), buf = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
-  return new Response(buf, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable' } });
+  // Older pictures were stored before the AI mark existed: markJpeg adds it on the way out (no-op if already there).
+  const buf = markJpeg(b64ToBytes(r.data));
+  return new Response(buf as Uint8Array<ArrayBuffer>, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable', 'X-AI-Generated': 'true' } });
 }
 
 /** Three photos for a site at once (the prompts come from the site writer). Each counts toward the same daily limit. */
@@ -88,7 +89,7 @@ export async function sitePhotos(ai: AiBinding | undefined, db: DB, who: string,
       const r = (await ai.run(IMAGE, { prompt: `${p}, real candid photo shot on a 35mm camera, bright and airy, soft daylight, true-to-life colours, sharp focus, clean uncluttered scene, no text, no signs, no lettering, no logos`.slice(0, 500), steps: 8 })) as { image?: string };
       if (!r?.image) return null;
       const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
-      await db.prepare('INSERT INTO site_images (id, data, who) VALUES (?, ?, ?)').bind(id, r.image, key).run();
+      await db.prepare('INSERT INTO site_images (id, data, who) VALUES (?, ?, ?)').bind(id, markB64(r.image), key).run();
       await db.prepare(`INSERT INTO events (kind, path) VALUES ('heroimg', ?)`).bind(key).run().catch(() => {});
       return id;
     } catch (e) { console.error('[photo]', e); return null; }

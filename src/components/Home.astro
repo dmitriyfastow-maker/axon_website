@@ -357,7 +357,7 @@ const ava = '/mascot/vax-talk.webp';
           calc(); box.append(grid, outs);
         } else if (tl.kind === 'list') { const ul = document.createElement('ul'); ul.style.cssText = 'margin:0;padding-left:18px;line-height:1.6'; for (const x of tl.items || []) { const li = document.createElement('li'); li.textContent = x; ul.append(li); } box.append(ul); }
         if (tl.note) { const n = document.createElement('p'); n.textContent = tl.note; n.style.cssText = 'margin:0;opacity:.7;font-size:13px'; box.append(n); }
-      } else if (m.image) { const im = document.createElement('img'); im.src = m.image; im.style.cssText = 'max-width:100%;border-radius:12px'; box.append(im); }
+      } else if (m.image) { const im = document.createElement('img'); im.src = m.image; im.style.cssText = 'max-width:100%;border-radius:12px'; const ai = document.documentElement.lang === 'ru' ? 'Создано ИИ' : document.documentElement.lang === 'uk' ? 'Створено ШІ' : 'Made with AI'; im.alt = ai; const cap = document.createElement('div'); cap.textContent = '✦ ' + ai; cap.style.cssText = 'font-size:11px;opacity:.6;margin-top:4px'; box.append(im, cap); }
       else return null;
       box.prepend(open);
       return box;
