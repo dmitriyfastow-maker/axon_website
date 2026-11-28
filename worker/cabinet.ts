@@ -343,7 +343,20 @@ export async function handleCabinet(db: DB, env: CabinetEnv, request: Request, p
     const reviews = (await db.prepare('SELECT at, lead_id, stars, text, public FROM reviews WHERE client_id = ?').bind(me.id).all()).results;
     const memory = await db.prepare('SELECT niche, goals, project, limits FROM ws_memory WHERE client_id = ?').bind(me.id).first().catch(() => null);
     const chats = (await db.prepare('SELECT c.title, m.at, m.role, m.text FROM ws_msgs m JOIN ws_chats c ON c.id = m.chat_id WHERE c.client_id = ? ORDER BY m.id').bind(me.id).all().catch(() => ({ results: [] }))).results;
-    return new Response(JSON.stringify({ exported_at: new Date().toISOString(), client, projects: leads, bonuses, reviews, memory, chats }, null, 2), {
+    // Everything else tied to the account (GDPR art. 15/20). Each table is optional: older databases may lack it.
+    const all = async (sql: string) => (await db.prepare(sql).bind(me.id).all().catch(() => ({ results: [] }))).results;
+    const workspace = {
+      folders: await all('SELECT id, name, at FROM ws_projects WHERE client_id = ?'),
+      tasks: await all('SELECT id, kind, title, goal, status, result, at FROM tasks WHERE client_id = ?'),
+      sites: await all('SELECT slug, data, at FROM ws_sites WHERE client_id = ?'),
+      published: await all('SELECT slug, title, body, created_at, updated_at FROM ws_pub WHERE client_id = ?'),
+      versions: await all('SELECT kind, ref, data, at FROM ws_versions WHERE client_id = ?'),
+      work: await all('SELECT at, work FROM ws_work WHERE client_id = ?'),
+    };
+    const businesses = await all('SELECT id, at, name, domain, about, email FROM biz WHERE owner_id = ?');
+    const invites = { links: await all('SELECT slug, clicks, created_at FROM client_refs WHERE client_id = ?'), friends: await all('SELECT at, kind, status, friend_months, plan FROM referrals WHERE referrer_client_id = ?') };
+    const invoices = await all('SELECT i.number, i.at, i.currency, i.amount, i.description, i.status FROM invoices i JOIN leads l ON l.id = i.lead_id WHERE l.client_id = ?');
+    return new Response(JSON.stringify({ exported_at: new Date().toISOString(), client, projects: leads, bonuses, reviews, memory, chats, workspace, businesses, invites, invoices }, null, 2), {
       headers: { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': 'attachment; filename="vaxo-my-data.json"', 'Cache-Control': 'no-store' },
     });
   }
@@ -359,6 +372,15 @@ export async function handleCabinet(db: DB, env: CabinetEnv, request: Request, p
     await db.prepare('DELETE FROM ws_chats WHERE client_id = ?').bind(me.id).run().catch(() => {});
     await db.prepare('DELETE FROM ws_memory WHERE client_id = ?').bind(me.id).run().catch(() => {});
     await db.prepare('DELETE FROM biz_pages WHERE biz_id IN (SELECT id FROM biz WHERE owner_id = ?)').bind(me.id).run().catch(() => {});
+    // GDPR art. 17: the rest of the account. Payment/referral records stay (tax law) but lose the link to the person.
+    for (const sql of [
+      'DELETE FROM biz_leads WHERE biz_id IN (SELECT id FROM biz WHERE owner_id = ?)',
+      'DELETE FROM biz WHERE owner_id = ?',
+      'DELETE FROM ws_sites WHERE client_id = ?', 'DELETE FROM ws_pub WHERE client_id = ?', 'DELETE FROM ws_versions WHERE client_id = ?',
+      'DELETE FROM ws_work WHERE client_id = ?', 'DELETE FROM ws_projects WHERE client_id = ?', 'DELETE FROM ws_share WHERE client_id = ?',
+      'DELETE FROM tasks WHERE client_id = ?', 'DELETE FROM client_refs WHERE client_id = ?',
+      'UPDATE referrals SET referrer_client_id = NULL WHERE referrer_client_id = ?',
+    ]) await db.prepare(sql).bind(me.id).run().catch(() => {});
     await db.prepare('DELETE FROM client_sessions WHERE client_id = ?').bind(me.id).run();
     await db.prepare('DELETE FROM clients WHERE id = ?').bind(me.id).run();
     await notify(`🗑 Клиент удалил кабинет: ${me.email || '#' + me.id}`);

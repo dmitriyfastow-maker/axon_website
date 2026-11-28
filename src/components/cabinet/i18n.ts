@@ -41,7 +41,7 @@ const en = {
   invFine: 'A bonus is extra work volume in Vaxo, not money: it cannot be cashed out or passed on. Want to earn money instead? Become a partner.',
   invPartner: 'Partner program', invGot: 'You came by an invite: +20% work volume for the whole first paid plan, a month or a year, plus all 12 templates ($67) free.', invReward: '+20% volume',
   account: 'Account', export: 'Download my data (JSON)', del: 'Delete account', newsOn: 'Send me news and bonus reminders',
-  delQ: 'Delete your cabinet? Projects and payment records stay with Vaxo (tax law), but your login, profile and bonuses will be deleted. This cannot be undone.',
+  delQ: 'Delete your cabinet? Projects and payment records stay with Vaxo (tax law), but your login, profile, chats, sites, businesses and bonuses will be deleted. This cannot be undone.',
   verify: 'Confirm your email to see all projects linked to it.', codeSentInline: 'Code sent to {email}. Type it here:', confirm: 'Confirm',
 };
 type Dict = typeof en;
@@ -85,7 +85,7 @@ const ru: Dict = {
   invFine: 'Бонус — это дополнительный объём работы в Vaxo, не деньги: его нельзя вывести или передать. Хотите зарабатывать деньгами — станьте партнёром.',
   invPartner: 'Партнёрская программа', invGot: 'Вы пришли по приглашению: +20% объёма на весь первый оплаченный тариф — месяц или год, и набор всех 12 шаблонов ($67) бесплатно.', invReward: '+20% объёма',
   account: 'Аккаунт', export: 'Скачать мои данные (JSON)', del: 'Удалить аккаунт', newsOn: 'Присылать новости и напоминания о бонусах',
-  delQ: 'Удалить кабинет? Проекты и записи об оплатах останутся у Vaxo (налоговый закон), а вход, профиль и бонусы будут удалены. Отменить нельзя.',
+  delQ: 'Удалить кабинет? Проекты и записи об оплатах останутся у Vaxo (налоговый закон), а вход, профиль, чаты, сайты, бизнесы и бонусы будут удалены. Отменить нельзя.',
   verify: 'Подтвердите почту, чтобы увидеть все проекты на неё.', codeSentInline: 'Код отправлен на {email}. Введите его здесь:', confirm: 'Подтвердить',
 };
 
@@ -128,7 +128,7 @@ const ua: Dict = {
   invFine: 'Бонус — це додатковий обсяг роботи у Vaxo, не гроші: його не можна вивести чи передати. Хочете заробляти грошима — станьте партнером.',
   invPartner: 'Партнерська програма', invGot: 'Ви прийшли за запрошенням: +20% обсягу на весь перший оплачений тариф — місяць чи рік, і набір усіх 12 шаблонів ($67) безкоштовно.', invReward: '+20% обсягу',
   account: 'Акаунт', export: 'Завантажити мої дані (JSON)', del: 'Видалити акаунт', newsOn: 'Надсилати новини й нагадування про бонуси',
-  delQ: 'Видалити кабінет? Проєкти й записи про оплати залишаться у Vaxo (податковий закон), а вхід, профіль і бонуси буде видалено. Скасувати не можна.',
+  delQ: 'Видалити кабінет? Проєкти й записи про оплати залишаться у Vaxo (податковий закон), а вхід, профіль, чати, сайти, бізнеси й бонуси буде видалено. Скасувати не можна.',
   verify: 'Підтвердьте пошту, щоб побачити всі проєкти на неї.', codeSentInline: 'Код надіслано на {email}. Введіть його тут:', confirm: 'Підтвердити',
 };
 
