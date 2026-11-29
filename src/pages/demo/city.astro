@@ -108,10 +108,10 @@ import Base from '../../layouts/Base.astro';
     h1 { font-size: clamp(28px, 5vw, 44px); line-height: 1.1; margin: 8px 0 14px; }
     .sub { font-size: 17px; opacity: .85; margin: 0 auto 28px; max-width: 620px; }
     .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; text-align: left; }
-    .card { font: inherit; display: flex; flex-direction: column; gap: 6px; padding: 18px; border-radius: 16px; border: 1px solid color-mix(in srgb, currentColor 15%, transparent); background: color-mix(in srgb, currentColor 4%, transparent); color: inherit; cursor: pointer; font-weight: 600; }
-    .card:first-child { grid-column: 1 / -1; border-color: #f2a93b; }
-    .card small { font-weight: 500; opacity: .65; }
-    .card:hover { border-color: #f2a93b; }
+    .cards :global(.card) { font: inherit; display: flex; flex-direction: column; gap: 6px; padding: 18px; border-radius: 16px; border: 1px solid color-mix(in srgb, currentColor 15%, transparent); background: color-mix(in srgb, currentColor 4%, transparent); color: inherit; cursor: pointer; font-weight: 600; }
+    .cards :global(.card:first-child) { grid-column: 1 / -1; border-color: #f2a93b; }
+    .cards :global(.card small) { font-weight: 500; opacity: .65; }
+    .cards :global(.card:hover) { border-color: #f2a93b; }
     .try { margin: 28px 0 0; padding: 20px; border-radius: 16px; border: 1px dashed #f2a93b; text-align: left; }
     .try h2 { margin: 0 0 6px; font-size: 20px; }
     .try p { margin: 0 0 12px; opacity: .85; }
