@@ -65,13 +65,13 @@ const r = RATES;
 const MAP = {
   en: { h: 'Your income map — earn from every direction', p: 'One person you talk to can bring money in several ways at once. Think about all three.',
         rows: [['🛠', 'Vaxo plans', `${r.agencyOwn}% of your client · +${r.agencyRenewal}% of every renewal for life`],
-               ['📦', 'Our templates', `${r.products}% of every sale`], ['👥', 'Your team', `+${r.team}% of every sale your partners make, on top`]] },
+               ['📦', 'Our templates', `${r.products}% of every sale`]] },
   ru: { h: 'Карта вашего дохода — зарабатывайте со всех направлений', p: 'Один человек, с которым вы поговорили, может принести деньги сразу несколькими способами. Думайте обо всех трёх.',
         rows: [['🛠', 'Подписки Vaxo', `${r.agencyOwn}% с вашего клиента · +${r.agencyRenewal}% с каждого продления навсегда`],
-               ['📦', 'Наши шаблоны', `${r.products}% с каждой продажи`], ['👥', 'Ваша команда', `+${r.team}% с каждой продажи ваших партнёров, сверху`]] },
+               ['📦', 'Наши шаблоны', `${r.products}% с каждой продажи`]] },
   ua: { h: 'Карта вашого доходу — заробляйте з усіх напрямів', p: 'Одна людина, з якою ви поговорили, може принести гроші одразу кількома способами. Думайте про всі три.',
         rows: [['🛠', 'Підписки Vaxo', `${r.agencyOwn}% з вашого клієнта · +${r.agencyRenewal}% з кожного продовження назавжди`],
-               ['📦', 'Наші шаблони', `${r.products}% з кожного продажу`], ['👥', 'Ваша команда', `+${r.team}% з кожного продажу ваших партнерів, зверху`]] },
+               ['📦', 'Наші шаблони', `${r.products}% з кожного продажу`]] },
 }[lang];
 const js = { ...c.js, of: c.home.of, allDone: c.home.allDone, road: ROAD, levels: levelsJs };
 ---
@@ -153,7 +153,6 @@ const js = { ...c.js, of: c.home.of, allDone: c.home.allDone, road: ROAD, levels
             <b class="big" data-m-inc>+$0</b>
             <small class="mut">{MC.incP}</small>
             <div class="mrow"><span>◎</span><div><b>{MC.own}</b><small>{MC.ownP}</small></div><em data-m-own>+$0</em></div>
-            <div class="mrow"><span>👥</span><div><b>{MC.team}</b><small>{MC.teamP}</small></div><em data-m-team>+$0</em></div>
             <small class="mut">ⓘ {MC.note}</small>
           </div>
           <div class="card mvx">
@@ -676,7 +675,7 @@ const js = { ...c.js, of: c.home.of, allDone: c.home.allDone, road: ROAD, levels
       $('[data-m-paid]').textContent = usd(d.paidOut ?? 0);
       $('[data-m-total]').textContent = usd((d.balance ?? 0) + (d.paidOut ?? 0));
       $('[data-m-own]').textContent = '+' + usd(d.earnedOwn ?? 0);
-      $('[data-m-team]').textContent = '+' + usd(d.earnedTeam ?? 0);
+      /* single tier since 30.11: no team income row */
       $('[data-m-inc]').textContent = '+' + usd((d.earnedOwn ?? 0) + (d.earnedTeam ?? 0));
       $('[data-m-vx]').textContent = String(d.vx ?? 0);
       // Clients brought by this partner and where each payment stands (Dmitry 17.11).

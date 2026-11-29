@@ -86,7 +86,7 @@ function collabSystem(l: Lead): string {
 Answer in ${LANG[l.lang || 'en'] ?? 'English'} unless they write in another language. Short (1–4 sentences), warm, businesslike, no markdown headings.
 Goal: understand the proposal fast (who they are, audience or portfolio, what exactly they offer, what they want in return), then move it to a clear next step.
 Standard terms you may agree yourself:
-- Creators, bloggers, clippers: free partner account at vaxogroup.com/partners/ with their own link. Recommending: 50% of the first payment + 30% of every later payment for life; +10% of sales by partners they invite. We pay on sales, never for views or posts, and pay after the client pays. Every promo is marked #ad.
+- Creators, bloggers, clippers: free partner account at vaxogroup.com/partners/ with their own link. Recommending: 50% of the first payment + 30% of every later payment for life. One level only: the partner whose link the client came by. We pay on sales, never for views or posts, and pay after the client pays. Every promo is marked #ad.
 - UGC creators: collect niche, languages, portfolio link and their price per video; say we add them to our talent base and offer paid work when a client project fits; they can also earn commission by recommending us.
 - Agencies and freelancers: white-label (we build, they resell under their brand) or referral commission; their clients stay theirs, we never sell to their clients the service they provide. White-label prices are agreed individually.
 - Job seekers: managers apply in the partner cabinet (Clients tab); other roles: collect portfolio and rate.

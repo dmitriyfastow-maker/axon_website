@@ -12,8 +12,8 @@ export const RATES = {
   clipLife: 30, // legacy content plan B — now the same as everyone
   products: 50, // our digital products
   offers: 70, // share of the payout Vaxo receives from partner offers
-  team: 10, // 10% of every sale made by the partner's direct team members (one level only), paid by Vaxo on top
-  viral: 10, // 10% of every payment of friends invited by the partner's own clients, for life (Decision 52 v2, Dmitry 15.11)
+  team: 0, // Decision 30.11 (single tier): no second level for sales from 30.11.2026. Was 10%.
+  viral: 0, // Decision 30.11 (single tier): the partner earns only from clients who came by their own link. Was 10%.
   cashback: 5, // clients get 5% of each renewal back as extra work volume (Vax bonuses)
   holdDays: 14, // commission becomes payable after the refund window
 };
@@ -100,7 +100,6 @@ const en: Text = {
     ['🎓', 'Step-by-step training', 'Videos, posts, personal messages, communities — what to do, in what order, with examples.'],
     ['🤖', 'AI does the hard part', 'Ready prompts with your link already inside. One click and Vax writes the post or script for you, right in Vaxo.'],
     ['🦝', 'Vax sells with you', 'Vax talks to your client first: asks the goal, shows the plan and price, explains why, and does the work. You just bring people.'],
-    ['👥', 'Build your team', `Invite other partners and earn +${r.team}% of every sale they make — on top, from us.`],
   ],
   promoteH: 'What you promote — and what you earn',
   directions: [
@@ -109,7 +108,7 @@ const en: Text = {
       rate: `${r.agencyOwn}%`,
       price: 'plans from $19/mo',
       what: 'Vax does the work itself for anyone — from personal tasks to companies: sites, apps, AI, ads, content.',
-      points: [`${r.agencyOwn}% of the first payment — any plan, month or year`, `+${r.agencyRenewal}% — every renewal and monthly payment, for life`, `+${r.viral}% — from payments of friends your clients invite, for life`, 'Your client gets +20% volume and 12 templates as a gift'],
+      points: [`${r.agencyOwn}% of the first payment — any plan, month or year`, `+${r.agencyRenewal}% — every renewal and monthly payment, for life`, 'Your client gets +20% volume and 12 templates as a gift'],
       cta: ['Count my income →', 'earn'],
     },
     {
@@ -143,7 +142,6 @@ const en: Text = {
     ['Personal messages', 'Find businesses, write to them personally, follow up — without spam'],
     ['Communities', 'Help in groups and forums so people come to you'],
     ['When someone answers', 'What to say and how to help them start in Vaxo'],
-    ['Build your team', 'Invite partners honestly and grow your +10%'],
   ],
   ways: [
     ['Free way', 'A free Vaxo account and your phone. Vax writes the texts and scripts with you. Enough to start and earn.'],
@@ -157,7 +155,7 @@ const en: Text = {
     ['Get paid weekly', `For real sales, ${r.holdDays} days after the client pays.`],
   ],
   teamH: 'Grow a team, earn from it',
-  teamP: `Invite people with your personal link. When they earn, you get +${r.team}% on top — we pay it, they lose nothing.`,
+  teamP: `Invite people with your personal link. They get the same terms. You earn only from your own clients.`,
   teamPoints: ['Only for real sales — never for the invite itself', 'Your team and their results are in your cabinet', 'Ready prompts to explain the program honestly'],
   soonTag: 'Soon',
   soonH: 'Prize draws for active partners',
@@ -171,7 +169,7 @@ const en: Text = {
     ['When and how do I get paid?', `Every week, for money that has stayed with us ${r.holdDays} days (refund protection). You choose the way in the cabinet: USDT (TRC-20, worldwide, we cover the ≈$1 fee), a Ukrainian FOP account (100%), a Ukrainian card without a FOP under a civil contract (we withhold the taxes, ≈63% arrives), or Wise / Payoneer / a bank (the bank’s transfer fee of ≈$15–40 comes off the payout).`],
     ['Where can I promote?', 'Anywhere, honestly: social media, video, blogs, communities, your own clients. No spam, no fake reviews, no paid clicks.'],
     ['Does my buyer have to register?', 'Only an email — that is the lightest possible start. A buyer who comes by your link and pays for even one template is remembered by that email for good.'],
-    ['Do I earn when the same person buys again?', `Yes, for life. Whatever that person buys later with the same email — templates, a plan, a project — pays you ${r.agencyRenewal}% every time, and your sponsor gets +${r.team}% on top. The first purchase pays ${r.agencyOwn}%.`],
+    ['Do I earn when the same person buys again?', `Yes, for life. Whatever that person buys later with the same email — templates, a plan, a project — pays you ${r.agencyRenewal}% every time. The first purchase pays ${r.agencyOwn}%.`],
     ['Can I be paid in crypto?', 'Yes — USDT on the TRC-20 network, to any country. Add your wallet address in the cabinet (it starts with T); the first payout begins with a 1 USDT test. Your own taxes on the income are yours to declare where you live.'],
   ],
   rules: '18+ only. Honest promotion only.',
@@ -204,7 +202,6 @@ const ua: Text = {
     ['🎓', 'Покрокове навчання', 'Відео, пости, особисті повідомлення, спільноти — що робити, в якому порядку, з прикладами.'],
     ['🤖', 'Складне робить ШІ', 'Готові промпти з вашим посиланням. Один клік — і Vax пише пост чи сценарій за вас, прямо у Vaxo.'],
     ['🦝', 'Продає разом з вами Vax', 'Vax першим говорить із клієнтом: питає мету, показує план і ціну, пояснює чому. Робота — на нашій команді. Ви лише приводите людей.'],
-    ['👥', 'Будуйте команду', `Запрошуйте партнерів і отримуйте +${r.team}% з кожного їхнього продажу — понад, від нас.`],
   ],
   promoteH: 'Що рекомендуєте — і скільки заробляєте',
   directions: [
@@ -213,7 +210,7 @@ const ua: Text = {
       rate: `${r.agencyOwn}%`,
       price: 'підписка від $19/міс',
       what: 'Vax сам робить роботу для будь-кого — від особистих справ до компаній: сайти, застосунки, ШІ, реклама, контент.',
-      points: [`${r.agencyOwn}% першої оплати — будь-який тариф, місяць чи рік`, `+${r.agencyRenewal}% — кожне продовження і щомісячна оплата, назавжди`, `+${r.viral}% — з оплат друзів, яких запросили ваші клієнти, назавжди`, 'Ваш клієнт отримує +20% обсягу і 12 шаблонів у подарунок'],
+      points: [`${r.agencyOwn}% першої оплати — будь-який тариф, місяць чи рік`, `+${r.agencyRenewal}% — кожне продовження і щомісячна оплата, назавжди`, 'Ваш клієнт отримує +20% обсягу і 12 шаблонів у подарунок'],
       cta: ['Порахувати мій дохід →', 'earn'],
     },
     {
@@ -247,7 +244,6 @@ const ua: Text = {
     ['Особисті повідомлення', 'Знайти бізнеси, написати особисто, нагадати — без спаму'],
     ['Спільноти', 'Допомагайте в групах і форумах — і люди прийдуть до вас'],
     ['Коли людина відповіла', 'Що сказати і як допомогти їй почати у Vaxo'],
-    ['Своя команда', 'Чесно запрошуйте партнерів і ростіть свої +10%'],
   ],
   ways: [
     ['Безкоштовний шлях', 'Безкоштовний акаунт Vaxo і ваш телефон. Vax пише тексти й сценарії разом із вами. Цього достатньо, щоб почати й заробити.'],
@@ -261,7 +257,7 @@ const ua: Text = {
     ['Виплати щотижня', `За реальні продажі, через ${r.holdDays} днів після оплати клієнта.`],
   ],
   teamH: 'Збирайте команду — заробляйте з неї',
-  teamP: `Запрошуйте людей своїм посиланням. Коли вони заробляють, ви отримуєте +${r.team}% зверху — платимо ми, вони нічого не втрачають.`,
+  teamP: `Запрошуйте людей своїм посиланням. Вони отримують ті самі умови. Ви заробляєте лише з власних клієнтів.`,
   teamPoints: ['Лише за реальні продажі — ніколи за саме запрошення', 'Ваша команда та її результати — у кабінеті', 'Готові промпти, щоб чесно пояснити програму'],
   soonTag: 'Скоро',
   soonH: 'Розіграші для активних партнерів',
@@ -275,7 +271,7 @@ const ua: Text = {
     ['Коли і як виплати?', `Щотижня, за гроші, які пробули в нас ${r.holdDays} днів (захист від повернень). Спосіб обираєте в кабінеті: USDT (TRC-20, будь-яка країна, комісію ≈$1 беремо на себе), рахунок ФОП (100%), картка в Україні без ФОП за договором ЦПХ (податки утримуємо ми, надходить ≈63%) або Wise / Payoneer / банк (комісія банку за переказ ≈$15–40 віднімається з виплати).`],
     ['Де можна рекламувати?', 'Будь-де, чесно: соцмережі, відео, блоги, спільноти, ваші клієнти. Без спаму, фейкових відгуків і купленого трафіку.'],
     ['Чи має покупець реєструватися?', 'Лише email — це найлегший старт. Покупця, який прийшов за вашим посиланням і оплатив навіть один шаблон, ми запам’ятовуємо за цим email назавжди.'],
-    ['Чи заробляю я, коли ця людина купує знову?', `Так, назавжди. Усе, що вона купить пізніше з тим самим email — шаблони, тариф, проєкт — щоразу приносить вам ${r.agencyRenewal}%, а вашому спонсору ще +${r.team}%. Перша покупка дає ${r.agencyOwn}%.`],
+    ['Чи заробляю я, коли ця людина купує знову?', `Так, назавжди. Усе, що вона купить пізніше з тим самим email — шаблони, тариф, проєкт — щоразу приносить вам ${r.agencyRenewal}%. Перша покупка дає ${r.agencyOwn}%.`],
     ['Чи можна виплати в крипті?', 'Так — USDT у мережі TRC-20, у будь-яку країну. Вкажіть адресу гаманця в кабінеті (починається з T); перша виплата починається з тестового 1 USDT. Податки зі свого доходу ви декларуєте самі там, де живете.'],
   ],
   rules: 'Лише 18+. Лише чесна реклама.',
@@ -308,7 +304,6 @@ const ru: Text = {
     ['🎓', 'Пошаговое обучение', 'Видео, посты, личные сообщения, сообщества — что делать, в каком порядке, с примерами.'],
     ['🤖', 'Сложное делает ИИ', 'Готовые промпты с вашей ссылкой внутри. Один клик — и Vax пишет пост или сценарий за вас, прямо в Vaxo.'],
     ['🦝', 'Продаёт вместе с вами Vax', 'Vax сам говорит с клиентом, показывает тарифы и делает работу. Вы только делитесь ссылкой.'],
-    ['👥', 'Стройте команду', `Приглашайте партнёров и получайте +${r.team}% с каждой их продажи — сверху, от нас.`],
   ],
   promoteH: 'Что рекомендуете — и сколько зарабатываете',
   directions: [
@@ -317,7 +312,7 @@ const ru: Text = {
       rate: `${r.agencyOwn}%`,
       price: 'подписка от $19/мес',
       what: 'Vax сам делает работу для любого — от личных дел до компаний: сайты, приложения, ИИ, реклама, контент.',
-      points: [`${r.agencyOwn}% первой оплаты — любой тариф, месяц или год`, `+${r.agencyRenewal}% — каждое продление и ежемесячная оплата, навсегда`, `+${r.viral}% — с оплат друзей, которых пригласили ваши клиенты, навсегда`, 'Ваш клиент получает +20% объёма и 12 шаблонов в подарок'],
+      points: [`${r.agencyOwn}% первой оплаты — любой тариф, месяц или год`, `+${r.agencyRenewal}% — каждое продление и ежемесячная оплата, навсегда`, 'Ваш клиент получает +20% объёма и 12 шаблонов в подарок'],
       cta: ['Посчитать мой доход →', 'earn'],
     },
     {
@@ -351,7 +346,6 @@ const ru: Text = {
     ['Личные сообщения', 'Найти бизнесы, написать лично, напомнить — без спама'],
     ['Сообщества', 'Помогайте в группах и форумах — и люди придут к вам'],
     ['Когда человек ответил', 'Что сказать и как помочь ему начать в Vaxo'],
-    ['Своя команда', 'Честно приглашайте партнёров и растите свои +10%'],
   ],
   ways: [
     ['Бесплатный путь', 'Бесплатный аккаунт Vaxo и ваш телефон. Vax пишет тексты и сценарии вместе с вами. Этого достаточно, чтобы начать и заработать.'],
@@ -365,7 +359,7 @@ const ru: Text = {
     ['Выплаты каждую неделю', `За реальные продажи, через ${r.holdDays} дней после оплаты клиента.`],
   ],
   teamH: 'Собирайте команду — зарабатывайте с неё',
-  teamP: `Приглашайте людей своей ссылкой. Когда они зарабатывают, вы получаете +${r.team}% сверху — платим мы, они ничего не теряют.`,
+  teamP: `Приглашайте людей своей ссылкой. Они получают те же условия. Вы зарабатываете только со своих клиентов.`,
   teamPoints: ['Только за реальные продажи — никогда за само приглашение', 'Ваша команда и её результаты — в кабинете', 'Готовые промпты, чтобы честно объяснить программу'],
   soonTag: 'Скоро',
   soonH: 'Розыгрыши для активных партнёров',
@@ -379,7 +373,7 @@ const ru: Text = {
     ['Когда и как выплаты?', `Каждую неделю, за деньги, которые пробыли у нас ${r.holdDays} дней (защита от возвратов). Способ выбираете в кабинете: USDT (TRC-20, любая страна, комиссию ≈$1 берём на себя), счёт ФОП (100%), карта в Украине без ФОП по договору ГПХ (налоги удерживаем мы, приходит ≈63%) или Wise / Payoneer / банк (комиссия банка за перевод ≈$15–40 вычитается из выплаты).`],
     ['Где можно рекламировать?', 'Где угодно, честно: соцсети, видео, блоги, сообщества, ваши клиенты. Без спама, фейковых отзывов и купленного трафика.'],
     ['Должен ли покупатель регистрироваться?', 'Только email — это самый лёгкий старт. Покупателя, который пришёл по вашей ссылке и оплатил хотя бы один шаблон, мы запоминаем по этому email навсегда.'],
-    ['Зарабатываю ли я, когда этот человек покупает снова?', `Да, навсегда. Всё, что он купит позже с тем же email — шаблоны, тариф, проект — каждый раз приносит вам ${r.agencyRenewal}%, а вашему спонсору ещё +${r.team}%. Первая покупка даёт ${r.agencyOwn}%.`],
+    ['Зарабатываю ли я, когда этот человек покупает снова?', `Да, навсегда. Всё, что он купит позже с тем же email — шаблоны, тариф, проект — каждый раз приносит вам ${r.agencyRenewal}%. Первая покупка даёт ${r.agencyOwn}%.`],
     ['Можно ли выплаты в крипте?', 'Да — USDT в сети TRC-20, в любую страну. Укажите адрес кошелька в кабинете (начинается с T); первая выплата начинается с тестового 1 USDT. Налоги со своего дохода вы декларируете сами там, где живёте.'],
   ],
   rules: 'Только 18+. Только честная реклама.',

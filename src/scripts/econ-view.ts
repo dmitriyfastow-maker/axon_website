@@ -96,7 +96,7 @@ export function renderEcon(box: HTMLElement, d: R, api: Api, reload: () => void)
 
   // Worst-case unit table
   parts.push(el('h3', {}, 'Худший случай: прибыль с одного клиента'));
-  parts.push(el('p', { class: 'mut small' }, `Каждый клиент пришёл через партнёра, у которого есть наставник (50% первой оплаты + 10% команде, дальше 30% + 10%), или по приглашению клиента (пригласившему — бесплатный месяц до цены тарифа). «Месяц 1» — первый ПЛАТНЫЙ месяц; бесплатные месяцы друга (${d.friendMonths || 2}) стоят нам только себестоимость.`));
+  parts.push(el('p', { class: 'mut small' }, `Каждый клиент пришёл через партнёра (50% первой оплаты, дальше 30%; второго уровня нет с 30.11), или по приглашению клиента (пригласившему — бесплатный месяц до цены тарифа). «Месяц 1» — первый ПЛАТНЫЙ месяц; бесплатные месяцы друга (${d.friendMonths || 2}) стоят нам только себестоимость.`));
   parts.push(table(['Тариф', 'Цена', 'Себест.', 'Комиссия', 'Партнёр 50% (1-й)', 'Партнёр 30% (дальше)', 'Команда 10%', 'Бонус клиенту', `${d.friendMonths || 2} бесплатных мес.`, 'Мес. 1 через партнёра', 'Мес. 2+ через партнёра', 'Мес. 1 по приглашению клиента', 'Мес. 2+ без партнёра'],
     ((d.units || []) as R[]).map((u) => [NAMES[u.plan], usd(u.price), usd(u.cost), usd(u.fee), usd(u.partnerFirst), usd(u.partnerLater), usd(u.team), usd(u.credit), money(-u.freeCost), money(u.m1Partner), money(u.m2Partner), money(u.m1Client), money(u.m2Direct)]), 'ec-units'));
 
@@ -122,7 +122,7 @@ export function renderEcon(box: HTMLElement, d: R, api: Api, reload: () => void)
     el('b', {}, 'Новых клиентов в месяц и откуда они'),
     el('div', { class: 'ec-grid' }, fin('n_personal', 3, 'Plus'), fin('n_care', 5, 'Pro'), fin('n_growth', 3, 'Max'), fin('n_pro', 1, 'Ultra'),
       fin('viaPartner', 50, '% через партнёров'), fin('viaClient', 15, '% по приглашению клиентов'), fin('churn', d.churn ?? st.churn ?? 5, 'Отток, %/мес', '0.5'), fin('growth', 0, 'Рост новых, %/мес', '1')),
-    el('small', { class: 'mut' }, `Остальные — пришли сами и платят с первого дня (пробного месяца нет). Через партнёра и клиента — ${d.friendMonths || 2} месяца бесплатно. У партнёров считаем наставника (10%) всегда — худший случай.`)) as HTMLFormElement;
+    el('small', { class: 'mut' }, `Остальные — пришли сами и платят с первого дня (пробного месяца нет). Через партнёра и клиента — ${d.friendMonths || 2} месяца бесплатно.`)) as HTMLFormElement;
   const out = el('div', {});
   const calc = () => {
     const v = Object.fromEntries(new FormData(fc)) as R;

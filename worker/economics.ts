@@ -34,7 +34,7 @@ export async function saveEconSettings(db: DB, b: Record<string, unknown>) {
 const monthStart = (offset: number) => { const d = new Date(); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + offset, 1)); };
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
-/** Unit table per plan, worst case (every client via a partner with a team sponsor; or via a client invite). */
+/** Unit table per plan, worst case (every client via a partner; or via a client invite). RATES.team is 0 since 30.11 (single tier). */
 export function unitTable(st: { cost: Record<string, number>; fee: number }) {
   return PAID_PLANS.map((p) => {
     const price = PLAN_PRICES[p], cost = st.cost[p] ?? 0, fee = (price * st.fee) / 100;

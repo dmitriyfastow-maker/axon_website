@@ -2,6 +2,7 @@
 // Trial month (no paid invoice yet) = one third. Counted from the messages table (sender 'ai'), so no new table is needed.
 // Caps are fair-use numbers, far below real cost; the client only ever sees bars and percentages, never units.
 import { activeFriends, PIGGY, proReward } from './referrals.js';
+import { PERIODS } from './billing.js';
 import type { DB } from './partner.js';
 
 export const CAPS: Record<string, [number, number]> = { start: [50, 200], lite: [60, 240], personal: [80, 320], care: [150, 700], growth: [400, 2000], pro: [1000, 5000] };
@@ -86,6 +87,8 @@ export const topupDesc = (usd: number, month: string) => `${TOPUP_DESC}, +$${usd
 // Decision 67 (18.11): results give a small bonus (max +10%, Dmitry 18.11); the big rewards are for friends who pay (referrals.ts).
 export const GAME_BONUS = [0, 0, 0, 3, 3, 5, 5, 7, 7, 8, 10];
 export const WELCOME = { pct: 50, paid: 20 };
+/** Share of the monthly plan volume a prepaid month gets: what was really paid per month ÷ the monthly price. */
+export const prepaidShare = (months: number) => 1 - (PERIODS[months] ?? 0);
 export type Limits = { day: { pct: number; reset: string }; week: { pct: number; reset: string }; month: { pct: number; reset: string }; blocked: 'month' | null; packs: number[]; gift?: { pct: number; until: string }; invited?: boolean; friends?: number; cap?: number; base?: number; bonus?: number };
 export async function wsLimits(db: DB, clientId: number, plan: string): Promise<Limits> {
   const now = new Date();
@@ -123,11 +126,17 @@ export async function wsLimits(db: DB, clientId: number, plan: string): Promise<
   const rw = await proReward(db, clientId).catch(() => null);
   const proTop = rw && rw.mode === 'volume' && Date.parse(rw.until) > Date.now() ? MONTH_CAPS.care : 0;
   const bankPct = plan === 'start' ? 0 : Math.min(PIGGY.max, (await activeFriends(db, clientId).catch(() => 0)) * PIGGY.per);
-  const cap = Math.round((MONTH_CAPS[plan] ?? MONTH_CAPS.start) * mult * (1 + ((gift ? giftPct : 0) + bankPct) / 100) + forFriends + proTop + extra * TOPUP_RATE + cashback);
+  // Brief 30.11 (Part V): a prepaid period is paid with a discount (3 mo −10%, 6 mo −15%, 12 mo −20%), so the AI volume
+  // of each of its months follows the money really paid: the plan volume × (1 − discount). A $100/mo plan bought for a
+  // year at $960 gets 0.8 of the monthly volume every month — never more AI than the paid money funds.
+  const subLead = plan === 'start' ? null : await db.prepare(`SELECT l.id FROM leads l WHERE l.client_id = ? AND l.plan = ? ORDER BY l.id DESC LIMIT 1`).bind(clientId, plan).first<{ id: number }>().catch(() => null);
+  const months = subLead ? Math.max(1, Math.min(12, Number((await db.prepare('SELECT value FROM settings WHERE key = ?').bind('period_' + subLead.id).first<{ value: string }>().catch(() => null))?.value) || 1)) : 1;
+  const paidShare = prepaidShare(months);
+  const cap = Math.round((MONTH_CAPS[plan] ?? MONTH_CAPS.start) * paidShare * mult * (1 + ((gift ? giftPct : 0) + bankPct) / 100) + forFriends + proTop + extra * TOPUP_RATE + cashback);
   const used = (await db.prepare('SELECT COALESCE(SUM(work), 0) AS n FROM ws_work WHERE client_id = ? AND at >= ?').bind(clientId, start.toISOString().slice(0, 19).replace('T', ' ')).first<{ n: number }>().catch(() => null))?.n ?? 0;
   const m = { pct: Math.min(100, Math.round((used / cap) * 100)), reset: next.toISOString() };
   // P1: the person sees what their volume is made of — the plan itself and the bonuses on top (in % of the plan).
-  const base = MONTH_CAPS[plan] ?? MONTH_CAPS.start;
+  const base = Math.round((MONTH_CAPS[plan] ?? MONTH_CAPS.start) * paidShare);
   const bonus = Math.max(0, Math.round(((cap - base) / base) * 100));
   return { cap, base, bonus, day: m, week: m, month: m, blocked: used >= cap ? 'month' : null, packs: plan === 'start' ? [] : TOPUP_PACKS, ...(gift ? { gift } : {}), ...(ref ? { invited: true } : {}), ...(forFriends ? { friends: friends.length } : {}) };
 }

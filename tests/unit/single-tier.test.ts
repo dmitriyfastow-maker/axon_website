@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { DatabaseSync } from 'node:sqlite';
+import { addRenewal, createPayouts } from '../../worker/payouts';
+import { prepaidShare } from '../../worker/allowance';
+import { econMax } from '../../worker/gate';
+
+function mk() {
+  const raw = new DatabaseSync(':memory:');
+  raw.exec(`CREATE TABLE payouts (id INTEGER PRIMARY KEY AUTOINCREMENT, partner_id INTEGER, lead_id INTEGER, kind TEXT, rate INTEGER, base_usd REAL, amount_usd REAL, status TEXT DEFAULT 'due', created_at TEXT DEFAULT (datetime('now')), paid_at TEXT, UNIQUE (lead_id, kind));
+    CREATE TABLE leads (id INTEGER PRIMARY KEY, value_usd REAL, closer_id INTEGER, ref TEXT, contact TEXT, client_id INTEGER, status TEXT, plan TEXT);
+    CREATE TABLE links (slug TEXT, partner_id INTEGER);
+    CREATE TABLE partners (id INTEGER PRIMARY KEY, email TEXT, plan TEXT, parent_id INTEGER, status TEXT, closer TEXT);
+    CREATE TABLE clients (id INTEGER PRIMARY KEY, email TEXT);
+    CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT);
+    INSERT INTO partners (id, email, parent_id, status) VALUES (1, 'sponsor@x.com', NULL, 'approved'), (2, 'p@x.com', 1, 'approved');
+    INSERT INTO links VALUES ('p2', 2);
+    INSERT INTO leads VALUES (10, 129, NULL, 'p2', 'buyer@x.com', 5, 'won', 'growth');`);
+  const stmt = (sql: string, a: unknown[] = []): any => ({ bind: (...x: unknown[]) => stmt(sql, x), first: async () => raw.prepare(sql).get(...(a as never[])) ?? null, all: async () => ({ results: raw.prepare(sql).all(...(a as never[])) }), run: async () => { const r = raw.prepare(sql).run(...(a as never[])); return { meta: { changes: Number(r.changes) } }; } });
+  return { raw, db: { prepare: (s: string) => stmt(s) } as never };
+}
+
+describe('single-tier partner program (30.11.2026)', () => {
+  it('a first sale pays only the partner whose link the client came by — no share for their sponsor', async () => {
+    const { raw, db } = mk();
+    await createPayouts(db, 10);
+    const rows = raw.prepare('SELECT partner_id, kind, rate, amount_usd FROM payouts').all() as { partner_id: number; kind: string; rate: number; amount_usd: number }[];
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ partner_id: 2, kind: 'referral', rate: 50 });
+    expect(rows[0].amount_usd).toBeCloseTo(129 * 0.935 * 0.5, 1);
+  });
+  it('a renewal pays 30% to the same partner and nothing to the sponsor', async () => {
+    const { raw, db } = mk();
+    await createPayouts(db, 10);
+    await addRenewal(db, 10, 129);
+    const rows = raw.prepare('SELECT partner_id, rate FROM payouts ORDER BY id').all() as { partner_id: number; rate: number }[];
+    expect(rows.map((r) => [r.partner_id, r.rate])).toEqual([[2, 50], [2, 30]]);
+  });
+});
+
+describe('prepaid periods: AI volume follows the money really paid', () => {
+  it('a year at −20% gets 0.8 of the monthly volume every month; 3 and 6 months follow their discounts', () => {
+    expect(prepaidShare(1)).toBe(1);
+    expect(prepaidShare(3)).toBeCloseTo(0.9);
+    expect(prepaidShare(6)).toBeCloseTo(0.85);
+    expect(prepaidShare(12)).toBeCloseTo(0.8);
+  });
+  it('the money ceiling of a prepaid month is counted from the discounted payment', () => {
+    // $100/mo bought for a year = $960 → $80 a month; the 40% ceiling is $32, never $40.
+    expect(econMax({ price: 100, months: 12, commission: 0, margin: 0, taxFee: 0, infra: 0 })).toBeCloseTo(32, 5);
+  });
+});

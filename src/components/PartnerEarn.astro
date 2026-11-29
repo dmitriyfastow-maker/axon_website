@@ -13,7 +13,7 @@ const C = {
   en: {
     h: 'What you get — and for what',
     sub: 'The same terms for every partner from day one. You are paid only for clients who actually paid.',
-    cols: ['The client buys', 'Price', `You, first payment (${r.agencyOwn}%)`, `You, every later payment (${r.agencyRenewal}%)`, `Your team member sold it (+${r.team}%)`],
+    cols: ['The client buys', 'Price', `You, first payment (${r.agencyOwn}%)`, `You, every later payment (${r.agencyRenewal}%)`],
     month: '/mo', once: 'one-off', vax: 'Vax names the price', year: 'Max paid for a year', next: 'then 30% of renewals', custom: 'Custom: app, bot, integration', tpl: 'Templates',
     example: (n: number) => `Example: ${n} clients on Max = ${pct(PRICES.growth * n, r.agencyOwn)} at once, then ${pct(PRICES.growth * n, r.agencyRenewal)} every month while they pay. Example math, not a promise.`,
     free: 'You get 50% of the client\'s first payment, whether it is for a month or a year, and 30% of every later payment. The money becomes yours 14 days after the payment, once the refund window has passed.',
@@ -26,7 +26,7 @@ const C = {
   ru: {
     h: 'Сколько вы получаете — и за что',
     sub: 'Одни условия для всех партнёров с первого дня. Деньги — только за клиентов, которые реально оплатили.',
-    cols: ['Что купил клиент', 'Цена', `Вам с первой оплаты (${r.agencyOwn}%)`, `Вам с каждой следующей (${r.agencyRenewal}%)`, `Продал партнёр из вашей команды (+${r.team}%)`],
+    cols: ['Что купил клиент', 'Цена', `Вам с первой оплаты (${r.agencyOwn}%)`, `Вам с каждой следующей (${r.agencyRenewal}%)`],
     month: '/мес', once: 'разово', vax: 'цену называет Vax', year: 'Макс на год сразу', next: 'дальше 30% с продлений', custom: 'Кастом: приложение, бот, интеграция', tpl: 'Шаблоны',
     example: (n: number) => `Пример: ${n} клиентов на Макс = ${pct(PRICES.growth * n, r.agencyOwn)} сразу, потом ${pct(PRICES.growth * n, r.agencyRenewal)} каждый месяц, пока они платят. Это расчёт, а не обещание.`,
     free: 'Вы получаете 50% первой оплаты клиента — хоть за месяц, хоть за год — и 30% каждой следующей. Деньги становятся вашими через 14 дней после оплаты, когда проходит срок возврата.',
@@ -39,7 +39,7 @@ const C = {
   ua: {
     h: 'Скільки ви отримуєте — і за що',
     sub: 'Однакові умови для всіх партнерів з першого дня. Гроші — лише за клієнтів, які справді оплатили.',
-    cols: ['Що купив клієнт', 'Ціна', `Вам з першої оплати (${r.agencyOwn}%)`, `Вам з кожної наступної (${r.agencyRenewal}%)`, `Продав партнер з вашої команди (+${r.team}%)`],
+    cols: ['Що купив клієнт', 'Ціна', `Вам з першої оплати (${r.agencyOwn}%)`, `Вам з кожної наступної (${r.agencyRenewal}%)`],
     month: '/міс', once: 'разово', vax: 'ціну називає Vax', year: 'Макс на рік одразу', next: 'далі 30% з продовжень', custom: 'Кастом: застосунок, бот, інтеграція', tpl: 'Шаблони',
     example: (n: number) => `Приклад: ${n} клієнтів на Макс = ${pct(PRICES.growth * n, r.agencyOwn)} одразу, потім ${pct(PRICES.growth * n, r.agencyRenewal)} щомісяця, поки вони платять. Це розрахунок, а не обіцянка.`,
     free: 'Ви отримуєте 50% першої оплати клієнта — хоч за місяць, хоч за рік — і 30% кожної наступної. Гроші стають вашими через 14 днів після оплати, коли минає строк повернення.',
@@ -51,7 +51,7 @@ const C = {
   },
 }[lang];
 
-const plan = (name: string, v: number) => [`${name}`, `$${v}${C.month}`, pct(v, r.agencyOwn), `${pct(v, r.agencyRenewal)}${C.month}`, pct(v, r.team)];
+const plan = (name: string, v: number) => [`${name}`, `$${v}${C.month}`, pct(v, r.agencyOwn), `${pct(v, r.agencyRenewal)}${C.month}`];
 const rows = [
   plan('Lite', PRICES.lite),
   plan('Plus', PRICES.personal),
@@ -60,7 +60,7 @@ const rows = [
   plan('Ultra', PRICES.pro),
   // A Max year paid upfront: 12 months − 20% (Decision 50).
   plan(C.year, Math.round(PRICES.growth * 12 * 0.8)).map((x, k) => (k === 1 ? '$' + Math.round(PRICES.growth * 12 * 0.8).toLocaleString('en-US') : k === 3 ? C.next : x)),
-  [C.tpl, `$${PRICES.templates[0]}–${PRICES.templates[1]}`, `${r.products}%`, '—', `+${r.team}%`],
+  [C.tpl, `$${PRICES.templates[0]}–${PRICES.templates[1]}`, `${r.products}%`, '—'],
 ];
 const terms = lang === 'en' ? '/partner-terms/' : `/${lang}/partner-terms/`;
 ---

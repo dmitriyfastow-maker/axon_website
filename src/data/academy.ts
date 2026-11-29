@@ -167,7 +167,7 @@ const LESSONS_EN: Lesson[] = [
     icon: '👥',
     title: 'Build your team',
     time: '10 min',
-    goal: `Invite people who want to earn too — and get +10% of their earnings on top.`,
+    goal: `Invite people who want to earn too: they get their own link and the same terms. You earn only from clients who came by your own link.`,
     steps: [
       'Copy your invite link in the “Team” tab.',
       'Invite friends and followers who make content or want extra income. Use the invite prompt.',
