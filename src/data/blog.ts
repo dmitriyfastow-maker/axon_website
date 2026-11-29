@@ -14,6 +14,54 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'make-presentation-in-one-hour-with-ai',
+    date: '2026-11-29',
+    t: {
+      en: {
+        title: 'How to make a presentation in one hour with AI: one idea, ten slides, a clear ask', seo: 'Make a presentation in one hour with AI',
+        desc: 'Decide who it is for and what they should do after, write the story as ten headings first, keep one idea per slide, add one number or picture to each, then rehearse out loud once.',
+        body: [
+          ['Why most presentations do not work', ['They start with slides instead of the point. People remember one or two ideas from a talk, so the job is to choose them before you open any editor.']],
+          ['1. Who is it for and what should they do after?', ['Write one sentence: “After this, the audience should …” — approve the budget, book a call, understand the plan, vote for the idea. Every slide must help that.']],
+          ['2. The story first, as ten headings', ['A simple order works almost always: the problem, why it matters now, your idea, how it works, proof, what it costs or takes, the risks, the plan, the ask. Write only the headings — that is already your deck.']],
+          ['3. One idea per slide', ['The heading says the conclusion (“Bookings grew after reminders”), not the topic (“Results”). Under it — at most three short points. If you need more, it is two slides.']],
+          ['4. One number or one picture', ['A real number with its source, a simple chart or a photo makes a slide stick. Never invent figures: an honest “we do not know yet” is better than a beautiful guess.']],
+          ['5. The last slide is the ask', ['Not “Thank you, questions?”, but exactly what you want: the decision, the date, the next step and who does it.']],
+          ['6. Rehearse once, out loud', ['Read it aloud with a timer. Where you stumble, the slide is unclear; where you speak for long without changing the slide, split it.']],
+          ['How Vaxo helps', ['In Workspace write “Make a 10-slide presentation for my bakery to ask the bank for a loan for a second oven” — Vax will write the story, the slide headings and short points, and under the result there is a Slides button that builds the deck, plus Word and PDF. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Как сделать презентацию за час с ИИ: одна мысль, десять слайдов и понятная просьба', seo: 'Презентация за час с ИИ: пошагово',
+        desc: 'Решите, для кого она и что люди должны сделать после, сначала напишите историю как десять заголовков, на слайде одна мысль, к каждому — одна цифра или картинка, и один раз прогоните вслух.',
+        body: [
+          ['Почему большинство презентаций не работают', ['Их начинают со слайдов, а не с главной мысли. Из выступления люди запоминают одну-две идеи — их и нужно выбрать до того, как открывать редактор.']],
+          ['1. Для кого и что они должны сделать после?', ['Напишите одно предложение: «После этого слушатели должны …» — утвердить бюджет, записаться на звонок, понять план, поддержать идею. Каждый слайд должен работать на это.']],
+          ['2. Сначала история — десять заголовков', ['Почти всегда подходит простой порядок: проблема, почему это важно сейчас, ваша идея, как она работает, доказательства, сколько стоит или что нужно, риски, план, просьба. Напишите только заголовки — это уже ваша презентация.']],
+          ['3. Одна мысль на слайд', ['Заголовок говорит вывод («Записей стало больше после напоминаний»), а не тему («Результаты»). Под ним — не больше трёх коротких пунктов. Если нужно больше — это два слайда.']],
+          ['4. Одна цифра или одна картинка', ['Настоящая цифра с источником, простой график или фото делают слайд запоминающимся. Никогда не придумывайте цифры: честное «пока не знаем» лучше красивой догадки.']],
+          ['5. Последний слайд — просьба', ['Не «Спасибо, вопросы?», а ровно то, чего вы хотите: решение, дату, следующий шаг и кто его делает.']],
+          ['6. Один прогон вслух', ['Прочитайте вслух с таймером. Где запнулись — слайд непонятен; где долго говорите без смены слайда — разделите его.']],
+          ['Как помогает Vaxo', ['В Workspace напишите «Сделай презентацию на 10 слайдов для моей пекарни, чтобы попросить у банка кредит на вторую печь» — Vax напишет историю, заголовки слайдов и короткие пункты, а под результатом есть кнопка «Презентация», которая соберёт слайды, и ещё Word и PDF. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Як зробити презентацію за годину з ШІ: одна думка, десять слайдів і зрозуміле прохання', seo: 'Презентація за годину з ШІ: покроково',
+        desc: 'Вирішіть, для кого вона і що люди мають зробити після, спершу напишіть історію як десять заголовків, на слайді одна думка, до кожного — одна цифра або картинка, і один раз прогоніть уголос.',
+        body: [
+          ['Чому більшість презентацій не працюють', ['Їх починають зі слайдів, а не з головної думки. З виступу люди запамʼятовують одну-дві ідеї — саме їх треба обрати до того, як відкривати редактор.']],
+          ['1. Для кого і що вони мають зробити після?', ['Напишіть одне речення: «Після цього слухачі мають …» — затвердити бюджет, записатися на дзвінок, зрозуміти план, підтримати ідею. Кожен слайд має працювати на це.']],
+          ['2. Спершу історія — десять заголовків', ['Майже завжди підходить простий порядок: проблема, чому це важливо зараз, ваша ідея, як вона працює, докази, скільки коштує або що потрібно, ризики, план, прохання. Напишіть лише заголовки — це вже ваша презентація.']],
+          ['3. Одна думка на слайд', ['Заголовок каже висновок («Записів стало більше після нагадувань»), а не тему («Результати»). Під ним — не більше трьох коротких пунктів. Якщо треба більше — це два слайди.']],
+          ['4. Одна цифра або одна картинка', ['Справжня цифра з джерелом, простий графік або фото роблять слайд таким, що запамʼятовується. Ніколи не вигадуйте цифри: чесне «поки не знаємо» краще за гарну здогадку.']],
+          ['5. Останній слайд — прохання', ['Не «Дякую, питання?», а саме те, чого ви хочете: рішення, дату, наступний крок і хто його робить.']],
+          ['6. Один прогін уголос', ['Прочитайте вголос із таймером. Де затнулися — слайд незрозумілий; де довго говорите без зміни слайда — розділіть його.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть «Зроби презентацію на 10 слайдів для моєї пекарні, щоб попросити в банку кредит на другу піч» — Vax напише історію, заголовки слайдів і короткі пункти, а під результатом є кнопка «Презентація», яка збере слайди, а ще Word і PDF. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'hire-first-employee-job-post-interview',
     date: '2026-11-26',
     t: {
