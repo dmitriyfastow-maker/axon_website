@@ -65,8 +65,9 @@ const LINKS: Record<string, [string, string][]> = { salon: [['site', 'crm'], ['c
 const stamp = (minAgo: number) => new Date(Date.now() - minAgo * 60000).toISOString().slice(0, 19).replace('T', ' ');
 
 /** The data the city expects from /api/ws/eye, built from the demo businesses (only=key shows one business). */
-export function demoCity(lang: string, only?: string) {
+export function demoCity(lang: string, only?: string, leads: DemoLead[] = []) {
   const list = (DATA[(lang as L)] || DATA.en).filter((b) => !only || b.key === only);
+  const LT = LEAD_T[(lang as L)] || LEAD_T.en;
   const city: any[] = [], projects: any[] = [], biz: any[] = [], chats: Record<number, any> = {}, mem: Record<number, string> = {};
   list.forEach((b, i) => {
     const pid = 9001 + i;
@@ -77,8 +78,17 @@ export function demoCity(lang: string, only?: string) {
       city.push({ id, title, project: pid, msgs, results: res, last: stamp(20 + i * 90 + j * 400), site: kind === 'site' ? Math.min(res, 1) : 0, doc: kind === 'doc' ? res : 0, tool: kind === 'tool' ? Math.min(res, 1) : 0, img: 0, st });
       chats[id] = { msgs: j === 0 ? b.talk.flatMap(([q, a, k], n) => [{ role: 'user', content: q }, { role: 'assistant', content: a, id: id * 100 + n, ...(k ? { [k]: { title: q.slice(0, 60) } } : {}) }]) : [] };
     });
-    projects.push({ id: pid, name: b.name, chats: b.chats.length, results, last: stamp(20 + i * 90) });
-    biz.push({ project: pid, biz: pid, name: b.name, objs: b.objs.map(([kind, st, label]) => ({ kind, st, label, tab: kind })), links: (LINKS[b.key] || []).filter(([a, c]) => b.objs.some((o) => o[0] === a) && b.objs.some((o) => o[0] === c)).map(([a, c]) => [a, c, 5]), ach: { site: b.ach[0], lead: b.ach[1], paid: b.ach[2], auto: b.ach[3] } });
+    // Live demo (29.11): requests the visitor left on this page today become a new office and turn the CRM orange.
+    const mine = leads.filter((l) => l.key === b.key);
+    mine.forEach((l, j) => {
+      const id = pid * 10 + 5 + j;
+      city.push({ id, title: `${LT.title}: ${l.name}`.slice(0, 80), project: pid, msgs: 2, results: 1, last: l.at, site: 0, doc: 0, tool: 0, img: 0, st: 'warn' });
+      chats[id] = { msgs: [{ role: 'user', content: `${LT.from}: ${l.name}${l.what ? ' — ' + l.what : ''}` }, { role: 'assistant', content: LT.reply.replace('{n}', l.name) }] };
+      results += 1;
+    });
+    const objs = b.objs.map(([kind, st, label]) => (mine.length && kind === 'crm' ? { kind, st: 'warn', label: `${label} · +${mine.length} ${LT.yours}`, tab: kind } : { kind, st, label, tab: kind }));
+    projects.push({ id: pid, name: b.name, chats: b.chats.length + mine.length, results, last: mine.length ? mine[mine.length - 1].at : stamp(20 + i * 90) });
+    biz.push({ project: pid, biz: pid, name: b.name, objs, links: (LINKS[b.key] || []).filter(([a, c]) => b.objs.some((o) => o[0] === a) && b.objs.some((o) => o[0] === c)).map(([a, c]) => [a, c, 5]), ach: { site: b.ach[0], lead: b.ach[1] || mine.length > 0, paid: b.ach[2], auto: b.ach[3] } });
     mem[pid] = b.mem;
   });
   const links: [number, number][] = list.length > 1 ? [[9001, 9002]] : [];
@@ -87,3 +97,23 @@ export function demoCity(lang: string, only?: string) {
 
 export const DEMO_KEYS = ['salon', 'cafe', 'build', 'shop'];
 export function demoNames(lang: string) { return (DATA[(lang as L)] || DATA.en).map((b) => ({ key: b.key, name: b.name })); }
+
+// Live demo businesses (29.11): a visitor leaves a real test request as a client would, and the city reacts at once.
+// Kept only in this visitor's browser and cleared every day — nothing goes to the server or to anyone's account.
+export type DemoLead = { key: string; name: string; what: string; at: string };
+const LEAD_T: Record<L, { title: string; from: string; reply: string; yours: string }> = {
+  ru: { title: 'Новая заявка', from: 'Заявка с сайта', reply: 'Vax ответил клиенту за 20 секунд: «{n}, спасибо! Подтверждаем и пришлём напоминание». Заявка в CRM, хозяину пришло уведомление.', yours: 'ваша' },
+  ua: { title: 'Нова заявка', from: 'Заявка з сайту', reply: 'Vax відповів клієнту за 20 секунд: «{n}, дякуємо! Підтверджуємо й надішлемо нагадування». Заявка в CRM, власнику прийшло сповіщення.', yours: 'ваша' },
+  en: { title: 'New request', from: 'Request from the site', reply: 'Vax replied to the client in 20 seconds: “{n}, thank you! Confirmed, we will send a reminder.” The request is in the CRM and the owner got a notification.', yours: 'yours' },
+};
+const LEAD_KEY = 'vaxo-demo-leads';
+const today = () => new Date().toISOString().slice(0, 10);
+export function loadDemoLeads(store: Pick<Storage, 'getItem'> | null = typeof localStorage !== 'undefined' ? localStorage : null): DemoLead[] {
+  try { const j = JSON.parse(store?.getItem(LEAD_KEY) || 'null'); return j && j.day === today() && Array.isArray(j.leads) ? j.leads : []; } catch { return []; }
+}
+export function addDemoLead(key: string, name: string, what: string, store: Pick<Storage, 'getItem' | 'setItem'> | null = typeof localStorage !== 'undefined' ? localStorage : null): DemoLead[] {
+  const clean = (s: string, n: number) => String(s || '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+  const leads = [...loadDemoLeads(store), { key: DEMO_KEYS.includes(key) ? key : 'salon', name: clean(name, 40) || '—', what: clean(what, 120), at: stamp(0) }].slice(-5);
+  try { store?.setItem(LEAD_KEY, JSON.stringify({ day: today(), leads })); } catch { /* private mode: the lead still shows until reload */ }
+  return leads;
+}
