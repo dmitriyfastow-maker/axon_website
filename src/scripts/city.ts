@@ -24,6 +24,9 @@ export type CityOpts = {
   task: (q: string, chat: number | null, project: number | null) => void;
   openResult: (chat: number, msgId: number) => void; // a monitor in the office → that result on the canvas
   askHere: (q: string, chat: number) => Promise<{ text: string; kind: string; title: string } | null>; // a task given inside the office
+  /** Demo city (29.11, Eye п.6): the chat and the project memory come from here instead of the account API. */
+  chatData?: (id: number) => Promise<any>;
+  memory?: (project: number) => Promise<{ text?: string } | null>;
 };
 
 const TX: Record<string, Record<string, string>> = {
@@ -168,7 +171,7 @@ export function openCity(o: CityOpts): void {
     for (const k of ['site', 'doc', 'tool', 'img'] as const) if (c[k]) chips.append(el('span', '', `${c[k]} ${t['mk_' + k]}`));
     if (c.last) chips.append(el('span', '', `${t.ago} ${ago(c.last)}`));
     const msgs = el('div', 'c-pb0'); msgs.style.cssText = 'display:grid;gap:6px'; msgs.append(el('small', '', '…'));
-    fetch('/api/ws/chat/' + c.id).then((r) => r.json()).then((j) => { msgs.replaceChildren(...(j?.msgs || []).slice(-4).map((m: any) => el('div', 'c-msg' + (m.role === 'user' ? ' u' : ''), String(m.content || (m.doc?.title ? '📄 ' + m.doc.title : '')).replace(/\[\[[^\]]*\]\]/g, '').replace(/\s+/g, ' ').slice(0, 260)))); }).catch(() => msgs.replaceChildren());
+    (o.chatData ? o.chatData(c.id) : fetch('/api/ws/chat/' + c.id).then((r) => r.json())).then((j) => { msgs.replaceChildren(...(j?.msgs || []).slice(-4).map((m: any) => el('div', 'c-msg' + (m.role === 'user' ? ' u' : ''), String(m.content || (m.doc?.title ? '📄 ' + m.doc.title : '')).replace(/\[\[[^\]]*\]\]/g, '').replace(/\s+/g, ' ').slice(0, 260)))); }).catch(() => msgs.replaceChildren());
     const row = el('div', 'c-row'); const eb = el('button', 'c-pri', t.enter); eb.type = 'button'; eb.onclick = () => enterOffice(c); const ob = el('button', 'c-sec2', t.open + ' →'); ob.type = 'button'; ob.onclick = () => { close(); o.openChat(c.id); }; row.append(eb, ob);
     // VAX Core-1: the same task card as in the chat — its state and, when it failed or was cut, «Continue».
     const SW: Record<string, Record<string, string>> = { ru: { ok: '🟢 Готово и проверено', warn: '🟠 Ждёт вашего решения', err: '🔴 Не получилось', run: '🔵 В работе', idle: '⚪ Давно без дела', task: 'Последняя задача', again: '↻ Продолжить' }, ua: { ok: '🟢 Готово й перевірено', warn: '🟠 Чекає вашого рішення', err: '🔴 Не вийшло', run: '🔵 У роботі', idle: '⚪ Давно без справ', task: 'Останнє завдання', again: '↻ Продовжити' }, en: { ok: '🟢 Done and checked', warn: '🟠 Waits for your decision', err: '🔴 Did not work', run: '🔵 In progress', idle: '⚪ Idle for a while', task: 'Latest task', again: '↻ Continue' } };
@@ -185,7 +188,7 @@ export function openCity(o: CityOpts): void {
     if (p) {
       body.push(taskForm(t.taskP, (q) => o.task(q, null, p.id)));
       const mem = el('div', 'c-msg'); mem.textContent = '…';
-      fetch(`/api/ws/project/${p.id}/memory`).then((r) => r.json()).then((j) => { mem.textContent = j?.text ? String(j.text).slice(0, 500) : t.noMem; }).catch(() => { mem.textContent = t.noMem; });
+      (o.memory ? o.memory(p.id) : fetch(`/api/ws/project/${p.id}/memory`).then((r) => r.json())).then((j) => { mem.textContent = j?.text ? String(j.text).slice(0, 500) : t.noMem; }).catch(() => { mem.textContent = t.noMem; });
       body.push(el('div', 'c-sec', t.mem), mem);
     }
     const ac = pid ? (o.data.biz || []).find((x) => x.project === pid)?.ach : undefined;
@@ -676,7 +679,7 @@ export function openCity(o: CityOpts): void {
   }
   async function enterOffice(c: (typeof chats)[number], note?: { q: string; a: string }) {
     officeChat = c; ctl.autoRotate = false;
-    const j = await fetch('/api/ws/chat/' + c.id).then((r) => r.json()).catch(() => null);
+    const j = await (o.chatData ? o.chatData(c.id) : fetch('/api/ws/chat/' + c.id).then((r) => r.json())).catch(() => null);
     const msgs: any[] = j?.msgs || [];
     const items: It[] = msgs.filter((m) => m.role === 'assistant' && (m.site || m.doc || m.tool || m.image) && m.id).map((m) => ({ id: m.id, kind: m.site ? 'site' : m.tool ? 'tool' : m.doc ? 'doc' : 'image', title: (m.site?.title || m.tool?.title || m.doc?.title || '').slice(0, 70) }));
     const lu = [...msgs].reverse().find((m) => m.role === 'user'), la = [...msgs].reverse().find((m) => m.role === 'assistant');

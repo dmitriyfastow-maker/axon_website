@@ -1,0 +1,66 @@
+---
+// Demo cities for partners (29.11, Eye п.6). vaxogroup.com/demo/city/?ref=CODE&lang=ru&b=salon
+// No sign-in: invented test businesses so a partner can show a client how the account looks when it works.
+import Base from '../../layouts/Base.astro';
+---
+
+<Base lang="en" title="Vaxo City — live demo" description="See how a business account looks in Vaxo: a salon, a restaurant, a builder and a shop as a living 3D city." noindex noChat>
+  <main class="dc">
+    <p class="eyebrow" data-t="eye">Live demo · test data</p>
+    <h1 data-t="h">See your business as a living city</h1>
+    <p class="sub" data-t="sub">Each district is a business: the site, requests, bookings, reviews and payments are buildings. Green works, orange needs you. The building grows for real results.</p>
+    <div class="cards" data-cards></div>
+    <p class="note" data-t="note">The businesses here are invented, for the demo. Nothing you do here changes anyone's account.</p>
+    <p class="cta"><a data-app href="/app/" data-t="cta">Build my own city →</a></p>
+  </main>
+  <script>
+    import { demoCity, demoNames } from '../../scripts/city-demo';
+    const qs = new URLSearchParams(location.search);
+    const nav = (navigator.language || '').toLowerCase();
+    const lang = (['ru', 'ua', 'en'].includes(qs.get('lang') || '') ? qs.get('lang') : nav.startsWith('uk') ? 'ua' : nav.startsWith('ru') ? 'ru' : 'en') as string;
+    const T: Record<string, Record<string, string>> = {
+      ru: { eye: 'Живое демо · тестовые данные', h: 'Посмотрите на бизнес как на живой город', sub: 'Каждый квартал — бизнес: сайт, заявки, запись, отзывы и оплаты стоят зданиями. Зелёное работает, оранжевое ждёт вас. Здание растёт за настоящие результаты.', note: 'Бизнесы здесь придуманы для показа. Ничего из сделанного тут не меняет ничей аккаунт.', cta: 'Построить свой город →', all: '🏙 Весь город — 4 бизнеса', open: 'Открыть', demo: 'Это демо: здесь Vax не работает. В своём аккаунте он сделает это по-настоящему — нажмите «Построить свой город».', hq: 'Демо-штаб: уровень, характеристики и вид со стороны появятся в вашем аккаунте.' },
+      ua: { eye: 'Живе демо · тестові дані', h: 'Подивіться на бізнес як на живе місто', sub: 'Кожен квартал — бізнес: сайт, заявки, запис, відгуки й оплати стоять будівлями. Зелене працює, помаранчеве чекає на вас. Будівля росте за справжні результати.', note: 'Бізнеси тут вигадані для показу. Ніщо з зробленого тут не змінює нічий акаунт.', cta: 'Побудувати своє місто →', all: '🏙 Усе місто — 4 бізнеси', open: 'Відкрити', demo: 'Це демо: тут Vax не працює. У своєму акаунті він зробить це по-справжньому — натисніть «Побудувати своє місто».', hq: 'Демо-штаб: рівень, характеристики й вигляд збоку зʼявляться у вашому акаунті.' },
+      en: { eye: 'Live demo · test data', h: 'See your business as a living city', sub: 'Each district is a business: the site, requests, bookings, reviews and payments are buildings. Green works, orange needs you. The building grows for real results.', note: 'The businesses here are invented for the demo. Nothing you do here changes anyone’s account.', cta: 'Build my own city →', all: '🏙 The whole city — 4 businesses', open: 'Open', demo: 'This is a demo: Vax does not work here. In your own account it does this for real — press “Build my own city”.', hq: 'Demo HQ: your level, characteristics and the view from the side appear in your own account.' },
+    };
+    const t = T[lang];
+    document.documentElement.lang = lang === 'ua' ? 'uk' : lang;
+    document.querySelectorAll<HTMLElement>('[data-t]').forEach((e) => { const k = e.dataset.t!; if (t[k]) e.textContent = t[k]; });
+    const app = lang === 'en' ? '/app/' : `/${lang}/app/`;
+    document.querySelector<HTMLAnchorElement>('[data-app]')!.href = app;
+    const ICON: Record<string, string> = { salon: '💇', cafe: '🍽', build: '🏗', shop: '🛍' };
+    const cards = document.querySelector<HTMLElement>('[data-cards]')!;
+    const card = (label: string, only?: string) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'card'; b.innerHTML = `<span></span><small>${t.open} →</small>`; b.querySelector('span')!.textContent = label; b.onclick = () => open(only); cards.append(b); };
+    card(t.all);
+    demoNames(lang).forEach((n) => card(`${ICON[n.key] || '🏢'} ${n.name}`, n.key));
+    const toast = (msg: string) => { const d = document.createElement('div'); d.className = 'dc-toast'; d.textContent = msg; document.body.append(d); setTimeout(() => d.remove(), 6000); };
+    const toApp = () => { toast(t.demo); setTimeout(() => { location.href = app; }, 2600); };
+    async function open(only?: string) {
+      const m = await import('../../scripts/city');
+      const demo = demoCity(lang, only);
+      m.openCity({
+        lang, data: demo.data, level: { n: 3, name: 'Demo' },
+        sheet: () => { const p = document.createElement('p'); p.textContent = t.hq; return p; },
+        chatData: demo.chat, memory: demo.memory,
+        openChat: toApp, openProject: toApp, task: toApp, openResult: toApp,
+        askHere: async () => ({ text: t.demo, kind: '', title: '' }),
+      });
+    }
+    const pre = qs.get('b');
+    if (pre === 'all' || (pre && ['salon', 'cafe', 'build', 'shop'].includes(pre))) open(pre === 'all' ? undefined : pre);
+  </script>
+  <style>
+    .dc { max-width: 760px; margin: 0 auto; padding: 56px 16px 64px; text-align: center; }
+    .eyebrow { font-size: 13px; letter-spacing: .04em; text-transform: uppercase; opacity: .7; }
+    h1 { font-size: clamp(28px, 5vw, 44px); line-height: 1.1; margin: 8px 0 14px; }
+    .sub { font-size: 17px; opacity: .85; margin: 0 auto 28px; max-width: 620px; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; text-align: left; }
+    .card { font: inherit; display: flex; flex-direction: column; gap: 6px; padding: 18px; border-radius: 16px; border: 1px solid color-mix(in srgb, currentColor 15%, transparent); background: color-mix(in srgb, currentColor 4%, transparent); color: inherit; cursor: pointer; font-weight: 600; }
+    .card:first-child { grid-column: 1 / -1; border-color: #f2a93b; }
+    .card small { font-weight: 500; opacity: .65; }
+    .card:hover { border-color: #f2a93b; }
+    .note { font-size: 13px; opacity: .65; margin-top: 18px; }
+    .cta a { display: inline-block; margin-top: 10px; padding: 13px 22px; border-radius: 12px; background: #f2a93b; color: #10141c; font-weight: 700; text-decoration: none; }
+    :global(.dc-toast) { position: fixed; left: 50%; bottom: 70px; transform: translateX(-50%); z-index: 2147483647; max-width: min(520px, 92vw); padding: 12px 16px; border-radius: 12px; background: #10141c; color: #fff; font: 14px/1.4 Inter, system-ui, sans-serif; box-shadow: 0 8px 30px rgba(0,0,0,.4); }
+  </style>
+</Base>
