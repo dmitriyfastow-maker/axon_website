@@ -8,7 +8,10 @@
 import type { DB } from './partner.js';
 
 export type BizObj = { kind: 'site' | 'crm' | 'book' | 'rev' | 'partner' | 'pay'; st: 'ok' | 'warn' | 'err' | 'idle'; label: string; tab: string; n?: number };
-export type BizCity = { project: number; biz: number; name: string; objs: BizObj[]; links: [string, string, number][] };
+// The Eye п.5 (29.11): growth for verified achievements, not for messages — a live site (+floor), the first request (a sign),
+// the first real payment (a golden roof), a finished task in the project (an antenna).
+export type BizAch = { site: boolean; lead: boolean; paid: boolean; auto: boolean };
+export type BizCity = { project: number; biz: number; name: string; objs: BizObj[]; links: [string, string, number][]; ach?: BizAch };
 
 const ago = (s: string | null | undefined) => (s ? Date.now() - Date.parse(String(s).replace(' ', 'T') + 'Z') : Infinity);
 
@@ -46,7 +49,10 @@ export async function bizCity(db: DB, clientId: number, lang = 'ru'): Promise<Bi
     if (book) links.push(['crm', 'book', book.n]);
     if (payKeys) links.push([book ? 'book' : 'crm', 'pay', pays.length]);
     if (refs?.n) links.push(['partner', 'site', refs.n]);
-    out.push({ project: p.id, biz: bz, name: p.name, objs, links });
+    const paidOne = await db.prepare('SELECT 1 FROM settings WHERE key LIKE ? AND value LIKE ? LIMIT 1').bind(`sp_${bz}_%`, '%"st":"paid"%').first().catch(() => null);
+    const auto = await db.prepare('SELECT 1 FROM tasks WHERE project_id = ? AND client_id = ? AND ok = 1 LIMIT 1').bind(p.id, clientId).first().catch(() => null);
+    const ach: BizAch = { site: !!page, lead: (leads?.n || 0) > 0, paid: !!paidOne, auto: !!auto };
+    out.push({ project: p.id, biz: bz, name: p.name, objs, links, ach });
   }
   return out;
 }
