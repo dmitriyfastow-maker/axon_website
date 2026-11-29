@@ -2,9 +2,10 @@
 // the manager who closed it (warm-lead rate) and the partner whose link brought the client (own-client rate).
 // The same person who brought AND closed the client gets the full-cycle rate (the most work, the most money).
 // Every partner gets the same rates (31.10.2026): the old content plans are no longer applied.
-// Single tier since 30.11.2026: only the partner whose link the client came by earns (no sponsor or viral share).
+// Single tier from 14.12.2026 (SINGLE_TIER_FROM): only the partner whose link the client came by earns. Before it the
+// sponsor (team) and viral shares of the old terms still apply.
 import type { DB } from './partner.js';
-import { RATES } from '../src/data/partners.js';
+import { RATES, legacyTier } from '../src/data/partners.js';
 import { firstReferral } from './referrals.js';
 
 /** Commissions are counted from the net payment: minus the 5% single tax and the card fee (industry standard, Decision 52). */
@@ -44,14 +45,18 @@ export async function createPayouts(db: DB, leadId: number) {
   if (l.referrer_id) { const f = await firstReferral(db, leadId); if (f && f.kind === 'client') l.referrer_id = null; }
   if (!l.referrer_id) viral = await viralPartner(db, leadId);
   const rows: [number, string, number][] = [];
-  if (viral && RATES.viral > 0) rows.push([viral, 'viral', RATES.viral]);
+  if (viral && legacyTier()) rows.push([viral, 'viral', RATES.viral]);
   if (l.referrer_id && l.referrer_id === l.closer_id) rows.push([l.referrer_id, 'referral', RATES.fullCycle]);
   else if (l.referrer_id) rows.push([l.referrer_id, 'referral', RATES.agencyOwn]);
   // Dmitry 29.11: the commission goes to the partner whose link the person signed up and bought by — and that's all. A
   // manager share exists only for Vaxo's own lead (nobody's link), so one sale never pays two partners.
   if (l.closer_id && !l.referrer_id && !viral) rows.push([l.closer_id, 'manager', RATES.agencyGiven]);
-  // Single tier (30.11.2026): no sponsor/team share — one sale pays one partner. Rows created before stay as they were
-  // (none existed on 30.11).
+  // Single tier from SINGLE_TIER_FROM (14.12.2026): no sponsor share — one sale pays one partner. Before it the old
+  // terms still apply (14 days' notice to partners); rows created before stay as they were.
+  if (l.referrer_id && legacyTier()) {
+    const up = await db.prepare('SELECT parent_id FROM partners WHERE id = ?').bind(l.referrer_id).first<{ parent_id: number | null }>();
+    if (up?.parent_id && up.parent_id !== l.referrer_id) rows.push([up.parent_id, 'team', RATES.team]);
+  }
   // Dmitry 17.11 (final): whatever the plan or period, the partner gets the full rate of the first payment (50%) in one
   // payout as soon as the 14-day refund window has passed. No splitting, no lower rate for prepaid periods.
   const months = 1; // 15.11 (Dmitry): the whole commission becomes payable after the 14-day refund window, even for a year
@@ -150,7 +155,7 @@ export async function addRenewal(db: DB, leadId: number, amountUsd: number) {
   const tag = Date.now().toString(36);
   if (!l.referrer_id) {
     const vp = await viralPartner(db, leadId);
-    if (vp && RATES.viral > 0) await db.prepare('INSERT INTO payouts (partner_id, lead_id, kind, rate, base_usd, amount_usd) VALUES (?, ?, ?, ?, ?, ?)')
+    if (vp && legacyTier()) await db.prepare('INSERT INTO payouts (partner_id, lead_id, kind, rate, base_usd, amount_usd) VALUES (?, ?, ?, ?, ?, ?)')
       .bind(vp, leadId, `renewal-viral:${tag}`, RATES.viral, Math.round(amountUsd * NET * 100) / 100, Math.round(amountUsd * NET * RATES.viral) / 100).run();
   }
   const rows: [number, string][] = [];
@@ -163,6 +168,14 @@ export async function addRenewal(db: DB, leadId: number, amountUsd: number) {
       .prepare('INSERT INTO payouts (partner_id, lead_id, kind, rate, base_usd, amount_usd) VALUES (?, ?, ?, ?, ?, ?)')
       .bind(pid, leadId, kind, RATES.agencyRenewal, Math.round(amountUsd * NET * 100) / 100, Math.round(amountUsd * NET * RATES.agencyRenewal) / 100)
       .run();
+  }
+  // Legacy sponsor share on renewals of sales made before SINGLE_TIER_FROM: the renewal itself must also come before it.
+  if (l.referrer_id && legacyTier()) {
+    const up = await db.prepare('SELECT parent_id FROM partners WHERE id = ?').bind(l.referrer_id).first<{ parent_id: number | null }>();
+    if (up?.parent_id && up.parent_id !== l.referrer_id) {
+      await db.prepare('INSERT INTO payouts (partner_id, lead_id, kind, rate, base_usd, amount_usd) VALUES (?, ?, ?, ?, ?, ?)')
+        .bind(up.parent_id, leadId, `renewal-team:${tag}`, RATES.team, Math.round(amountUsd * NET * 100) / 100, Math.round(amountUsd * NET * RATES.team) / 100).run();
+    }
   }
   return true;
 }

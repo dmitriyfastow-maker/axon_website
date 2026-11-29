@@ -1,7 +1,7 @@
 // Allowance (Decision 34): every plan has a daily and a weekly allowance of Vax replies in the client's private chat.
 // Trial month (no paid invoice yet) = one third. Counted from the messages table (sender 'ai'), so no new table is needed.
 // Caps are fair-use numbers, far below real cost; the client only ever sees bars and percentages, never units.
-import { activeFriends, PIGGY, proReward } from './referrals.js';
+import { activeFriends, PIGGY, PLAN_PRICES, proReward } from './referrals.js';
 import { PERIODS } from './billing.js';
 import type { DB } from './partner.js';
 
@@ -87,6 +87,9 @@ export const topupDesc = (usd: number, month: string) => `${TOPUP_DESC}, +$${usd
 // Decision 67 (18.11): results give a small bonus (max +10%, Dmitry 18.11); the big rewards are for friends who pay (referrals.ts).
 export const GAME_BONUS = [0, 0, 0, 3, 3, 5, 5, 7, 7, 8, 10];
 export const WELCOME = { pct: 50, paid: 20 };
+/** 40% ceiling (units = AI cents): plan + bonuses never above 40% of the month's payment; paid top-ups stay on top. */
+export const ceilingCap = (cap: number, price: number, share: number, paidTopup: number) =>
+  price > 0 ? Math.min(cap, Math.round(price * share * 40) + paidTopup) : cap;
 /** Share of the monthly plan volume a prepaid month gets: what was really paid per month ÷ the monthly price. */
 export const prepaidShare = (months: number) => 1 - (PERIODS[months] ?? 0);
 export type Limits = { day: { pct: number; reset: string }; week: { pct: number; reset: string }; month: { pct: number; reset: string }; blocked: 'month' | null; packs: number[]; gift?: { pct: number; until: string }; invited?: boolean; friends?: number; cap?: number; base?: number; bonus?: number };
@@ -132,7 +135,13 @@ export async function wsLimits(db: DB, clientId: number, plan: string): Promise<
   const subLead = plan === 'start' ? null : await db.prepare(`SELECT l.id FROM leads l WHERE l.client_id = ? AND l.plan = ? ORDER BY l.id DESC LIMIT 1`).bind(clientId, plan).first<{ id: number }>().catch(() => null);
   const months = subLead ? Math.max(1, Math.min(12, Number((await db.prepare('SELECT value FROM settings WHERE key = ?').bind('period_' + subLead.id).first<{ value: string }>().catch(() => null))?.value) || 1)) : 1;
   const paidShare = prepaidShare(months);
-  const cap = Math.round((MONTH_CAPS[plan] ?? MONTH_CAPS.start) * paidShare * mult * (1 + ((gift ? giftPct : 0) + bankPct) / 100) + forFriends + proTop + extra * TOPUP_RATE + cashback);
+  let cap = Math.round((MONTH_CAPS[plan] ?? MONTH_CAPS.start) * paidShare * mult * (1 + ((gift ? giftPct : 0) + bankPct) / 100) + forFriends + proTop + extra * TOPUP_RATE + cashback);
+  // Owner rule (brief 30.11): the AI budget is at most 40% of the money really paid. Bonuses (gift, loyalty, level,
+  // cashback, friends, piggy bank) can push the volume above it on Pro/Max/Ultra. Setting `ai_ceiling_strict` = '1'
+  // caps everything except paid top-ups at 40% of this month's payment. Off by default: changing approved bonuses is
+  // Dmitry's decision (NEEDS_OWNER_APPROVAL, audit/VAXO_BONUS_ECONOMICS.md).
+  const strict = plan !== 'start' && (await db.prepare('SELECT value FROM settings WHERE key = ?').bind('ai_ceiling_strict').first<{ value: string }>().catch(() => null))?.value === '1';
+  if (strict) cap = ceilingCap(cap, PLAN_PRICES[plan] ?? 0, paidShare, extra * TOPUP_RATE);
   const used = (await db.prepare('SELECT COALESCE(SUM(work), 0) AS n FROM ws_work WHERE client_id = ? AND at >= ?').bind(clientId, start.toISOString().slice(0, 19).replace('T', ' ')).first<{ n: number }>().catch(() => null))?.n ?? 0;
   const m = { pct: Math.min(100, Math.round((used / cap) * 100)), reset: next.toISOString() };
   // P1: the person sees what their volume is made of — the plan itself and the bonuses on top (in % of the plan).

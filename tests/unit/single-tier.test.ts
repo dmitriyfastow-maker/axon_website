@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+afterEach(() => vi.useRealTimers());
 import { DatabaseSync } from 'node:sqlite';
 import { addRenewal, createPayouts } from '../../worker/payouts';
-import { prepaidShare } from '../../worker/allowance';
+import { ceilingCap, prepaidShare } from '../../worker/allowance';
 import { econMax } from '../../worker/gate';
 
 function mk() {
@@ -20,7 +21,8 @@ function mk() {
 }
 
 describe('single-tier partner program (30.11.2026)', () => {
-  it('a first sale pays only the partner whose link the client came by — no share for their sponsor', async () => {
+  it('from 14.12.2026 a first sale pays only the partner whose link the client came by — no share for their sponsor', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-15T00:00:00Z'));
     const { raw, db } = mk();
     await createPayouts(db, 10);
     const rows = raw.prepare('SELECT partner_id, kind, rate, amount_usd FROM payouts').all() as { partner_id: number; kind: string; rate: number; amount_usd: number }[];
@@ -28,12 +30,23 @@ describe('single-tier partner program (30.11.2026)', () => {
     expect(rows[0]).toMatchObject({ partner_id: 2, kind: 'referral', rate: 50 });
     expect(rows[0].amount_usd).toBeCloseTo(129 * 0.935 * 0.5, 1);
   });
-  it('a renewal pays 30% to the same partner and nothing to the sponsor', async () => {
+  it('from 14.12.2026 a renewal pays 30% to the same partner and nothing to the sponsor', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-15T00:00:00Z'));
     const { raw, db } = mk();
     await createPayouts(db, 10);
     await addRenewal(db, 10, 129);
     const rows = raw.prepare('SELECT partner_id, rate FROM payouts ORDER BY id').all() as { partner_id: number; rate: number }[];
     expect(rows.map((r) => [r.partner_id, r.rate])).toEqual([[2, 50], [2, 30]]);
+  });
+});
+
+describe('legacy terms until 13.12.2026 (14 days notice)', () => {
+  it('a sale before 14.12 still gives the sponsor 10%', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-01T00:00:00Z'));
+    const { raw, db } = mk();
+    await createPayouts(db, 10);
+    const rows = raw.prepare('SELECT partner_id, rate FROM payouts ORDER BY id').all() as { partner_id: number; rate: number }[];
+    expect(rows.map((r) => [r.partner_id, r.rate])).toEqual([[2, 50], [1, 10]]);
   });
 });
 
@@ -47,5 +60,14 @@ describe('prepaid periods: AI volume follows the money really paid', () => {
   it('the money ceiling of a prepaid month is counted from the discounted payment', () => {
     // $100/mo bought for a year = $960 → $80 a month; the 40% ceiling is $32, never $40.
     expect(econMax({ price: 100, months: 12, commission: 0, margin: 0, taxFee: 0, infra: 0 })).toBeCloseTo(32, 5);
+  });
+});
+
+describe('strict 40% ceiling (switch ai_ceiling_strict)', () => {
+  it('cuts plan + bonuses to 40% of the payment, keeps paid top-ups on top', () => {
+    expect(ceilingCap(13680, 299, 1, 0)).toBe(11960); // Ultra + 20% gift = $136.80 → $119.60
+    expect(ceilingCap(288, 8, 1, 0)).toBe(288); // Lite + gift = $2.88, under the $3.20 ceiling → unchanged
+    expect(ceilingCap(13680 + 400, 299, 1, 400)).toBe(12360); // a paid $10 pack stays
+    expect(ceilingCap(11400, 299, 0.8, 0)).toBe(9568); // a prepaid year month: 40% of $239.20
   });
 });

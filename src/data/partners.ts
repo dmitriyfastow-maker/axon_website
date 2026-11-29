@@ -2,6 +2,11 @@
 // Every partner gets the full rates from day one. Change a number here and every page follows.
 import type { Lang } from '../i18n';
 
+/** Single tier (owner brief 30.11.2026): from this date one sale pays one partner — the one whose link the client signed
+ *  up and bought by. Our partner terms change rates for future sales with 14 days' notice, so the sponsor (team) and
+ *  "friends of your clients" (viral) shares still apply to sales before it. */
+export const SINGLE_TIER_FROM = '2026-12-14';
+export const legacyTier = (now = Date.now()) => now < Date.parse(SINGLE_TIER_FROM + 'T00:00:00Z');
 /** Commission, %. */
 export const RATES = {
   agencyOwn: 50, // client the partner (or a client) brought: 50% of the first payment (Dmitry, 31.10.2026)
@@ -12,8 +17,8 @@ export const RATES = {
   clipLife: 30, // legacy content plan B — now the same as everyone
   products: 50, // our digital products
   offers: 70, // share of the payout Vaxo receives from partner offers
-  team: 0, // Decision 30.11 (single tier): no second level for sales from 30.11.2026. Was 10%.
-  viral: 0, // Decision 30.11 (single tier): the partner earns only from clients who came by their own link. Was 10%.
+  team: 10, // LEGACY: 10% to the referrer's sponsor, only for sales before SINGLE_TIER_FROM (14 days' notice, partner terms)
+  viral: 10, // LEGACY: 10% of payments of friends invited by the partner's clients, only before SINGLE_TIER_FROM
   cashback: 5, // clients get 5% of each renewal back as extra work volume (Vax bonuses)
   holdDays: 14, // commission becomes payable after the refund window
 };
