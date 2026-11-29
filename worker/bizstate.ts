@@ -12,7 +12,15 @@ export type BizCity = { project: number; biz: number; name: string; objs: BizObj
 
 const ago = (s: string | null | undefined) => (s ? Date.now() - Date.parse(String(s).replace(' ', 'T') + 'Z') : Infinity);
 
-export async function bizCity(db: DB, clientId: number): Promise<BizCity[]> {
+// Labels in the person's language (28.11: they were Russian for everyone).
+const LB: Record<string, Record<string, string>> = {
+  ru: { site: 'Сайт работает', leadsW: 'Заявки: {n} ждут ответа', leads: 'Заявки: {n}', book: 'Запись: {n} впереди', revW: 'Отзывы: {n} ждут одобрения', rev: 'Отзывы: {n}', partner: 'Партнёры: {n}', payErr: 'Оплаты: последние не прошли', pay: 'Оплаты подключены' },
+  ua: { site: 'Сайт працює', leadsW: 'Заявки: {n} чекають відповіді', leads: 'Заявки: {n}', book: 'Запис: {n} попереду', revW: 'Відгуки: {n} чекають схвалення', rev: 'Відгуки: {n}', partner: 'Партнери: {n}', payErr: 'Оплати: останні не пройшли', pay: 'Оплати підключені' },
+  en: { site: 'Site is live', leadsW: 'Requests: {n} waiting for a reply', leads: 'Requests: {n}', book: 'Bookings: {n} ahead', revW: 'Reviews: {n} waiting for approval', rev: 'Reviews: {n}', partner: 'Partners: {n}', payErr: 'Payments: the last ones failed', pay: 'Payments connected' },
+};
+
+export async function bizCity(db: DB, clientId: number, lang = 'ru'): Promise<BizCity[]> {
+  const L = LB[lang] || LB.en, f = (k: string, n?: number | null) => L[k].replace('{n}', String(n || 0));
   const projects = (await db.prepare('SELECT p.id, p.name, p.biz_id FROM ws_projects p JOIN biz b ON b.id = p.biz_id AND b.owner_id = ? WHERE p.client_id = ? ORDER BY p.id DESC LIMIT 8').bind(clientId, clientId).all<{ id: number; name: string; biz_id: number }>().catch(() => ({ results: [] as { id: number; name: string; biz_id: number }[] }))).results || [];
   const out: BizCity[] = [];
   for (const p of projects) {
@@ -25,13 +33,13 @@ export async function bizCity(db: DB, clientId: number): Promise<BizCity[]> {
     const payKeys = await db.prepare('SELECT 1 FROM settings WHERE key = ?').bind('sitepay_' + bz).first().catch(() => null);
     const pays = payKeys ? ((await db.prepare('SELECT value FROM settings WHERE key LIKE ? ORDER BY rowid DESC LIMIT 5').bind(`sp_${bz}_%`).all<{ value: string }>().catch(() => ({ results: [] as { value: string }[] }))).results || []).map((r) => { try { return JSON.parse(r.value) as { status?: string }; } catch { return {}; } }) : [];
 
-    if (page) objs.push({ kind: 'site', st: 'ok', label: 'Сайт работает', tab: 'site' }); // a live page works; «no requests» belongs to the CRM
-    objs.push({ kind: 'crm', st: (leads?.waiting || 0) > 0 ? 'warn' : !leads?.n || ago(leads.last) > 30 * 864e5 ? 'idle' : 'ok', label: (leads?.waiting || 0) > 0 ? `Заявки: ${leads!.waiting} ждут ответа` : `Заявки: ${leads?.n || 0}`, tab: 'crm', n: leads?.n || 0 });
-    if (book) objs.push({ kind: 'book', st: 'ok', label: `Запись: ${book.n} впереди`, tab: 'book', n: book.n });
-    if (rev?.n) objs.push({ kind: 'rev', st: (rev.waiting || 0) > 0 ? 'warn' : 'ok', label: (rev.waiting || 0) > 0 ? `Отзывы: ${rev.waiting} ждут одобрения` : `Отзывы: ${rev.n}`, tab: 'rev' });
-    if (refs?.n) objs.push({ kind: 'partner', st: 'ok', label: `Партнёры: ${refs.n}`, tab: 'partner', n: refs.n });
+    if (page) objs.push({ kind: 'site', st: 'ok', label: f('site'), tab: 'site' }); // a live page works; «no requests» belongs to the CRM
+    objs.push({ kind: 'crm', st: (leads?.waiting || 0) > 0 ? 'warn' : !leads?.n || ago(leads.last) > 30 * 864e5 ? 'idle' : 'ok', label: (leads?.waiting || 0) > 0 ? f('leadsW', leads!.waiting) : f('leads', leads?.n), tab: 'crm', n: leads?.n || 0 });
+    if (book) objs.push({ kind: 'book', st: 'ok', label: f('book', book.n), tab: 'book', n: book.n });
+    if (rev?.n) objs.push({ kind: 'rev', st: (rev.waiting || 0) > 0 ? 'warn' : 'ok', label: (rev.waiting || 0) > 0 ? f('revW', rev.waiting) : f('rev', rev.n), tab: 'rev' });
+    if (refs?.n) objs.push({ kind: 'partner', st: 'ok', label: f('partner', refs.n), tab: 'partner', n: refs.n });
     // Payments only when the owner set them up; an error only when real payments failed.
-    if (payKeys) { const failed = pays.length >= 2 && pays.slice(0, 2).every((x) => x.status === 'failed'); objs.push({ kind: 'pay', st: failed ? 'err' : 'ok', label: failed ? 'Оплаты: последние не прошли' : 'Оплаты подключены', tab: 'pay' }); }
+    if (payKeys) { const failed = pays.length >= 2 && pays.slice(0, 2).every((x) => x.status === 'failed'); objs.push({ kind: 'pay', st: failed ? 'err' : 'ok', label: failed ? f('payErr') : f('pay'), tab: 'pay' }); }
     // Real links of the business flow, with how many things went that way.
     const links: [string, string, number][] = [];
     if (page) links.push(['site', 'crm', leads?.n || 0]);

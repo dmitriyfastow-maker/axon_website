@@ -1077,7 +1077,7 @@ export async function handleWorkspace(db: DB, ai: AiBinding | undefined, request
         const rows = await q<{ key: string; value: string }>(`SELECT key, value FROM settings WHERE key IN (${pids.map(() => '?').join(',')})`, ...pids.map((x) => 'proj_mem_' + x));
         for (const r of rows) { try { const v = JSON.parse(r.value); for (const l of v.links || []) if (pids.includes(+l)) links.push([+r.key.slice(9), +l]); } catch { /* */ } }
       }
-      const biz = await (await import('./bizstate.js')).bizCity(db, me.id).catch(() => []);
+      const biz = await (await import('./bizstate.js')).bizCity(db, me.id, lg).catch(() => []);
       return out(200, { ok: true, stats, made: k, results, asks: asks.n, first: asks.first, days30, chats, projects, filled, view: view.text ? view : null, city, links, biz });
     }
     const pmem = path.match(/^project\/(\d+)\/memory$/);
