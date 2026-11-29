@@ -418,6 +418,22 @@ export async function handleAdminApi(db: DB, request: Request, token: string | u
   }
   if (path === 'terms-notice' && request.method === 'POST') return json(200, await termsNotice(db, (await request.json().catch(() => ({}))) as Record<string, unknown>));
   if (path === 'digest' && request.method === 'POST') return json(200, { ok: true, text: await makeDigest(db, ai) });
+  // Partner Ledger (29.11): payout requests → approve → processing → paid (with proof) / failed; CSV registry for a batch.
+  if (path === 'payout-requests' && request.method === 'GET') {
+    const u = new URL(request.url), L = await import('./ledger.js');
+    const list = await L.listRequests(db, { status: u.searchParams.get('status') || '', method: u.searchParams.get('method') || '', country: u.searchParams.get('country') || '' });
+    if (u.searchParams.get('format') === 'csv') return new Response('﻿' + L.toCsv(list), { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="vaxo-payouts-${new Date().toISOString().slice(0, 10)}.csv"` } });
+    return json(200, { ok: true, list, rules: await L.payoutRules(db) });
+  }
+  const preq = path.match(/^payout-requests\/(\d+)$/);
+  if (preq && request.method === 'POST') {
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const r = await (await import('./ledger.js')).moveRequest(db, Number(preq[1]), String(b.to) as never, { proof: typeof b.proof === 'string' ? b.proof.slice(0, 300) : undefined, note: typeof b.note === 'string' ? b.note.slice(0, 300) : undefined, confirm: b.confirm === true });
+    return json(r.ok ? 200 : 400, r);
+  }
+  // The owner may pay a partner under the minimum when it is justified (e.g. the partner leaves the program).
+  const psmall = path.match(/^partner\/(\d+)\/payout-small$/);
+  if (psmall && request.method === 'POST') { const r = await (await import('./ledger.js')).requestPayout(db, Number(psmall[1]), 'owner-small-' + crypto.randomUUID(), { small: true }); return json(r.ok ? 200 : 400, r); }
   const pay = path.match(/^payout\/(\d+)$/);
   if (pay && request.method === 'POST') {
     const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;

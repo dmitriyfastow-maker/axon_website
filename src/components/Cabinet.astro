@@ -24,6 +24,12 @@ const MC = {
   ru: { bal: 'Доступно к выводу', balP: 'свободно сейчас — через 14 дней после оплаты клиента', out: 'Вывести средства', pend: 'В ожидании', paid: 'Уже выведено', total: 'Всего заработано', inc: 'Доход', incP: 'заработано с ваших продаж', own: 'Личные продажи', ownP: 'ваши клиенты · 50% первой оплаты, 30% дальше', team: 'Продажи команды', teamP: 'клиенты приглашённых партнёров · 10%', note: 'Доход — это доля оплат, а не вся сумма, которую заплатили клиенты.', vx: 'Бонусы Vax', vxP: 'тратьте в магазине', shop: 'Потратить в магазине', vxHow: '5 бонусов за каждый $1 продлений ваших клиентов. 100 бонусов = $1.', steps: ['Скопируйте ссылку', 'Поделитесь с аудиторией', 'Получайте 50% первой оплаты'], start: 'Как начать зарабатывать', storeH: 'Бонусный магазин', buy: 'Получить', need: 'ещё {n}', addr: 'Адрес доставки (страна, город, улица, имя, телефон)', done: 'Заказ принят — свяжемся в течение 2 рабочих дней.', fail: 'Не получилось оформить заказ.', orders: 'Мои заказы' },
   ua: { bal: 'Доступно до виведення', balP: 'вільно зараз — через 14 днів після оплати клієнта', out: 'Вивести кошти', pend: 'В очікуванні', paid: 'Уже виведено', total: 'Усього зароблено', inc: 'Дохід', incP: 'зароблено з ваших продажів', own: 'Особисті продажі', ownP: 'ваші клієнти · 50% першої оплати, 30% далі', team: 'Продажі команди', teamP: 'клієнти запрошених партнерів · 10%', note: 'Дохід — це частка оплат, а не вся сума, яку заплатили клієнти.', vx: 'Бонуси Vax', vxP: 'витрачайте в магазині', shop: 'Витратити в магазині', vxHow: '5 бонусів за кожен $1 продовжень ваших клієнтів. 100 бонусів = $1.', steps: ['Скопіюйте посилання', 'Поділіться з аудиторією', 'Отримуйте 50% першої оплати'], start: 'Як почати заробляти', storeH: 'Бонусний магазин', buy: 'Отримати', need: 'ще {n}', addr: 'Адреса доставки (країна, місто, вулиця, імʼя, телефон)', done: 'Замовлення прийнято — звʼяжемося протягом 2 робочих днів.', fail: 'Не вдалося оформити замовлення.', orders: 'Мої замовлення' },
 }[lang];
+// Partner Ledger (29.11): the payout request; minimum from the server ($20 by default), smaller sums carry over.
+const RQ = ({
+  en: { btn: 'Request payout', ready: 'Available now: {a}. Ready to request.', short: 'Available now: {a}. Payout from {m} — {s} more; nothing is lost, it carries over.', sent: 'Request sent: {a}. You will see the status here.', profile: 'Fill in your payout details first.', paused: 'This payout way is paused right now — choose another one in your payout details.', fail: 'Could not send the request. Try again later.' },
+  ru: { btn: 'Запросить выплату', ready: 'Доступно сейчас: {a}. Можно запросить выплату.', short: 'Доступно сейчас: {a}. Выплата от {m} — осталось {s}; ничего не сгорает, сумма копится.', sent: 'Заявка отправлена: {a}. Статус появится здесь.', profile: 'Сначала заполните данные для выплат.', paused: 'Этот способ выплаты сейчас на паузе — выберите другой в данных для выплат.', fail: 'Не удалось отправить заявку. Попробуйте позже.' },
+  ua: { btn: 'Запросити виплату', ready: 'Доступно зараз: {a}. Можна запросити виплату.', short: 'Доступно зараз: {a}. Виплата від {m} — лишилось {s}; нічого не згорає, сума накопичується.', sent: 'Заявку надіслано: {a}. Статус з’явиться тут.', profile: 'Спершу заповніть дані для виплат.', paused: 'Цей спосіб виплати зараз на паузі — оберіть інший у даних для виплат.', fail: 'Не вдалося надіслати заявку. Спробуйте пізніше.' },
+} as Record<string, Record<string, string>>)[lang];
 const GG = ({"en": ["Continue with Google", "Sign in with Google", "Tick 18+ and the rules first — then Google.", "No partner account with this Google email yet — tick 18+ and the rules in «Create account», then continue with Google.", "or"], "ru": ["Продолжить с Google", "Войти через Google", "Сначала отметьте 18+ и правила — потом Google.", "Партнёрского аккаунта с этой почтой Google ещё нет — отметьте 18+ и правила во вкладке «Создать аккаунт» и продолжите с Google.", "или"], "ua": ["Продовжити з Google", "Увійти через Google", "Спершу відмітьте 18+ і правила — потім Google.", "Партнерського акаунта з цією поштою Google ще немає — відмітьте 18+ і правила у вкладці «Створити акаунт» і продовжте з Google.", "або"]} as Record<string, string[]>)[lang];
 const PM2 = ({"en": ["To a Ukrainian FOP account — 100%", "To a Ukrainian card, no FOP (civil contract, taxes withheld, ≈63% arrives)", "USDT (TRC-20) — 100% — we cover the ≈$1 fee", "Wise — the bank fee for the transfer (≈$15–40) comes off the payout", "Payoneer — the bank fee for the transfer (≈$15–40) comes off the payout", "Bank abroad / IBAN — the bank fee (≈$15–40) comes off the payout", "FOP IBAN, card number, USDT TRC-20 address (starts with T) or Wise/Payoneer email", "Choose how you like to be paid. Ukraine: a FOP account (100%), a card under a civil contract (we withhold the taxes for you, ≈63% arrives) or USDT. Other countries: USDT (fee ≈$1, we cover it) or a bank transfer (its fee ≈$15–40 comes off the payout, so USDT is better for small sums). Payouts go 14 days after the client paid."], "ru": ["На счёт ФОП в Украине — 100%", "На карту в Украине без ФОП (договор ГПХ, налоги удерживаем мы, приходит ≈63%)", "USDT (TRC-20) — 100% — комиссию ≈$1 берём на себя", "Wise — комиссия банка за перевод (≈$15–40) вычитается из выплаты", "Payoneer — комиссия банка за перевод (≈$15–40) вычитается из выплаты", "Банк за границей / IBAN — комиссия банка (≈$15–40) вычитается из выплаты", "IBAN ФОП, номер карты, адрес USDT TRC-20 (начинается с T) или email Wise/Payoneer", "Выберите, как вам удобно получать. Украина: счёт ФОП (100%), карта по договору ГПХ (налоги удерживаем за вас, приходит ≈63%) или USDT. Другие страны: USDT (комиссия ≈$1, берём на себя) или банковский перевод (его комиссия ≈$15–40 вычитается, поэтому для небольших сумм выгоднее USDT). Выплата — через 14 дней после оплаты клиента."], "ua": ["На рахунок ФОП в Україні — 100%", "На картку в Україні без ФОП (договір ЦПХ, податки утримуємо ми, надходить ≈63%)", "USDT (TRC-20) — 100% — комісію ≈$1 беремо на себе", "Wise — комісія банку за переказ (≈$15–40) віднімається з виплати", "Payoneer — комісія банку за переказ (≈$15–40) віднімається з виплати", "Банк за кордоном / IBAN — комісія банку (≈$15–40) віднімається з виплати", "IBAN ФОП, номер картки, адреса USDT TRC-20 (починається з T) або email Wise/Payoneer", "Оберіть, як вам зручно отримувати. Україна: рахунок ФОП (100%), картка за договором ЦПХ (податки утримуємо за вас, надходить ≈63%) або USDT. Інші країни: USDT (комісія ≈$1, беремо на себе) або банківський переказ (його комісія ≈$15–40 віднімається, тож для невеликих сум вигідніше USDT). Виплата — через 14 днів після оплати клієнта."]} as Record<string, string[]>)[lang];
 const PF = {
@@ -175,6 +181,8 @@ const js = { ...c.js, of: c.home.of, allDone: c.home.allDone, road: ROAD, levels
           <div class="ml-bal">
             <span class="eyebrow-s">{PT.bal}</span><b data-balance>$0</b>
             <small class="mut">{PT.balNote}</small>
+            <small class="mut" data-req-note></small>
+            <button type="button" class="cta sm" data-req hidden data-msg={JSON.stringify(RQ)}>{RQ.btn}</button>
             <button type="button" class="ghost sm" data-go="rules">{PT.balGo}</button>
           </div>
         </div>
@@ -632,6 +640,25 @@ const js = { ...c.js, of: c.home.of, allDone: c.home.allDone, road: ROAD, levels
     const leads = data.links.reduce((n, l) => n + l.leads, 0);
     const sales = data.sales ?? 0;
     $('[data-balance]').textContent = '$' + (Math.round((data.balance ?? 0) * 100) / 100).toLocaleString('en-US');
+    // Partner Ledger: the available sum, the minimum, the request button (29.11)
+    {
+      const btn = $('[data-req]') as HTMLButtonElement | null, note = $('[data-req-note]');
+      const M = btn ? (JSON.parse(btn.dataset.msg || '{}') as Record<string, string>) : {};
+      const usd = (n: number) => '$' + (Math.round((n || 0) * 100) / 100).toLocaleString('en-US');
+      const fill = (s: string, b: Record<string, number>) => s.replace('{a}', usd(b.available)).replace('{m}', usd(b.min)).replace('{s}', usd(b.short));
+      const load = () => fetch('/api/partner/balance').then((r) => r.json()).then((b) => {
+        if (!b?.ok || !btn || !note) return;
+        if (b.available > 0 || b.pending > 0) note.textContent = fill(b.canRequest ? M.ready : M.short, b);
+        btn.hidden = !b.canRequest;
+      }).catch(() => {});
+      load();
+      btn?.addEventListener('click', async () => {
+        btn.disabled = true;
+        const r = await fetch('/api/partner/payout/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ op: crypto.randomUUID() }) }).then((x) => x.json()).catch(() => null);
+        if (note) note.textContent = r?.ok ? M.sent.replace('{a}', usd(r.amount)) : r?.error === 'profile' ? M.profile : r?.error === 'method_paused' ? M.paused : M.fail;
+        btn.hidden = !!r?.ok; btn.disabled = false;
+      });
+    }
     {
       const d = data as any, usd = (n: number) => '$' + (Math.round((n || 0) * 100) / 100).toLocaleString('en-US');
       $('[data-m-avail]').textContent = usd(d.available ?? 0);

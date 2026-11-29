@@ -126,6 +126,9 @@ export async function setPayout(db: DB, id: number, status: string) {
     const ripe = Date.parse(pl.created_at.replace(' ', 'T') + 'Z') <= Date.now() - holdDaysFor(pl.country) * 864e5;
     if (!ripe) return false;
     if (await (await import('./geo.js')).geoHold(db, pl.lead_id)) return false;
+    // 29.11: a row inside an open payout request is paid only through that request (Partner Ledger), never twice.
+    const inReq = await db.prepare(`SELECT 1 FROM payouts p JOIN payout_requests r ON r.id = p.request_id WHERE p.id = ? AND r.status IN ('requested','approved','processing')`).bind(id).first().catch(() => null);
+    if (inReq) return false;
   }
   await db.prepare(`UPDATE payouts SET status = ?, paid_at = CASE WHEN ? = 'paid' THEN datetime('now') ELSE NULL END WHERE id = ?`).bind(status, status, id).run();
   return true;

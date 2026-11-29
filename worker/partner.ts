@@ -267,9 +267,26 @@ export async function handlePartnerApi(db: DB, request: Request, path: string, n
     if (b.adult !== true || b.offer !== true) return json(400, { ok: false, error: 'consent' });
     const ua = /ukrain|україн|украин|^ua$/i.test(country) || /ukrain|україн|украин|^ua$/i.test(residency);
     if (ua && status !== 'fop' && !(v2 && ['card_ua', 'usdt'].includes(method_))) return json(400, { ok: false, error: 'ua_fop' });
+    // 29.11: no payouts to sanctioned destinations (the partner's country or tax residency), same list as sales.
+    if (/russia|росси|^ru$|^рф$|belarus|беларус|білорус|^by$|iran|іран|иран|north korea|кндр|syria|сири|сирі|cuba|куба|crimea|крым|крим/i.test(country + ' ' + residency)) return json(400, { ok: false, error: 'region' });
     const profile = { status, country, residency, legal_name: legal, tax_id: s(b.tax_id, 40), method: method_, account, adult: true, offer: true };
+    // Every change of payout details is journaled (open payout requests check the details again before paying).
+    { const prev = await db.prepare('SELECT payout_profile FROM partners WHERE id = ?').bind(me.id).first<{ payout_profile: string | null }>().catch(() => null);
+      const was = prev?.payout_profile ? JSON.parse(prev.payout_profile) : null;
+      if (was && (was.account !== account || was.method !== method_)) { const { accountHash } = await import('./ledger.js');
+        await db.prepare(`INSERT INTO events (kind, path) VALUES ('payout_details_change', ?)`).bind(`${me.id}:${was.method}:${await accountHash(String(was.account || ''))}->${method_}:${await accountHash(account)}`).run().catch(() => {}); } }
     const saved = await db.prepare("UPDATE partners SET payout_profile = ?, payout_filled_at = datetime('now') WHERE id = ?").bind(JSON.stringify(profile), me.id).run().then(() => true, () => false);
     return saved ? json(200, { ok: true }) : json(503, { ok: false, error: 'soon' });
+  }
+
+  // Partner Ledger (29.11): balances by state and the payout request (minimum from settings, $20 by default).
+  if (path === 'balance' && method === 'GET') { const { balance } = await import('./ledger.js'); return json(200, { ok: true, ...(await balance(db, me.id)) }); }
+  if (path === 'payout/request' && method === 'POST') {
+    const b = await readBody(request); const op = s(b.op, 64);
+    if (!op) return json(400, { ok: false, error: 'op' });
+    const { requestPayout } = await import('./ledger.js'); const r = await requestPayout(db, me.id, op);
+    if (r.ok && !('duplicate' in r)) await notify(`💸 Заявка на выплату партнёру #${me.id}: $${r.amount}. Админка → Выплаты.`).catch(() => {});
+    return json(r.ok ? 200 : 400, r);
   }
 
   const toggle = path.match(/^links\/(\d+)\/toggle$/);
