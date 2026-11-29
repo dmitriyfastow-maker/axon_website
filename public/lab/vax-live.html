@@ -4,61 +4,182 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Vax — живой персонаж (проба)</title>
+<title>Vax Live</title>
 <style>
-:root{--bg:#f6f4ef;--fg:#1d1b18;--mt:#6d685f;--card:#fff;--line:#e5e1d8;--acc:#e8b04a}
-@media (prefers-color-scheme:dark){:root{--bg:#0f0e0c;--fg:#f2efe8;--mt:#a39d92;--card:#1a1815;--line:#2c2924}}
+:root{--bg:#f6f4ef;--fg:#1d1b18;--mt:#6d685f;--card:#fff;--line:#e5e1d8;--acc:#e8b04a;--ring:#e8ae46}
+@media (prefers-color-scheme:dark){:root{--bg:#0f0e0c;--fg:#f2efe8;--mt:#a39d92;--card:#1a1815;--line:#2c2924;--ring:#c98f2c}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;place-items:center;min-height:100vh;padding:16px}
-.wrap{width:min(520px,100%);display:grid;gap:14px}h1{font-size:18px;margin:0}p{margin:0;color:var(--mt)}
-.face{position:relative;width:min(320px,80vw);aspect-ratio:1;border-radius:50%;overflow:hidden;margin:0 auto;background:#e8ae46;box-shadow:0 10px 40px rgba(0,0,0,.18)}
-.face video,.face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .25s}
-.st{text-align:center;font-weight:600}
+.wrap{width:min(560px,100%);display:grid;gap:14px}h1{font-size:18px;margin:0}p{margin:0;color:var(--mt)}
+.face{position:relative;width:min(300px,78vw);aspect-ratio:1;border-radius:50%;overflow:hidden;margin:0 auto;background:var(--ring);box-shadow:0 10px 40px rgba(0,0,0,.18)}
+.face>*{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .2s}
+.face video,.face img.poster{object-fit:cover}
+.face img.still{object-fit:contain;padding:8%;animation:breathe 3.2s ease-in-out infinite}
+.face .on{opacity:1}
+.face.talking img.still.on{animation:talk .28s ease-in-out infinite alternate}
+@keyframes breathe{50%{transform:translateY(-2%) scale(1.015)}}
+@keyframes talk{to{transform:translateY(-1.5%) scale(1.03)}}
+.draft{position:absolute;left:50%;bottom:8%;transform:translateX(-50%);inset:auto auto 8% 50%;width:auto;height:auto;opacity:1;background:rgba(0,0,0,.55);color:#fff;font-size:11px;padding:2px 8px;border-radius:8px;pointer-events:none}
+.draft[hidden]{display:none}
+.st{text-align:center;font-weight:600}.src{text-align:center;font-size:13px;color:var(--mt);min-height:1.4em}
 .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:8px 12px;border-radius:12px;cursor:pointer}
 button.on{background:var(--acc);border-color:var(--acc);color:#1d1b18}button:disabled{opacity:.45;cursor:default}
-.note{font-size:13px}
+.note{font-size:13px}h2{font-size:14px;margin:6px 0 0;text-align:center}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>Vax — живой персонаж, проба 1</h1>
-  <p>Тот же утверждённый Vax из мультфильмов. Клипы сняты тем же способом, что серии, — по эталонному кадру. Состояния переключаются плавно.</p>
-  <div class="face" id="face"><img src="/mascot/live/idle.jpg" alt="Vax"></div>
-  <div class="st" id="st">Ожидание</div>
+  <h1 id="h1"></h1>
+  <p id="lead"></p>
+  <div class="face" id="face"><img class="poster on" src="/mascot/live/idle.jpg" alt="Vax"><span class="draft" id="draft" hidden></span></div>
+  <div class="st" id="st"></div>
+  <div class="src" id="src"></div>
   <div class="row" id="btns"></div>
-  <p class="note">Честно: рот в состоянии «Говорит» двигается в ритме речи (клип играет, пока звучит голос), но это не точная синхронизация губ по звукам. Клипы «Слушает» и «Говорит» снимаются в следующем окне Gemini; пока их нет, кнопки неактивны.</p>
+  <h2 id="h2"></h2>
+  <div class="row" id="live"></div>
+  <p class="note" id="note"></p>
 </div>
 <script>
-const STATES = { idle: { t: 'Ожидание', src: 'idle' }, listen: { t: 'Слушает', src: 'listen' }, talk: { t: 'Говорит', src: 'talk' } };
-const face = document.getElementById('face'), st = document.getElementById('st'), btns = document.getElementById('btns');
-let cur = null, vids = {};
-// One <video> per state, preloaded once; switching = crossfade, so there is no black frame between states.
+/* Vax Companion player (audit/VAXO_COMPANION_SPEC.md, way A).
+   Each state is a Veo clip when it exists (/mascot/live/<state>.webm|mp4); until then a temporary still
+   from the existing poses, marked "draft". Switching is a 200 ms crossfade between preloaded layers.
+   Drivers: the person's running task (/api/ws/tasks), speech (speechSynthesis) and the microphone level. */
+const L = (new URLSearchParams(location.search).get('lang') || navigator.language || 'ru').slice(0, 2);
+const lang = L === 'uk' || L === 'ua' ? 'ua' : L === 'en' ? 'en' : 'ru';
+const T = {
+  ru: { h1: 'Vax — живой персонаж, проба 2', lead: 'Тот же утверждённый Vax из мультфильмов. Состояние меняется само: по вашей задаче в работе, по голосу и микрофону.', h2: 'Живые сигналы', draft: 'временный кадр', s: { idle: 'Ожидание', listen: 'Слушает', think: 'Думает', work: 'Работает', talk: 'Говорит', done: 'Готово', sorry: 'Сочувствует' },
+    demo: '▶ Показать цикл', say: '🔊 Скажи фразу', mic: '🎙 Слушать меня', micOff: '🎙 Выключить', phrase: 'Привет! Я Vax. Скажите, что нужно, — я сделаю и проверю.', fromTask: 'по задаче', fromVoice: 'по голосу', fromMic: 'по микрофону', fromDemo: 'показ цикла', fromBtn: 'вручную', noMic: 'Микрофон недоступен', guest: 'Войдите в Vaxo — и Vax будет показывать вашу задачу в работе.',
+    note: 'Честно: это черновик. Анимация есть только у «Ожидания»; остальные состояния пока на временных кадрах, пока не сняты клипы в Gemini. Рот в «Говорит» двигается в ритме речи, а не точно по звукам. Микрофон слушается только в этой вкладке, звук никуда не отправляется.' },
+  ua: { h1: 'Vax — живий персонаж, проба 2', lead: 'Той самий затверджений Vax із мультфільмів. Стан змінюється сам: за вашим завданням у роботі, за голосом і мікрофоном.', h2: 'Живі сигнали', draft: 'тимчасовий кадр', s: { idle: 'Очікування', listen: 'Слухає', think: 'Думає', work: 'Працює', talk: 'Говорить', done: 'Готово', sorry: 'Співчуває' },
+    demo: '▶ Показати цикл', say: '🔊 Скажи фразу', mic: '🎙 Слухати мене', micOff: '🎙 Вимкнути', phrase: 'Привіт! Я Vax. Скажіть, що потрібно, — я зроблю й перевірю.', fromTask: 'за завданням', fromVoice: 'за голосом', fromMic: 'за мікрофоном', fromDemo: 'показ циклу', fromBtn: 'вручну', noMic: 'Мікрофон недоступний', guest: 'Увійдіть у Vaxo — і Vax показуватиме ваше завдання в роботі.',
+    note: 'Чесно: це чернетка. Анімація є лише в «Очікуванні»; інші стани поки на тимчасових кадрах, доки не зняті кліпи в Gemini. Рот у «Говорить» рухається в ритмі мовлення, а не точно за звуками. Мікрофон слухається лише в цій вкладці, звук нікуди не надсилається.' },
+  en: { h1: 'Vax — live character, test 2', lead: 'The same approved Vax from the cartoons. His state changes by itself: from your running task, speech and the microphone.', h2: 'Live signals', draft: 'temporary frame', s: { idle: 'Waiting', listen: 'Listening', think: 'Thinking', work: 'Working', talk: 'Talking', done: 'Done', sorry: 'Sympathetic' },
+    demo: '▶ Show the cycle', say: '🔊 Say a phrase', mic: '🎙 Listen to me', micOff: '🎙 Turn off', phrase: 'Hi! I am Vax. Tell me what you need — I will do it and check it.', fromTask: 'from your task', fromVoice: 'from speech', fromMic: 'from the microphone', fromDemo: 'cycle demo', fromBtn: 'by hand', noMic: 'Microphone unavailable', guest: 'Sign in to Vaxo and Vax will show your running task.',
+    note: 'Honestly: this is a draft. Only “Waiting” is animated; the other states use temporary frames until the Gemini clips are shot. The mouth in “Talking” moves with the rhythm of speech, not exactly by sounds. The microphone is heard only in this tab; no sound is sent anywhere.' },
+}[lang];
+document.documentElement.lang = lang === 'ua' ? 'uk' : lang;
+// Temporary stills: existing approved poses, closest to each state.
+const STILL = { listen: 'vax-headset', think: 'vax-detective', work: 'vax-tools', talk: 'vax-talk', done: 'vax-happy', sorry: 'vax-lost' };
+const KEYS = ['idle', 'listen', 'think', 'work', 'talk', 'done', 'sorry'];
+// Task step → state (step keys from VAX Core-1).
+const STEP = { understand: 'think', check: 'think', brief: 'think', write: 'work', code: 'work', assemble: 'work', build: 'work', draw: 'work', photos: 'work', change: 'work', save: 'work', publish: 'work', handoff: 'work' };
+const $ = (id) => document.getElementById(id);
+const face = $('face'), draftTag = $('draft');
+for (const k of ['h1', 'lead', 'h2', 'note']) $(k).textContent = T[k];
+draftTag.textContent = T.draft;
+const layers = {}; // state -> { el, video, draft }
+let cur = null, curSrc = '';
+
 async function load(k) {
-  if (vids[k] !== undefined) return vids[k];
-  const ok = await fetch(`/mascot/live/${STATES[k].src}.mp4`, { method: 'HEAD' }).then((r) => r.ok).catch(() => false);
-  if (!ok) return (vids[k] = null);
-  const v = document.createElement('video');
-  v.muted = true; v.playsInline = true; v.loop = true; v.preload = 'auto'; v.style.opacity = 0;
-  v.innerHTML = `<source src="/mascot/live/${STATES[k].src}.webm" type="video/webm"><source src="/mascot/live/${STATES[k].src}.mp4" type="video/mp4">`;
-  face.append(v);
-  return (vids[k] = v);
+  if (layers[k]) return layers[k];
+  const ok = await fetch(`/mascot/live/${k}.mp4`, { method: 'HEAD' }).then((r) => r.ok).catch(() => false);
+  let el;
+  if (ok) {
+    el = document.createElement('video');
+    el.muted = true; el.playsInline = true; el.loop = true; el.preload = 'auto';
+    el.innerHTML = `<source src="/mascot/live/${k}.webm" type="video/webm"><source src="/mascot/live/${k}.mp4" type="video/mp4">`;
+  } else if (STILL[k]) {
+    el = Object.assign(document.createElement('img'), { className: 'still', src: `/mascot/${STILL[k]}.webp`, alt: '' });
+  } else return null;
+  face.insertBefore(el, draftTag);
+  return (layers[k] = { el, video: ok, draft: !ok });
 }
-async function show(k) {
-  const v = await load(k);
-  if (!v) return;
-  v.currentTime = 0; await v.play().catch(() => {});
-  for (const [n, x] of Object.entries(vids)) if (x) x.style.opacity = n === k ? 1 : 0;
-  face.querySelector('img').style.opacity = 0;
-  cur = k; st.textContent = STATES[k].t;
+/** Crossfade to a state. `src` says who asked for it, so a lower-priority driver does not override a higher one. */
+const PRI = { btn: 4, demo: 4, voice: 3, mic: 2, task: 1 };
+let holder = '', holdUntil = 0;
+async function show(k, src = 'btn') {
+  if (src !== holder && Date.now() < holdUntil && PRI[src] < PRI[holder]) return;
+  const ly = await load(k);
+  if (!ly) return;
+  if (ly.video && cur !== k) { ly.el.currentTime = 0; ly.el.play().catch(() => {}); }
+  for (const [n, x] of Object.entries(layers)) { x.el.classList.toggle('on', n === k); if (x.video && n !== k) setTimeout(() => cur !== n && x.el.pause(), 250); }
+  face.querySelector('.poster').classList.remove('on');
+  draftTag.hidden = !ly.draft;
+  cur = k; curSrc = src;
+  $('st').textContent = T.s[k];
+  $('src').textContent = { task: T.fromTask, voice: T.fromVoice, mic: T.fromMic, demo: T.fromDemo, btn: T.fromBtn }[src] || '';
   btns.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.k === k));
 }
-(async () => {
-  for (const k of Object.keys(STATES)) {
-    const b = document.createElement('button'); b.textContent = STATES[k].t; b.dataset.k = k; b.onclick = () => show(k);
-    btns.append(b);
-    if (!(await load(k))) b.disabled = true;
+const hold = (src, ms) => { holder = src; holdUntil = Date.now() + ms; };
+const release = (src) => { if (holder === src) holdUntil = 0; };
+
+const btns = $('btns'), live = $('live');
+for (const k of KEYS) {
+  const b = document.createElement('button'); b.textContent = T.s[k]; b.dataset.k = k;
+  b.onclick = () => { hold('btn', 6000); show(k, 'btn'); };
+  btns.append(b);
+}
+const mk = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; live.append(b); return b; };
+
+// 1) Cycle demo: what a real task looks like, start to finish.
+mk(T.demo, async () => {
+  const seq = [['listen', 1800], ['think', 1800], ['work', 2600], ['think', 1200], ['done', 1800], ['talk', 2200], ['idle', 0]];
+  for (const [k, ms] of seq) { hold('demo', ms + 300); await show(k, 'demo'); if (ms) await new Promise((r) => setTimeout(r, ms)); }
+  release('demo');
+});
+
+// 2) Speech: "talk" plays while Vax speaks; word boundaries pulse the mouth.
+const sayBtn = mk(T.say, () => {
+  if (!('speechSynthesis' in window)) { sayBtn.disabled = true; return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(T.phrase);
+  u.lang = { ru: 'ru-RU', ua: 'uk-UA', en: 'en-US' }[lang];
+  u.onstart = () => { hold('voice', 60000); show('talk', 'voice'); face.classList.add('talking'); };
+  u.onboundary = () => { const v = layers.talk?.video && layers.talk.el; if (v) v.play().catch(() => {}); };
+  u.onend = u.onerror = () => { face.classList.remove('talking'); release('voice'); show('idle', 'voice'); };
+  speechSynthesis.speak(u);
+});
+
+// 3) Microphone: voice above the noise floor → "listen"; 1.2 s of quiet → back.
+let micStop = null;
+const micBtn = mk(T.mic, async () => {
+  if (micStop) { micStop(); return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { micBtn.textContent = T.noMic; micBtn.disabled = true; return; }
+  const ac = new AudioContext(), an = ac.createAnalyser(); an.fftSize = 512;
+  ac.createMediaStreamSource(stream).connect(an);
+  const buf = new Uint8Array(an.fftSize); let floor = 0.02, lastLoud = 0, on = false, raf = 0;
+  const tick = () => {
+    an.getByteTimeDomainData(buf);
+    let s = 0; for (const x of buf) s += ((x - 128) / 128) ** 2;
+    const rms = Math.sqrt(s / buf.length);
+    floor = Math.min(floor * 0.995 + rms * 0.005, 0.08);
+    if (rms > floor * 2.5 + 0.015) { lastLoud = Date.now(); if (!on) { on = true; hold('mic', 1500); show('listen', 'mic'); } else hold('mic', 1500); }
+    else if (on && Date.now() - lastLoud > 1200) { on = false; release('mic'); show(taskState || 'idle', 'mic'); }
+    raf = requestAnimationFrame(tick);
+  };
+  tick();
+  micBtn.textContent = T.micOff;
+  micStop = () => { cancelAnimationFrame(raf); stream.getTracks().forEach((t) => t.stop()); ac.close(); micStop = null; micBtn.textContent = T.mic; release('mic'); };
+});
+
+// 4) The person's real running task (signed-in only): its current step sets the state.
+let taskState = '', lastTask = 0;
+async function pollTask() {
+  const r = await fetch('/api/ws/tasks?active=1&limit=1', { credentials: 'same-origin' }).catch(() => null);
+  if (!r || r.status === 401 || r.status === 403) { $('src').textContent ||= T.guest; return; }
+  const d = await r.json().catch(() => null);
+  const t = d?.tasks?.[0];
+  if (t) {
+    lastTask = t.id;
+    const step = t.steps?.find((x) => x.s === 'doing');
+    taskState = t.status === 'waiting' ? 'sorry' : step ? STEP[step.k] || 'work' : 'think';
+    if (cur !== taskState) show(taskState, 'task');
+  } else if (lastTask) {
+    // The task just left "active": show how it ended, then rest.
+    const e = await (await fetch('/api/ws/tasks/' + lastTask).catch(() => null))?.json().catch(() => null);
+    const st = e?.task?.status; lastTask = 0; taskState = '';
+    show(st === 'done' ? 'done' : st === 'failed' || st === 'waiting' ? 'sorry' : 'idle', 'task');
+    setTimeout(() => { if (curSrc === 'task' && !taskState) show('idle', 'task'); }, 4000);
   }
-  show('idle');
+  setTimeout(pollTask, 3000);
+}
+
+(async () => {
+  for (const k of KEYS) { const b = btns.querySelector(`[data-k="${k}"]`); if (!(await load(k))) b.disabled = true; }
+  await show('idle', 'task');
+  $('src').textContent = '';
+  pollTask();
 })();
 </script>
 </body>
