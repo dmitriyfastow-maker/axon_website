@@ -14,8 +14,8 @@ describe('dictionaries', () => {
   });
   test('counts match design', () => {
     const t = getDict('en');
-    expect([t.cases.length, t.tiers.length, t.cat.items.length, t.faq.length, t.ref.why.length]).toEqual([8, 3, 8, 8, 4]);
-    expect(CASE_META).toHaveLength(8);
+    expect([t.cases.length, t.tiers.length, t.cat.items.length, t.faq.length, t.ref.why.length]).toEqual([2, 3, 8, 8, 4]);
+    expect(CASE_META).toHaveLength(2);
   });
   test('service rows align with prices', () => {
     getDict('en').cat.items.forEach((it, i) => expect(SVC_PRICES[i].length).toBeGreaterThanOrEqual(it.rows.length));
