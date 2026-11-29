@@ -5,6 +5,7 @@
 // The text lands in the field — the person checks it and sends it. With keepAudio the clip itself is attached too.
 
 import { isTouch } from './compose';
+import { dictFx, type DictFx } from './dictfx';
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
 const LOCALE: Record<string, string> = { en: 'en-US', ru: 'ru-RU', ua: 'uk-UA', uk: 'uk-UA' };
@@ -62,20 +63,11 @@ export function attachMic(button: HTMLButtonElement, field: Field, lang: () => s
     const timer = setTimeout(() => mr.state !== 'inactive' && mr.stop(), MAX_MS);
     const show = () => { const s = Math.round((Date.now() - started) / 1000); note(t().rec.replace('{s}', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`)); };
     show(); tick = setInterval(show, 500);
-    // 20.11: words appear while you speak (like ChatGPT): every ~2 s the clip so far goes to /api/stt and the new words
-    // light up in the brand colour above the field. The final text lands in the field when you stop.
-    const box = document.createElement('div'); box.className = 'dict-live'; box.setAttribute('aria-live', 'polite');
-    (field.closest('form') || field.parentElement)?.before(box);
-    if (!document.getElementById('dict-css')) { const st = document.createElement('style'); st.id = 'dict-css'; st.textContent = '.dict-live{max-width:760px;margin:0 auto 6px;padding:10px 14px;border-radius:14px;font-size:16px;line-height:1.5;background:color-mix(in srgb,#e8a33d 7%,transparent);border:1px solid color-mix(in srgb,#e8a33d 30%,transparent);min-height:24px}.dict-live:empty::before{content:"🎙 …";opacity:.6}.dict-live span{display:inline-block;margin-right:.28em;animation:dictin .5s ease-out both}.dict-live span.new{color:#e8a33d;text-shadow:0 0 12px rgba(232,163,61,.55)}@keyframes dictin{from{opacity:0;transform:translateY(4px);filter:blur(3px)}}'; document.head.append(st); }
-    let shown: string[] = [], busy = false;
-    const paintLive = (text: string) => {
-      const words = text.split(/\s+/).filter(Boolean);
-      const keep = shown.length && words.slice(0, shown.length).join(' ') === shown.join(' ') ? shown.length : 0;
-      if (!keep) box.replaceChildren();
-      box.querySelectorAll('span.new').forEach((x) => x.classList.remove('new'));
-      for (const w of words.slice(keep)) { const sp = document.createElement('span'); sp.className = 'new'; sp.textContent = w; box.append(sp); }
-      shown = words;
-    };
+    // 30.11: words appear while you speak right inside the field, rising out of a champagne-gold glow (dictfx.ts):
+    // every ~2 s the clip so far goes to /api/stt; only new words animate. The final text settles when you stop.
+    const fx = dictFx(field);
+    let busy = false;
+    const paintLive = (text: string) => { put(base, text); fx.show(base, text); };
     const liveTick = setInterval(async () => {
       if (busy || !chunks.length || mr.state === 'inactive') return;
       busy = true;
@@ -86,13 +78,13 @@ export function attachMic(button: HTMLButtonElement, field: Field, lang: () => s
       busy = false;
     }, 2200);
     mr.onstop = async () => {
-      clearTimeout(timer); clearInterval(tick); clearInterval(liveTick); setTimeout(() => box.remove(), 600);
+      clearTimeout(timer); clearInterval(tick); clearInterval(liveTick);
       stream.getTracks().forEach((x) => x.stop());
       stop = null;
       setOn(false);
       const mime = (mr.mimeType || type || 'audio/webm').split(';')[0];
       const blob = new Blob(chunks, { type: mime });
-      if (!blob.size || Date.now() - started < 600) { note(ph); return; }
+      if (!blob.size || Date.now() - started < 600) { note(ph); put(base, ''); fx.done(); return; }
       button.classList.add('busy'); note(t().wait);
       const ext = mime.includes('mp4') ? 'm4a' : mime.includes('ogg') ? 'ogg' : 'webm';
       try {
@@ -103,10 +95,11 @@ export function attachMic(button: HTMLButtonElement, field: Field, lang: () => s
         const d = r.ok ? await r.json() : null;
         const file = f?.ok ? await f.json().catch(() => null) : null;
         const said = (d?.text || '').trim();
-        put(base, [file?.url ? `📎 ${file.name} ${file.url}` : '', said].filter(Boolean).join('\n'));
+        const text = [file?.url ? `📎 ${file.name} ${file.url}` : '', said].filter(Boolean).join('\n');
+        put(base, text); fx.show(base, text); fx.done();
         note(ph);
         if (!said && !file?.url) hint(r.ok ? t().none : t().fail);
-      } catch { hint(t().fail); }
+      } catch { fx.done(); hint(t().fail); }
       button.classList.remove('busy');
       field.focus();
     };
@@ -125,6 +118,7 @@ export function attachMic(button: HTMLButtonElement, field: Field, lang: () => s
     rec.interimResults = true;
     rec.continuous = true;
     let done = '', heard = false, failed = '';
+    const fx: DictFx = dictFx(field);
     rec.onresult = (e: any) => {
       heard = true;
       let interim = '';
@@ -133,10 +127,11 @@ export function attachMic(button: HTMLButtonElement, field: Field, lang: () => s
         else interim += e.results[i][0].transcript;
       }
       put(base, done + interim);
+      fx.show(base, done, interim);
     };
     rec.onerror = (e: any) => { failed = e.error || 'error'; };
     rec.onend = () => {
-      stop = null; setOn(false);
+      stop = null; setOn(false); fx.done();
       if (!heard && failed && failed !== 'no-speech' && failed !== 'aborted') {
         // Live recognition is blocked or down: switch to recording for good (the next tap records).
         useRecorder = true;
@@ -147,7 +142,7 @@ export function attachMic(button: HTMLButtonElement, field: Field, lang: () => s
     };
     stop = () => rec.stop();
     setOn(true);
-    try { rec.start(); } catch { stop = null; setOn(false); useRecorder = true; if (canRecord) record(); }
+    try { rec.start(); } catch { stop = null; setOn(false); fx.done(); useRecorder = true; if (canRecord) record(); }
   });
 }
 
