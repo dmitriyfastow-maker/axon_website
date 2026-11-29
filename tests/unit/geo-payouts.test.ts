@@ -49,3 +49,15 @@ describe('partner holds and clawback', () => {
     expect(sum.s).toBeCloseTo(0, 6);
   });
 });
+
+import { countryRules } from '../../worker/geo';
+describe('countryRules: one answer per buyer country', () => {
+  it('sanctions closed, Ukraine on our acquiring, EU closed until a merchant of record, then VAT on top', () => {
+    expect(countryRules('RU').sell).toBe(false);
+    expect(countryRules('UA')).toMatchObject({ sell: true, route: 'mono', priceTax: 'none' });
+    expect(countryRules('DE')).toMatchObject({ sell: false, reason: 'vat_registration' });
+    expect(countryRules('DE', undefined, ['*'])).toMatchObject({ sell: true, route: 'mor', priceTax: 'on_top' });
+    expect(countryRules('RU', undefined, ['*']).sell).toBe(false);
+    expect(countryRules('US', undefined, ['*']).route).toBe('mono');
+  });
+});

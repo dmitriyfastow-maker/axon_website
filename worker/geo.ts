@@ -62,3 +62,17 @@ export function cardCountry(d: unknown): string | null {
   const v = p && (p.country || p.cardCountry || p.issuerCountry || p.bankCountry);
   return typeof v === 'string' && /^[A-Za-z]{2,3}$/.test(v) ? v.slice(0, 2).toUpperCase() : null;
 }
+
+/** EU + EEA + UK + CH: VAT/GST charged on top of the shown price when VAXO sells there through a merchant of record
+ *  (Dmitry 29.11: «показывать цены для ЕС без НДС, налог добавляется при оплате»). */
+const VAT_ON_TOP = new Set('AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE IS LI NO GB CH'.split(' '));
+export type CountryRules = { sell: boolean; route: 'mono' | 'mor' | 'closed'; priceTax: 'none' | 'on_top'; reason: string };
+/** One place that says how a buyer from a country pays: blocked, closed until registration, our card acquiring (Ukraine
+ *  and threshold markets), or a merchant of record (when connected: setting `mor_countries`). Pure, so it is testable. */
+export function countryRules(cc: string | null | undefined, open: string[] = SALES_OPEN_DEFAULT, mor: string[] = []): CountryRules {
+  const c = (cc || '').toUpperCase();
+  if (BLOCKED.has(c)) return { sell: false, route: 'closed', priceTax: 'none', reason: 'sanctions' };
+  if (mor.includes(c) || (mor.includes('*') && !open.includes(c))) return { sell: true, route: 'mor', priceTax: VAT_ON_TOP.has(c) ? 'on_top' : 'none', reason: 'mor' };
+  if (!c || c === 'XX' || open.includes(c)) return { sell: true, route: 'mono', priceTax: 'none', reason: c ? 'open' : 'unknown' };
+  return { sell: false, route: 'closed', priceTax: VAT_ON_TOP.has(c) ? 'on_top' : 'none', reason: 'vat_registration' };
+}

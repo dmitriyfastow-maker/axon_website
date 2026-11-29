@@ -47,7 +47,9 @@ export async function createPayouts(db: DB, leadId: number) {
   if (viral) rows.push([viral, 'viral', RATES.viral]);
   if (l.referrer_id && l.referrer_id === l.closer_id) rows.push([l.referrer_id, 'referral', RATES.fullCycle]);
   else if (l.referrer_id) rows.push([l.referrer_id, 'referral', RATES.agencyOwn]);
-  if (l.closer_id && l.closer_id !== l.referrer_id) rows.push([l.closer_id, 'manager', RATES.agencyGiven]);
+  // Dmitry 29.11: the commission goes to the partner whose link the person signed up and bought by — and that's all. A
+  // manager share exists only for Vaxo's own lead (nobody's link), so one sale never pays two partners.
+  if (l.closer_id && !l.referrer_id && !viral) rows.push([l.closer_id, 'manager', RATES.agencyGiven]);
   // Team bonus: the referrer's direct sponsor gets 10% of this sale, on top (one level only — no pyramid).
   if (l.referrer_id) {
     const up = await db.prepare('SELECT parent_id FROM partners WHERE id = ?').bind(l.referrer_id).first<{ parent_id: number | null }>();
@@ -157,7 +159,8 @@ export async function addRenewal(db: DB, leadId: number, amountUsd: number) {
   const rows: [number, string][] = [];
   if (l.referrer_id) rows.push([l.referrer_id, `renewal-referral:${tag}`]);
   // Only an active manager keeps the lifetime share; a paused one loses it (the project moves to another manager).
-  if (l.closer_id && l.closer_id !== l.referrer_id && l.closer_status === 'approved') rows.push([l.closer_id, `renewal-manager:${tag}`]);
+  // Dmitry 29.11: renewals too — only the referring partner; a manager keeps a share only of Vaxo's own lead.
+  if (l.closer_id && !l.referrer_id && l.closer_status === 'approved' && !(await viralPartner(db, leadId))) rows.push([l.closer_id, `renewal-manager:${tag}`]);
   for (const [pid, kind] of rows) {
     await db
       .prepare('INSERT INTO payouts (partner_id, lead_id, kind, rate, base_usd, amount_usd) VALUES (?, ?, ?, ?, ?, ?)')
