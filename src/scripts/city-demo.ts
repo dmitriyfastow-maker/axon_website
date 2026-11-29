@@ -92,7 +92,18 @@ export function demoCity(lang: string, only?: string, leads: DemoLead[] = []) {
     mem[pid] = b.mem;
   });
   const links: [number, number][] = list.length > 1 ? [[9001, 9002]] : [];
-  return { data: { city, projects, links, biz }, chat: (id: number) => Promise.resolve(chats[id] || { msgs: [] }), memory: (p: number) => Promise.resolve({ text: mem[p] || '' }) };
+  return { keyOf: Object.fromEntries(list.map((b, i) => [9001 + i, b.key])) as Record<number, string>, data: { city, projects, links, biz }, chat: (id: number) => Promise.resolve(chats[id] || { msgs: [] }), memory: (p: number) => Promise.resolve({ text: mem[p] || '' }) };
+}
+
+/** "Посмотреть как хозяин" (29.11): the owner's phone notification for a test request, Telegram-style. */
+export function ownerNotice(lang: string, bizName: string, l: Pick<DemoLead, 'name' | 'what'>) {
+  const T: Record<L, [string, string, string]> = {
+    ru: ['Vax · уведомление хозяину', 'Новая заявка: {n}', 'Я уже ответил клиенту и записал в CRM. Нажмите, чтобы подтвердить время.'],
+    ua: ['Vax · сповіщення власнику', 'Нова заявка: {n}', 'Я вже відповів клієнту й записав у CRM. Натисніть, щоб підтвердити час.'],
+    en: ['Vax · owner notification', 'New request: {n}', 'I have already replied to the client and logged it in the CRM. Tap to confirm the time.'],
+  };
+  const [from, head, tail] = T[(lang as L)] || T.en;
+  return { from, title: bizName, text: `${head.replace('{n}', l.name)}${l.what ? ' — ' + l.what : ''}. ${tail}` };
 }
 
 export const DEMO_KEYS = ['salon', 'cafe', 'build', 'shop'];

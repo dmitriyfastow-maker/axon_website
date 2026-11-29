@@ -25,14 +25,14 @@ import Base from '../../layouts/Base.astro';
     <p class="cta"><a data-app href="/app/" data-t="cta">Build my own city →</a></p>
   </main>
   <script>
-    import { demoCity, demoNames, loadDemoLeads, addDemoLead } from '../../scripts/city-demo';
+    import { demoCity, demoNames, loadDemoLeads, addDemoLead, ownerNotice } from '../../scripts/city-demo';
     const qs = new URLSearchParams(location.search);
     const nav = (navigator.language || '').toLowerCase();
     const lang = (['ru', 'ua', 'en'].includes(qs.get('lang') || '') ? qs.get('lang') : nav.startsWith('uk') ? 'ua' : nav.startsWith('ru') ? 'ru' : 'en') as string;
     const T: Record<string, Record<string, string>> = {
-      ru: { eye: 'Живое демо · тестовые данные', h: 'Посмотрите на бизнес как на живой город', sub: 'Каждый квартал — бизнес: сайт, заявки, запись, отзывы и оплаты стоят зданиями. Зелёное работает, оранжевое ждёт вас. Здание растёт за настоящие результаты.', note: 'Бизнесы здесь придуманы для показа. Ничего из сделанного тут не меняет ничей аккаунт.', cta: 'Построить свой город →', all: '🏙 Весь город — 4 бизнеса', open: 'Открыть', demo: 'Это демо: здесь Vax не работает. В своём аккаунте он сделает это по-настоящему — нажмите «Построить свой город».', hq: 'Демо-штаб: уровень, характеристики и вид со стороны появятся в вашем аккаунте.', tryH: 'Попробуйте как клиент', tryP: 'Оставьте тестовую заявку любому бизнесу — и через секунду увидите, как отреагирует город: новый офис, CRM загорится оранжевым, Vax ответит.', tryN: 'Ваше имя', tryW: 'Что нужно (например, стрижка в пятницу в 18:00)', tryB: 'Отправить заявку', tryS: 'Хранится только в этом браузере и стирается каждый день. Никому не приходит.', tryOk: 'Заявка пришла — смотрите на квартал.' },
-      ua: { eye: 'Живе демо · тестові дані', h: 'Подивіться на бізнес як на живе місто', sub: 'Кожен квартал — бізнес: сайт, заявки, запис, відгуки й оплати стоять будівлями. Зелене працює, помаранчеве чекає на вас. Будівля росте за справжні результати.', note: 'Бізнеси тут вигадані для показу. Ніщо з зробленого тут не змінює нічий акаунт.', cta: 'Побудувати своє місто →', all: '🏙 Усе місто — 4 бізнеси', open: 'Відкрити', demo: 'Це демо: тут Vax не працює. У своєму акаунті він зробить це по-справжньому — натисніть «Побудувати своє місто».', hq: 'Демо-штаб: рівень, характеристики й вигляд збоку зʼявляться у вашому акаунті.', tryH: 'Спробуйте як клієнт', tryP: 'Залиште тестову заявку будь-якому бізнесу — і за секунду побачите, як відреагує місто: новий офіс, CRM засвітиться помаранчевим, Vax відповість.', tryN: 'Ваше імʼя', tryW: 'Що потрібно (наприклад, стрижка в пʼятницю о 18:00)', tryB: 'Надіслати заявку', tryS: 'Зберігається лише в цьому браузері й стирається щодня. Нікому не надходить.', tryOk: 'Заявка надійшла — дивіться на квартал.' },
-      en: { eye: 'Live demo · test data', h: 'See your business as a living city', sub: 'Each district is a business: the site, requests, bookings, reviews and payments are buildings. Green works, orange needs you. The building grows for real results.', note: 'The businesses here are invented for the demo. Nothing you do here changes anyone’s account.', cta: 'Build my own city →', all: '🏙 The whole city — 4 businesses', open: 'Open', demo: 'This is a demo: Vax does not work here. In your own account it does this for real — press “Build my own city”.', hq: 'Demo HQ: your level, characteristics and the view from the side appear in your own account.', tryH: 'Try it as a client', tryP: 'Leave a test request to one of the businesses — and watch the city react in a second: a new office, the CRM turns orange, Vax replies.', tryN: 'Your name', tryW: 'What you need (e.g. a haircut on Friday at 18:00)', tryB: 'Send request', tryS: 'Stays only in this browser and clears every day. No one receives it.', tryOk: 'The request arrived — look at the district.' },
+      ru: { eye: 'Живое демо · тестовые данные', h: 'Посмотрите на бизнес как на живой город', sub: 'Каждый квартал — бизнес: сайт, заявки, запись, отзывы и оплаты стоят зданиями. Зелёное работает, оранжевое ждёт вас. Здание растёт за настоящие результаты.', note: 'Бизнесы здесь придуманы для показа. Ничего из сделанного тут не меняет ничей аккаунт.', cta: 'Построить свой город →', all: '🏙 Весь город — 4 бизнеса', open: 'Открыть', demo: 'Это демо: здесь Vax не работает. В своём аккаунте он сделает это по-настоящему — нажмите «Построить свой город».', hq: 'Демо-штаб: уровень, характеристики и вид со стороны появятся в вашем аккаунте.', tryH: 'Попробуйте как клиент', tryP: 'Оставьте тестовую заявку любому бизнесу — и через секунду увидите, как отреагирует город: новый офис, CRM загорится оранжевым, Vax ответит.', tryN: 'Ваше имя', tryW: 'Что нужно (например, стрижка в пятницу в 18:00)', tryB: 'Отправить заявку', tryS: 'Хранится только в этом браузере и стирается каждый день. Никому не приходит.', tryOk: 'Заявка пришла — смотрите на квартал.', inH: '🙋 Попробовать как клиент этого бизнеса', inPh: 'Имя и что нужно: Анна, стрижка в пятницу' },
+      ua: { eye: 'Живе демо · тестові дані', h: 'Подивіться на бізнес як на живе місто', sub: 'Кожен квартал — бізнес: сайт, заявки, запис, відгуки й оплати стоять будівлями. Зелене працює, помаранчеве чекає на вас. Будівля росте за справжні результати.', note: 'Бізнеси тут вигадані для показу. Ніщо з зробленого тут не змінює нічий акаунт.', cta: 'Побудувати своє місто →', all: '🏙 Усе місто — 4 бізнеси', open: 'Відкрити', demo: 'Це демо: тут Vax не працює. У своєму акаунті він зробить це по-справжньому — натисніть «Побудувати своє місто».', hq: 'Демо-штаб: рівень, характеристики й вигляд збоку зʼявляться у вашому акаунті.', tryH: 'Спробуйте як клієнт', tryP: 'Залиште тестову заявку будь-якому бізнесу — і за секунду побачите, як відреагує місто: новий офіс, CRM засвітиться помаранчевим, Vax відповість.', tryN: 'Ваше імʼя', tryW: 'Що потрібно (наприклад, стрижка в пʼятницю о 18:00)', tryB: 'Надіслати заявку', tryS: 'Зберігається лише в цьому браузері й стирається щодня. Нікому не надходить.', tryOk: 'Заявка надійшла — дивіться на квартал.', inH: '🙋 Спробувати як клієнт цього бізнесу', inPh: 'Імʼя і що потрібно: Анна, стрижка в пʼятницю' },
+      en: { eye: 'Live demo · test data', h: 'See your business as a living city', sub: 'Each district is a business: the site, requests, bookings, reviews and payments are buildings. Green works, orange needs you. The building grows for real results.', note: 'The businesses here are invented for the demo. Nothing you do here changes anyone’s account.', cta: 'Build my own city →', all: '🏙 The whole city — 4 businesses', open: 'Open', demo: 'This is a demo: Vax does not work here. In your own account it does this for real — press “Build my own city”.', hq: 'Demo HQ: your level, characteristics and the view from the side appear in your own account.', tryH: 'Try it as a client', tryP: 'Leave a test request to one of the businesses — and watch the city react in a second: a new office, the CRM turns orange, Vax replies.', tryN: 'Your name', tryW: 'What you need (e.g. a haircut on Friday at 18:00)', tryB: 'Send request', tryS: 'Stays only in this browser and clears every day. No one receives it.', tryOk: 'The request arrived — look at the district.', inH: '🙋 Try it as a client of this business', inPh: 'Name and what you need: Anna, a haircut on Friday' },
     };
     const t = T[lang];
     document.documentElement.lang = lang === 'ua' ? 'uk' : lang;
@@ -51,12 +51,41 @@ import Base from '../../layouts/Base.astro';
     document.querySelector<HTMLFormElement>('[data-try]')!.onsubmit = (ev) => {
       ev.preventDefault();
       const f = new FormData(ev.target as HTMLFormElement);
-      leads = addDemoLead(String(f.get('b')), String(f.get('n')), String(f.get('w')));
+      const key = String(f.get('b'));
+      leads = addDemoLead(key, String(f.get('n')), String(f.get('w')));
       (ev.target as HTMLFormElement).reset();
       toast(t.tryOk);
-      open(String(f.get('b')));
+      open(key).then(() => notify(key));
     };
-    const toast = (msg: string) => { const d = document.createElement('div'); d.className = 'dc-toast'; d.textContent = msg; document.body.append(d); setTimeout(() => d.remove(), 6000); };
+    // The city is a modal <dialog> (top layer), so messages go inside it when it is open.
+    const layer = () => document.querySelector<HTMLDialogElement>('dialog.vxc[open]') || document.body;
+    const toast = (msg: string) => { const d = document.createElement('div'); d.className = 'dc-toast'; d.textContent = msg; layer().append(d); setTimeout(() => d.remove(), 6000); };
+    // "Посмотреть как хозяин": the notification the owner gets on the phone, Telegram-style.
+    const notify = (key: string) => setTimeout(() => {
+      const l = leads[leads.length - 1], b = demoNames(lang).find((x) => x.key === key);
+      if (!l || !b) return;
+      const n = ownerNotice(lang, b.name, l);
+      const d = document.createElement('div'); d.className = 'dc-tg'; d.setAttribute('role', 'status');
+      d.innerHTML = '<i>🦊</i><div><small></small><b></b><p></p></div>';
+      d.querySelector('small')!.textContent = n.from; d.querySelector('b')!.textContent = n.title; d.querySelector('p')!.textContent = n.text;
+      d.onclick = () => d.remove(); layer().append(d); setTimeout(() => d.remove(), 9000);
+    }, 1400);
+    const leadForm = (pid: number, keyOf: Record<number, string>, closeCity: () => void) => {
+      const key = keyOf[pid]; if (!key) return null;
+      const w = document.createElement('div');
+      const h = document.createElement('div'); h.className = 'c-sec'; h.textContent = t.inH;
+      const f = document.createElement('form'); f.className = 'c-task';
+      const i = document.createElement('input'); i.placeholder = t.inPh; i.maxLength = 160;
+      const btn = document.createElement('button'); btn.type = 'submit'; btn.textContent = t.tryB;
+      f.append(i, btn); w.append(h, f);
+      f.onsubmit = (e) => {
+        e.preventDefault(); const v = i.value.trim(); if (!v) { i.focus(); return; }
+        const m = v.match(/^([^,.:;—-]+)[,.:;—-]\s*(.*)$/);
+        leads = addDemoLead(key, m ? m[1] : v.split(' ')[0], m ? m[2] : v.split(' ').slice(1).join(' '));
+        closeCity(); open(key).then(() => { toast(t.tryOk); notify(key); });
+      };
+      return w;
+    };
     const toApp = () => { toast(t.demo); setTimeout(() => { location.href = app; }, 2600); };
     async function open(only?: string) {
       const m = await import('../../scripts/city');
@@ -65,6 +94,7 @@ import Base from '../../layouts/Base.astro';
         lang, data: demo.data, level: { n: 3, name: 'Demo' },
         sheet: () => { const p = document.createElement('p'); p.textContent = t.hq; return p; },
         chatData: demo.chat, memory: demo.memory,
+        districtExtra: (pid, closeCity) => leadForm(pid, demo.keyOf, closeCity),
         openChat: toApp, openProject: toApp, task: toApp, openResult: toApp,
         askHere: async () => ({ text: t.demo, kind: '', title: '' }),
       });
@@ -93,6 +123,12 @@ import Base from '../../layouts/Base.astro';
     @media (max-width: 560px) { .try .row { grid-template-columns: 1fr; } }
     .note { font-size: 13px; opacity: .65; margin-top: 18px; }
     .cta a { display: inline-block; margin-top: 10px; padding: 13px 22px; border-radius: 12px; background: #f2a93b; color: #10141c; font-weight: 700; text-decoration: none; }
+    :global(.dc-tg) { position: fixed; right: 16px; top: 16px; z-index: 2147483647; display: flex; gap: 10px; width: min(360px, calc(100vw - 32px)); padding: 12px 14px; border-radius: 14px; background: #1f2a37; color: #fff; font: 14px/1.4 Inter, system-ui, sans-serif; box-shadow: 0 10px 34px rgba(0,0,0,.45); cursor: pointer; animation: dcTg .35s ease-out; }
+    :global(.dc-tg i) { font-style: normal; font-size: 26px; line-height: 1; }
+    :global(.dc-tg small) { display: block; opacity: .65; font-size: 12px; }
+    :global(.dc-tg b) { display: block; }
+    :global(.dc-tg p) { margin: 2px 0 0; opacity: .9; }
+    @keyframes dcTg { from { transform: translateY(-20px); opacity: 0; } to { transform: none; opacity: 1; } }
     :global(.dc-toast) { position: fixed; left: 50%; bottom: 70px; transform: translateX(-50%); z-index: 2147483647; max-width: min(520px, 92vw); padding: 12px 16px; border-radius: 12px; background: #10141c; color: #fff; font: 14px/1.4 Inter, system-ui, sans-serif; box-shadow: 0 8px 30px rgba(0,0,0,.4); }
   </style>
 </Base>

@@ -22,3 +22,17 @@ describe('live demo leads', () => {
     expect(loadDemoLeads(s)).toHaveLength(0);
   });
 });
+
+import { ownerNotice } from '../../src/scripts/city-demo';
+describe('demo city: lead from inside the district + owner notice', () => {
+  it('maps district ids to business keys', () => {
+    expect(demoCity('ru').keyOf[9001]).toBe('salon');
+    expect(demoCity('en', 'shop').keyOf[9001]).toBe('shop');
+  });
+  it('builds a Telegram-style owner notice', () => {
+    const n = ownerNotice('ru', 'Салон', { name: 'Анна', what: 'стрижка' });
+    expect(n.title).toBe('Салон');
+    expect(n.text).toContain('Новая заявка: Анна — стрижка');
+    expect(ownerNotice('xx', 'Shop', { name: 'Bo', what: '' }).text.startsWith('New request: Bo.')).toBe(true);
+  });
+});

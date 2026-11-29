@@ -27,6 +27,8 @@ export type CityOpts = {
   /** Demo city (29.11, Eye п.6): the chat and the project memory come from here instead of the account API. */
   chatData?: (id: number) => Promise<any>;
   memory?: (project: number) => Promise<{ text?: string } | null>;
+  /** Demo city (29.11): an extra block in the district panel, e.g. "leave a request as a client"; closeCity closes the 3D city. */
+  districtExtra?: (project: number, closeCity: () => void) => Node | null;
 };
 
 const TX: Record<string, Record<string, string>> = {
@@ -187,6 +189,7 @@ export function openCity(o: CityOpts): void {
     const body: Node[] = [chips];
     if (p) {
       body.push(taskForm(t.taskP, (q) => o.task(q, null, p.id)));
+      const extra = o.districtExtra?.(p.id, close); if (extra) body.push(extra);
       const mem = el('div', 'c-msg'); mem.textContent = '…';
       (o.memory ? o.memory(p.id) : fetch(`/api/ws/project/${p.id}/memory`).then((r) => r.json())).then((j) => { mem.textContent = j?.text ? String(j.text).slice(0, 500) : t.noMem; }).catch(() => { mem.textContent = t.noMem; });
       body.push(el('div', 'c-sec', t.mem), mem);
