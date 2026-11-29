@@ -198,6 +198,8 @@ const js = { ...c.js, of: c.home.of, allDone: c.home.allDone, road: ROAD, levels
         <div class="card promo" data-demo data-lang={lang}>
           <h2>{{ en: '🏙 Demo city to show clients', ru: '🏙 Демо-город для показа клиентам', ua: '🏙 Демо-місто для показу клієнтам' }[lang]}</h2>
           <p class="mut small">{{ en: 'A live 3D city of 4 test businesses (salon, restaurant, construction, shop): statuses, achievements, offices. No sign-up. The page says honestly that the data is test data. Your link is inside — sign-ups from it count as yours.', ru: 'Живой 3D-город из 4 тестовых бизнесов (салон, ресторан, стройка, магазин): статусы, достижения, офисы. Без регистрации. На странице честно написано, что данные тестовые. Ваша ссылка уже внутри — регистрации по ней ваши.', ua: 'Живе 3D-місто з 4 тестових бізнесів (салон, ресторан, будівництво, магазин): статуси, досягнення, офіси. Без реєстрації. На сторінці чесно написано, що дані тестові. Ваше посилання вже всередині — реєстрації з нього ваші.' }[lang]}</p>
+          <video class="demo-vid" src={`/demo/city-demo-${lang}.mp4`} poster={`/demo/city-demo-${lang}.jpg`} muted loop playsinline autoplay preload="metadata" aria-label={{ en: 'Demo: a client request makes the city react and Vax notifies the owner', ru: 'Демо: заявка клиента — город реагирует, Vax пишет хозяину', ua: 'Демо: заявка клієнта — місто реагує, Vax пише власнику' }[lang]}></video>
+          <p class="mut small">{{ en: '13 s: request → city → owner notice. Download it and post it with your link.', ru: '13 с: заявка → город → уведомление хозяину. Скачайте и выложите со своей ссылкой.', ua: '13 с: заявка → місто → сповіщення власнику. Завантажте й викладіть зі своїм посиланням.' }[lang]} <a href={`/demo/city-demo-${lang}.mp4`} download>{{ en: 'Download video', ru: 'Скачать ролик', ua: 'Завантажити ролик' }[lang]}</a></p>
           <code data-demo-link></code>
           <div class="row tight"><button type="button" class="cta" data-demo-copy>{PT.copy}</button><a class="ghost" data-demo-open target="_blank" rel="noopener">{{ en: 'Open', ru: 'Открыть', ua: 'Відкрити' }[lang]}</a></div>
         </div>
@@ -1089,6 +1091,7 @@ const js = { ...c.js, of: c.home.of, allDone: c.home.allDone, road: ROAD, levels
   :global(.wrap) :is(.card, .panel, section) { transition: border-color .18s ease, box-shadow .18s ease; }
   h1 { font-weight: 800; }
   @media (prefers-reduced-motion: reduce) { :global(.wrap) * { transition: none !important; } }
+  .demo-vid { display: block; width: 100%; max-width: 640px; aspect-ratio: 16 / 9; border-radius: 12px; border: 1px solid var(--line, #e5e5e5); background: #eee; margin: 10px 0 6px; }
   .promo .pgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 14px 0; }
   .promo .pgrid > div { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; }
   .promo .pgrid p { flex: 1; margin: 0; font-size: 14px; overflow-wrap: anywhere; }
