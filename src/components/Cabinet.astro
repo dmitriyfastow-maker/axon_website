@@ -195,6 +195,13 @@ const js = { ...c.js, of: c.home.of, allDone: c.home.allDone, road: ROAD, levels
           <p class="idea" data-idea-out></p>
         </div>
 
+        <div class="card promo" data-demo data-lang={lang}>
+          <h2>{{ en: '🏙 Demo city to show clients', ru: '🏙 Демо-город для показа клиентам', ua: '🏙 Демо-місто для показу клієнтам' }[lang]}</h2>
+          <p class="mut small">{{ en: 'A live 3D city of 4 test businesses (salon, restaurant, construction, shop): statuses, achievements, offices. No sign-up. The page says honestly that the data is test data. Your link is inside — sign-ups from it count as yours.', ru: 'Живой 3D-город из 4 тестовых бизнесов (салон, ресторан, стройка, магазин): статусы, достижения, офисы. Без регистрации. На странице честно написано, что данные тестовые. Ваша ссылка уже внутри — регистрации по ней ваши.', ua: 'Живе 3D-місто з 4 тестових бізнесів (салон, ресторан, будівництво, магазин): статуси, досягнення, офіси. Без реєстрації. На сторінці чесно написано, що дані тестові. Ваше посилання вже всередині — реєстрації з нього ваші.' }[lang]}</p>
+          <code data-demo-link></code>
+          <div class="row tight"><button type="button" class="cta" data-demo-copy>{PT.copy}</button><a class="ghost" data-demo-open target="_blank" rel="noopener">{{ en: 'Open', ru: 'Открыть', ua: 'Відкрити' }[lang]}</a></div>
+        </div>
+
         <div class="stats">
           {['clicks', 'leads', 'sales', 'team'].map((k, i) => <div class="card"><b data-total={k}>0</b><span>{c.home.stats[i]}</span></div>)}
         </div>
@@ -450,6 +457,7 @@ const js = { ...c.js, of: c.home.of, allDone: c.home.allDone, road: ROAD, levels
 
   // ---- prompts ----
   let mainLink = location.origin;
+  let demoLink = location.origin + '/demo/city/';
   let inviteLink = location.origin + '/partners/';
   let offerId = store.get('vaxo_offer') ?? 'all';
   const OPEN: Record<string, (q: string) => string> = {
@@ -693,6 +701,9 @@ const js = { ...c.js, of: c.home.of, allDone: c.home.allDone, road: ROAD, levels
     mainLink = active ? `${location.origin}/r/${active.slug}` : location.origin;
     $('[data-main-link]').textContent = mainLink.replace(/^https?:\/\//, '');
     document.querySelectorAll<HTMLElement>('[data-post]').forEach((p) => { p.textContent = (p.dataset.post || '').replace('{link}', mainLink); });
+    demoLink = `${location.origin}/demo/city/?lang=${$('[data-demo]').dataset.lang || 'en'}${active ? `&ref=${active.slug}` : ''}`;
+    $('[data-demo-link]').textContent = demoLink.replace(/^https?:\/\//, '');
+    ($('[data-demo-open]') as HTMLAnchorElement).href = demoLink;
 
     metrics = { links: data.links.length - 1, clicks, leads, sales, team: data.team, channels: data.links.filter((l) => l.leads > 0).length };
     renderRoad();
@@ -803,6 +814,7 @@ const js = { ...c.js, of: c.home.of, allDone: c.home.allDone, road: ROAD, levels
     await api('logout', {});
     show('auth');
   });
+  $('[data-demo-copy]').addEventListener('click', (e) => navigator.clipboard?.writeText(demoLink).then(() => flash(e.currentTarget as HTMLElement, T.copied)));
   $('[data-copy-main]').addEventListener('click', (e) => navigator.clipboard?.writeText(mainLink).then(() => flash(e.currentTarget as HTMLElement, T.copied)));
   $('[data-share-main]').addEventListener('click', (e) => share(mainLink, e.currentTarget as HTMLElement));
   $('[data-copy-invite]').addEventListener('click', (e) => navigator.clipboard?.writeText(inviteLink).then(() => flash(e.currentTarget as HTMLElement, T.copied)));
