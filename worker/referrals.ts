@@ -218,7 +218,8 @@ export async function proReward(db: DB, clientId: number): Promise<ProReward | n
   try { const x = JSON.parse(v) as ProReward; return x && x.until ? x : null; } catch { return null; }
 }
 async function friendMilestone(db: DB, clientId: number, notify?: Notify) {
-  const n = (await db.prepare(`SELECT COUNT(*) AS n FROM referrals WHERE referrer_client_id = ? AND status IN ('credited', 'applied')`).bind(clientId).first<{ n: number }>())?.n ?? 0;
+  // Invite rewards count only friends who came before REWARDS_UNTIL (allowance.ts): paused after it (owner, 30.11.2026).
+  const n = (await db.prepare(`SELECT COUNT(*) AS n FROM referrals WHERE referrer_client_id = ? AND status IN ('credited', 'applied') AND at < '2026-12-14 00:00:00'`).bind(clientId).first<{ n: number }>())?.n ?? 0;
   if (!n || n % FRIEND_REWARD.friends) return;
   const cur = await proReward(db, clientId), now = Date.now();
   const got = (cur?.got || []).filter((d) => Date.parse(d) > now - 365 * 864e5);
@@ -265,7 +266,7 @@ export async function clientInvite(db: DB, clientId: number) {
     // Decision 67: the road to the next free Pro month, and the piggy bank (+5% for each friend who keeps paying, up to +50%).
     const paidN = (await db.prepare(`SELECT COUNT(*) AS n FROM referrals WHERE referrer_client_id = ? AND status IN ('credited', 'applied')`).bind(clientId).first<{ n: number }>())?.n ?? 0;
     const rw = await proReward(db, clientId);
-    const active = await activeFriends(db, clientId);
+    const active = await activeFriends(db, clientId, '2026-12-14 00:00:00');
     (out as Record<string, unknown>).reward = { per: FRIEND_REWARD.friends, toNext: FRIEND_REWARD.friends - (paidN % FRIEND_REWARD.friends), paid: paidN, until: rw && Date.parse(rw.until) > Date.now() ? rw.until : null, mode: rw?.mode || null, bank: Math.min(PIGGY.max, active * PIGGY.per), active };
   } catch {}
   return out;
@@ -274,8 +275,8 @@ export async function clientInvite(db: DB, clientId: number) {
 /** The piggy bank (Decision 67/69): +5% of your plan's volume for each invited friend who keeps paying — from the friend's
  *  SECOND payment (the first month already gives half of the friend's volume), so even the worst case pays for itself. */
 export const PIGGY = { per: 5, max: 100 }; // each friend's 5% lasts while that friend pays — so inviting always pays off
-export async function activeFriends(db: DB, clientId: number): Promise<number> {
-  return (await db.prepare(`SELECT COUNT(DISTINCT r.id) AS n FROM referrals r JOIN invoices i ON i.lead_id = r.lead_id WHERE r.referrer_client_id = ? AND r.status IN ('credited', 'applied') AND i.status = 'paid' AND i.amount > 0 AND i.at > datetime('now', '-35 day') AND (SELECT COUNT(*) FROM invoices i2 WHERE i2.lead_id = r.lead_id AND i2.status = 'paid' AND i2.amount > 0) >= 2`).bind(clientId).first<{ n: number }>().catch(() => null))?.n ?? 0;
+export async function activeFriends(db: DB, clientId: number, before = '9999'): Promise<number> {
+  return (await db.prepare(`SELECT COUNT(DISTINCT r.id) AS n FROM referrals r JOIN invoices i ON i.lead_id = r.lead_id WHERE r.referrer_client_id = ? AND r.at < ? AND r.status IN ('credited', 'applied') AND i.status = 'paid' AND i.amount > 0 AND i.at > datetime('now', '-35 day') AND (SELECT COUNT(*) FROM invoices i2 WHERE i2.lead_id = r.lead_id AND i2.status = 'paid' AND i2.amount > 0) >= 2`).bind(clientId, before).first<{ n: number }>().catch(() => null))?.n ?? 0;
 }
 
 /** HQ: referrals for the economics panel, and the owner's decision on one under review. */

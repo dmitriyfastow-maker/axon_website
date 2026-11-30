@@ -160,3 +160,28 @@ export function claudeCeiling(model: string, inputChars: number, maxTokens: numb
 }
 /** Workers AI (Cloudflare price page 18.11): Gemma 4 26B $0.10/$0.30 per 1M; Flux Schnell $0.0000528 per 512² tile + $0.0001056 per step. */
 export const fluxUsd = (w = 1024, h = 1024, steps = 4) => Math.ceil(w / 512) * Math.ceil(h / 512) * 0.0000528 + steps * 0.0001056;
+
+/** Pool forecast for the owner (brief 30.11, 2.3) — advisory, it never changes a limit. Per subscription this month:
+ *  spent so far, a linear forecast to the month end (never above its own ceiling abs = max(G, E) ≤ 40%), and what stays
+ *  safely free across the platform: Σ E − Σ max(guarantee still owed, forecast × safety). A quiet person's unused
+ *  guarantee stays counted as owed until the month ends, so nothing is promised twice. */
+export function forecastPool(rows: { g: number; e: number; spent: number }[], dayFrac: number, safety = 1.2) {
+  const f = Math.min(1, Math.max(0.03, dayFrac));
+  let money = 0, owed = 0, forecast = 0, spent = 0;
+  for (const r of rows) {
+    const abs = Math.max(r.g, r.e);
+    const fc = Math.min(abs, (r.spent / f) * safety);
+    money += r.e; spent += r.spent; forecast += fc;
+    owed += Math.max(r.g, fc, r.spent);
+  }
+  const r2 = (x: number) => Math.round(x * 100) / 100;
+  return { subscriptions: rows.length, aiMoney: r2(money), spent: r2(spent), forecast: r2(forecast), owed: r2(owed), safeFree: r2(Math.max(0, money - owed)) };
+}
+export async function poolForecast(db: DB) {
+  await ensure(db);
+  const m = month(), now = new Date();
+  const days = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).getUTCDate();
+  const frac = (now.getUTCDate() - 1 + now.getUTCHours() / 24) / days;
+  const rows = (await db.prepare(`SELECT a.g, a.e, COALESCE((SELECT SUM(CASE WHEN l.status = 'held' THEN l.est ELSE l.usd END) FROM ledger l WHERE l.client_id = a.client_id AND l.month = a.month AND l.payer = 'user' AND l.status IN ('held', 'charged')), 0) AS spent FROM allot a WHERE a.month = ?`).bind(m).all<{ g: number; e: number; spent: number }>()).results || [];
+  return { month: m, dayFrac: Math.round(frac * 100) / 100, ...forecastPool(rows, frac) };
+}

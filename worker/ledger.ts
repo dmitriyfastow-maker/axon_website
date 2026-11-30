@@ -28,13 +28,14 @@ export async function ensureLedger(db: DB) {
 }
 
 /** Owner settings (admin → settings), never hard-coded: minimum $20 (Dmitry 29.11), large-payout confirmation, paused ways. */
+/** Payout rules. Own USDT payouts are paused by default since 30.11.2026 (owner brief) until the law is confirmed. */
 export async function payoutRules(db: DB) {
   const get = async (k: string) => (await db.prepare('SELECT value FROM settings WHERE key = ?').bind(k).first<{ value: string }>().catch(() => null))?.value;
   const num = (v: string | undefined, d: number) => (v != null && Number.isFinite(Number(v)) ? Number(v) : d);
   return {
     min: num(await get('payout_min_usd'), 20),
     confirmAbove: num(await get('payout_confirm_usd'), 500),
-    paused: ((await get('payout_methods_paused')) || '').split(',').map((x) => x.trim()).filter(Boolean),
+    paused: ((await get('payout_methods_paused')) ?? 'usdt').split(',').map((x) => x.trim()).filter(Boolean),
     schedule: (await get('payout_schedule')) || 'weekly',
   };
 }

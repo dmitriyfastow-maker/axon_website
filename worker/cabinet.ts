@@ -360,6 +360,22 @@ export async function handleCabinet(db: DB, env: CabinetEnv, request: Request, p
       headers: { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': 'attachment; filename="vaxo-my-data.json"', 'Cache-Control': 'no-store' },
     });
   }
+  // Withdrawal from the contract (EU Directive 2023/2673 «withdrawal function»; our 14-day guarantee): GET shows what would
+  // come back and why, POST records it as evidence, tells the owner and confirms by email (a durable medium).
+  if (path === 'withdraw') {
+    const { withdrawal } = await import('./refunds.js');
+    const lang = String(b.lang || new URL(request.url).searchParams.get('lang') || 'en').slice(0, 2);
+    const country = (typeof b.country === 'string' && b.country.slice(0, 2)) || request.headers.get('cf-ipcountry');
+    const r = await withdrawal(db, me.id, country, lang, request.method === 'POST', notify);
+    if (request.method === 'POST' && r.ok && me.email && mailReady()) {
+      const x = r as { contract: string; refund: number; currency: string; at: string; basis: string };
+      const txt = lang === 'ru' ? `Мы получили ваш отказ от договора (счёт ${x.contract}) ${x.at.slice(0, 16).replace('T', ' ')} UTC.\nК возврату: ${x.refund} ${x.currency}. Основание: ${x.basis}\nДеньги вернутся тем же способом оплаты в течение 14 дней.`
+        : lang === 'ua' ? `Ми отримали вашу відмову від договору (рахунок ${x.contract}) ${x.at.slice(0, 16).replace('T', ' ')} UTC.\nДо повернення: ${x.refund} ${x.currency}. Підстава: ${x.basis}\nГроші повернуться тим самим способом оплати протягом 14 днів.`
+        : `We received your withdrawal from the contract (invoice ${x.contract}) on ${x.at.slice(0, 16).replace('T', ' ')} UTC.\nRefund: ${x.refund} ${x.currency}. Basis: ${x.basis}\nThe money goes back to the same payment method within 14 days.`;
+      await sendMail(me.email, lang === 'ru' ? 'Vaxo: отказ от договора принят' : lang === 'ua' ? 'Vaxo: відмову від договору прийнято' : 'Vaxo: withdrawal received', txt).catch(() => false);
+    }
+    return json(r.ok ? 200 : 404, r);
+  }
   if (path === 'marketing' && request.method === 'POST') {
     await db.prepare('UPDATE clients SET marketing = ? WHERE id = ?').bind(b.on ? 1 : 0, me.id).run();
     return json(200, { ok: true });

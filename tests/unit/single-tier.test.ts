@@ -71,3 +71,49 @@ describe('strict 40% ceiling (switch ai_ceiling_strict)', () => {
     expect(ceilingCap(11400, 299, 0.8, 0)).toBe(9568); // a prepaid year month: 40% of $239.20
   });
 });
+
+import { wsLimits } from '../../worker/allowance';
+describe('wsLimits: the 40% ceiling on the real volume (owner rule 30.11.2026)', () => {
+  function db2(refAt: string | null, paidMonths = 1, price = 299) {
+    const raw = new DatabaseSync(':memory:');
+    raw.exec(`CREATE TABLE leads (id INTEGER PRIMARY KEY, client_id INTEGER, plan TEXT, contact TEXT);
+      CREATE TABLE invoices (id INTEGER PRIMARY KEY AUTOINCREMENT, lead_id INTEGER, status TEXT, description TEXT, amount REAL, currency TEXT, at TEXT DEFAULT (datetime('now')));
+      CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT);
+      CREATE TABLE referrals (id INTEGER PRIMARY KEY, kind TEXT, at TEXT, lead_id INTEGER, status TEXT, referrer_client_id INTEGER, credited_at TEXT, plan TEXT);
+      CREATE TABLE ws_work (client_id INTEGER, work REAL, at TEXT);
+      INSERT INTO leads VALUES (1, 7, 'pro', 'u@x.com');`);
+    for (let k = 0; k < paidMonths; k++) raw.exec(`INSERT INTO invoices (lead_id, status, description, amount, currency) VALUES (1, 'paid', 'Vaxo subscription', ${price}, 'USD')`);
+    if (refAt) raw.exec(`INSERT INTO referrals VALUES (1, 'partner', '${refAt}', 1, 'attributed', NULL, NULL, 'pro')`);
+    const stmt = (sql: string, a: unknown[] = []): any => ({ bind: (...x: unknown[]) => stmt(sql, x), first: async () => raw.prepare(sql).get(...(a as never[])) ?? null, all: async () => ({ results: raw.prepare(sql).all(...(a as never[])) }), run: async () => { const r = raw.prepare(sql).run(...(a as never[])); return { meta: { changes: Number(r.changes) } }; } });
+    return { prepare: (s: string) => stmt(s) } as never;
+  }
+  const iso = (d: Date) => d.toISOString().slice(0, 19).replace('T', ' ');
+  it('a welcome gift promised before 30.11 is cut to 40% of the payment on Ultra ($119.60, not $136.80)', async () => {
+    const l = await wsLimits(db2(iso(new Date(Date.now() - 3 * 864e5))), 7, 'pro');
+    if (Date.now() < Date.parse('2026-12-03T00:00:00Z')) expect(l.cap).toBe(11960);
+  });
+  it('by a link from 30.11 there is no +20% at all', async () => {
+    const l = await wsLimits(db2(iso(new Date())), 7, 'pro');
+    expect(l.cap).toBe(11400);
+    expect(l.gift).toBeUndefined();
+  });
+  it('the loyalty bonus from the 4th month also stops at 40% ($119.60)', async () => {
+    const l = await wsLimits(db2(null, 4), 7, 'pro');
+    expect(l.cap).toBe(11960);
+  });
+  it('Lite: loyalty and cashback together stop at the $3.20 ceiling', async () => {
+    const l = await wsLimits(db2(null, 4, 8), 7, 'lite');
+    // $2.40 × 1.2 + cashback 5% of three $8 renewals (≈$0.45) = $3.33 → cut to the $3.20 ceiling
+    expect(l.cap).toBe(320);
+  });
+});
+
+import { forecastPool } from '../../worker/gate';
+describe('pool forecast (advisory)', () => {
+  it('keeps a quiet person\'s guarantee owed and frees only real slack', () => {
+    // mid-month: a quiet Ultra (G $114, E $119.6, spent $5) and a heavy Lite (G $2.4, E $3.2, spent $3)
+    const p = forecastPool([{ g: 114, e: 119.6, spent: 5 }, { g: 2.4, e: 3.2, spent: 3 }], 0.5);
+    expect(p.owed).toBeCloseTo(114 + 3.2, 2); // quiet guarantee kept; heavy forecast capped at its own ceiling
+    expect(p.safeFree).toBeCloseTo(122.8 - 117.2, 2);
+  });
+});

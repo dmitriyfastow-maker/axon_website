@@ -263,6 +263,9 @@ export async function handlePartnerApi(db: DB, request: Request, path: string, n
     const v2 = await payoutV2(db);
     const methods = ['payoneer', 'wise', 'bank', ...(v2 ? ['fop_ua', 'card_ua', 'usdt'] : [])];
     if (!country || !residency || !legal || !account || !methods.includes(method_)) return json(400, { ok: false, error: 'fields' });
+    // 30.11.2026 (owner brief): our own crypto payouts are paused until the virtual-assets law is in force and confirmed for
+    // the FOP. New USDT details are refused; earned money stays and can go by another method (settings payout_methods_paused).
+    if ((await import('./ledger.js').then((m) => m.payoutRules(db))).paused.includes(method_)) return json(400, { ok: false, error: 'method_paused' });
     if (method_ === 'usdt' && !/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(account)) return json(400, { ok: false, error: 'wallet' });
     if (b.adult !== true || b.offer !== true) return json(400, { ok: false, error: 'consent' });
     const ua = /ukrain|україн|украин|^ua$/i.test(country) || /ukrain|україн|украин|^ua$/i.test(residency);
