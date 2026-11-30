@@ -5,6 +5,9 @@ import type { Lang } from '../i18n';
 /** Single tier (first commercial version): one sale pays one partner — the one whose link the client signed
  *  up and bought by. No sponsor (team) share and no share of friends invited by a partner's clients. */
 export const legacyTier = (): boolean => false;
+/** Version of the partner terms a partner must accept before a payout profile, a payout request or the first commission
+ *  is paid out. Bump it whenever the partner terms change. */
+export const PARTNER_TERMS_VERSION = '2026-11-30';
 /** Commission, %. */
 export const RATES = {
   agencyOwn: 50, // client the partner (or a client) brought: 50% of the first payment (Dmitry, 31.10.2026)

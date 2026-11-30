@@ -42,6 +42,11 @@ const FH = {
   ru: { name: 'Введите имя.', email: 'Введите почту, например name@gmail.com.', password: 'В пароле нужно минимум 8 символов.', adult: 'Отметьте «Мне 18 лет или больше».', rules: 'Отметьте, что принимаете правила партнёров.' },
   ua: { name: 'Введіть імʼя.', email: 'Введіть пошту, наприклад name@gmail.com.', password: 'У паролі потрібно щонайменше 8 символів.', adult: 'Позначте «Мені 18 років або більше».', rules: 'Позначте, що приймаєте правила партнерів.' },
 }[lang];
+const PT = ({
+  en: { h: 'Partner terms updated (30 November 2026)', p: 'One level: 50% of a client’s first payment and 30% of renewals, only to the partner whose link the client signed up and bought by. No team bonus. Payouts from $20 to a FOP account, a Ukrainian card, Wise, Payoneer or a bank. Please read and accept to receive commissions.', read: 'Read the terms', ok: 'I accept the updated terms' },
+  ru: { h: 'Условия партнёрства обновлены (30 ноября 2026)', p: 'Один уровень: 50% первой оплаты клиента и 30% продлений — только партнёру, по чьей ссылке клиент зарегистрировался и купил. Командного бонуса нет. Выплаты от $20 на счёт ФОП, карту в Украине, Wise, Payoneer или банк. Прочитайте и примите, чтобы получать комиссии.', read: 'Читать условия', ok: 'Принимаю обновлённые условия' },
+  ua: { h: 'Умови партнерства оновлено (30 листопада 2026)', p: 'Один рівень: 50% першої оплати клієнта й 30% продовжень — лише партнеру, за чиїм посиланням клієнт зареєструвався й купив. Командного бонусу немає. Виплати від $20 на рахунок ФОП, картку в Україні, Wise, Payoneer або банк. Прочитайте й прийміть, щоб отримувати комісії.', read: 'Читати умови', ok: 'Приймаю оновлені умови' },
+} as const)[lang];
 const base = lang === 'en' ? '/partner/' : `/${lang}/partner/`;
 const landing = lang === 'en' ? '/partners/' : `/${lang}/partners/`;
 const byId = (id: string) => PROMPTS.find((p) => p.id === id)!;
@@ -164,6 +169,7 @@ const js = { ...c.js, of: c.home.of, allDone: c.home.allDone, road: ROAD, levels
           </div>
         </div>
         <div class="card mclients" data-mclients hidden><b data-mclients-h></b><small class="mut" data-mclients-p></small><div class="mctbl" data-mclients-body></div></div>
+        <div class="card pterms" data-pterms hidden><b>📄 {PT.h}</b><p class="mut small">{PT.p}</p><p><a href={lang === 'en' ? '/partner-terms/' : `/${lang}/partner-terms/`} target="_blank" rel="noopener">{PT.read}</a></p><button type="button" class="cta sm" data-pterms-ok>{PT.ok}</button></div>
         <div class="card msteps"><b>🚀 {MC.start}</b><ol>{MC.steps.map((x, i) => <li><span>{i + 1}</span>{x}</li>)}</ol></div>
         <dialog class="store" data-store>
           <header><b>{MC.storeH} · 🦝 <span data-store-vx>0</span></b><button type="button" data-store-x>×</button></header>
@@ -655,6 +661,13 @@ const js = { ...c.js, of: c.home.of, allDone: c.home.allDone, road: ROAD, levels
       const M = btn ? (JSON.parse(btn.dataset.msg || '{}') as Record<string, string>) : {};
       const usd = (n: number) => '$' + (Math.round((n || 0) * 100) / 100).toLocaleString('en-US');
       const fill = (s: string, b: Record<string, number>) => s.replace('{a}', usd(b.available)).replace('{m}', usd(b.min)).replace('{s}', usd(b.short));
+      // Updated partner terms: one explicit click, stored with version and time (worker/partner.ts acceptTerms).
+      fetch('/api/partner/terms').then((r) => r.json()).then((t) => {
+        const box = document.querySelector<HTMLElement>('[data-pterms]');
+        if (!box || !t?.ok || t.accepted) return;
+        box.hidden = false;
+        box.querySelector<HTMLButtonElement>('[data-pterms-ok]')!.onclick = () => fetch('/api/partner/terms', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then((r) => r.json()).then((x) => { if (x?.ok) box.hidden = true; });
+      }).catch(() => {});
       const load = () => fetch('/api/partner/balance').then((r) => r.json()).then((b) => {
         if (!b?.ok || !btn || !note) return;
         if (b.available > 0 || b.pending > 0) note.textContent = fill(b.canRequest ? M.ready : M.short, b);

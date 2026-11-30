@@ -228,7 +228,7 @@ export default {
     if (invm) return env.LEADS ? handleInvoicePublic(env.LEADS, invm[1], !!env.MONO_ACQ_TOKEN) : json(503, { ok: false });
     const invp = url.pathname.match(/^\/api\/invoice\/([a-f0-9]{32})\/(pay|check|autopay)$/);
     if (invp && env.LEADS) {
-      if (invp[2] === 'pay' && request.method === 'POST') { const pb = (await request.clone().json().catch(() => ({}))) as { auto?: boolean; tz?: string; country?: string; lang?: string };
+      if (invp[2] === 'pay' && request.method === 'POST') { const pb = (await request.clone().json().catch(() => ({}))) as { auto?: boolean; start?: boolean; tz?: string; country?: string; lang?: string };
         // 28.11: no sales to Russia and sanctioned territories — several signals, never the IP alone
         { const g = await import('./geo.js'); const li = await env.LEADS.prepare('SELECT i.lead_id, l.country FROM invoices i LEFT JOIN leads l ON l.id = i.lead_id WHERE i.token = ?').bind(invp[1]).first<{ lead_id: number | null; country: string | null }>().catch(() => null);
           const v = g.saleVerdict({ ...g.signalsOf(request), past: li?.country ?? null, tz: typeof pb.tz === 'string' ? pb.tz.slice(0, 60) : null, declared: typeof pb.country === 'string' ? pb.country.slice(0, 2) : null });
@@ -239,7 +239,7 @@ export default {
           const mk = g.marketVerdict((typeof pb.country === 'string' && pb.country) || g.signalsOf(request).ip, await g.salesOpen(env.LEADS));
           if (!mk.ok) { await g.recordVerdict(env.LEADS, li?.lead_id ?? null, mk, 'pay'); return json(451, { ok: false, error: 'market', msg: ['Оплата из вашей страны пока не открыта: мы оформляем налоговые условия. Бесплатный тариф работает полностью — напишите нам, и мы сообщим, когда откроем оплату.', 'Оплата з вашої країни поки не відкрита: ми оформлюємо податкові умови. Безкоштовний тариф працює повністю — напишіть нам, і ми повідомимо, коли відкриємо оплату.', 'Payments from your country are not open yet: we are completing the tax setup. The free plan works fully — write to us and we will tell you when payments open.'][L] }); }
           // the terms version and the autorenewal choice the person paid under (kept as evidence of consent)
-          await env.LEADS.prepare(`INSERT INTO events (kind, path, country) VALUES ('consent', ?, ?)`).bind(`inv:${invp[1].slice(0, 8)}:terms:2026-11-30:auto:${pb.auto === true}`, g.signalsOf(request).ip ?? null).run().catch(() => {}); }
+          await env.LEADS.prepare(`INSERT INTO events (kind, path, country) VALUES ('consent', ?, ?)`).bind(`inv:${invp[1].slice(0, 8)}:terms:2026-11-30:auto:${pb.auto === true}:start:${pb.start === true ? 1 : 0}:lang:${String(pb.lang || '').slice(0, 2)}`, g.signalsOf(request).ip ?? null).run().catch(() => {}); }
         return monoPay(env.LEADS, env.MONO_ACQ_TOKEN, invp[1], url.origin, {}, pb.auto === true); }
       if (invp[2] === 'autopay') return autopayToggle(env.LEADS, request, invp[1], notify);
       if (invp[2] === 'check') return monoCheck(env.LEADS, env.MONO_ACQ_TOKEN, env.AI, notify, invp[1], request.url);
@@ -372,6 +372,8 @@ export default {
     configureTelegram(tok, chat);
     configureMail(env.RESEND_API_KEY, env.LEAD_EMAIL_FROM);
     await routerKey(env);
+    // Pool boost: refresh every subscription's forecast obligation (gate.ts). Cheap; runs with every cron tick.
+    await import('./gate.js').then((g) => g.refreshForecasts(env.LEADS!)).catch(() => {});
     const notify: Notify = async (text) => {
       if (!tok || !chat) return;
       await fetch(`https://api.telegram.org/bot${tok}/sendMessage`, {

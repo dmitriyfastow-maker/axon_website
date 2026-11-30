@@ -5,11 +5,12 @@ const base: RefundInput = { country: 'DE', kind: 'subscription', paid: 129, vat:
   firstPlanPayment: false, guaranteeUsedBefore: false, immediateStart: false, contentAck: false, contentDelivered: false };
 
 describe('refundQuote: the law and our terms decide, never the AI cost', () => {
-  it('first plan payment within 14 days: full refund even after heavy use (our guarantee)', () => {
-    expect(refundQuote({ ...base, firstPlanPayment: true, country: 'US' })).toMatchObject({ refund: 129, reason: 'guarantee' });
+  it('first plan payment within 14 days, any country: price minus the days provided when the start was requested', () => {
+    const q = refundQuote({ ...base, firstPlanPayment: true, country: 'US', immediateStart: true });
+    expect(q.reason).toBe('withdrawal_proportional'); expect(q.keep).toBeCloseTo(12.9, 2); expect(q.refund).toBeCloseTo(116.1, 2);
   });
-  it('the guarantee works once per person', () => {
-    expect(refundQuote({ ...base, firstPlanPayment: true, guaranteeUsedBefore: true, country: 'US' }).reason).toBe('period_started');
+  it('first plan payment without the start request: full refund', () => {
+    expect(refundQuote({ ...base, firstPlanPayment: true, country: 'US' })).toMatchObject({ refund: 129, reason: 'withdrawal_no_start_request' });
   });
   it('EU withdrawal without an express early-start request: full refund (art. 14(4))', () => {
     expect(refundQuote(base)).toMatchObject({ refund: 129, keep: 0, reason: 'withdrawal' });

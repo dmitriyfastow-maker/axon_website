@@ -14,6 +14,7 @@ export interface DB {
 import { handleDealsApi, type Notify } from './deals.js';
 import { handleCoach } from './coach.js';
 import type { AiBinding } from './chat.js';
+import { PARTNER_TERMS_VERSION } from '../src/data/partners.js';
 
 const SESSION_DAYS = 30;
 // Free Workers plan allows ~10 ms CPU per request; 25k PBKDF2 rounds stays inside it.
@@ -152,6 +153,7 @@ export async function handlePartnerApi(db: DB, request: Request, path: string, n
       .bind(email, name, hash, salt, code, parent?.id ?? null, friend)
       .run();
     const p = await db.prepare('SELECT id FROM partners WHERE email = ?').bind(email).first<{ id: number }>();
+    await acceptTerms(db, p!.id, 'signup');
     await createLink(db, p!.id, 'Main link', '/start/');
     if (friend) await createLink(db, p!.id, 'For friends (they name the price)', '/', 1);
     return startSession(db, p!.id);
@@ -255,6 +257,7 @@ export async function handlePartnerApi(db: DB, request: Request, path: string, n
     return json(200, { ok: true, v2: await payoutV2(db), profile: r?.payout_profile ? JSON.parse(r.payout_profile) : null, at: r?.payout_filled_at ?? null });
   }
   if (path === 'payout' && method === 'POST') {
+    if (!(await termsAccepted(db, me.id))) return json(400, { ok: false, error: 'terms' });
     const b = await readBody(request);
     const status = String(b.status);
     if (!['fop', 'person', 'company'].includes(status)) return json(400, { ok: false, error: 'status' });
@@ -283,8 +286,13 @@ export async function handlePartnerApi(db: DB, request: Request, path: string, n
   }
 
   // Partner Ledger (29.11): balances by state and the payout request (minimum from settings, $20 by default).
+  // Current partner terms: shown in the cabinet; a partner registered under an older version accepts the new one with one
+  // click (explicit acceptance replaces the 14-day notice of the old terms, which only covered future sales).
+  if (path === 'terms' && method === 'GET') return json(200, { ok: true, version: PARTNER_TERMS_VERSION, accepted: await termsAccepted(db, me.id) });
+  if (path === 'terms' && method === 'POST') { await acceptTerms(db, me.id, 'cabinet'); return json(200, { ok: true, version: PARTNER_TERMS_VERSION }); }
   if (path === 'balance' && method === 'GET') { const { balance } = await import('./ledger.js'); return json(200, { ok: true, ...(await balance(db, me.id)) }); }
   if (path === 'payout/request' && method === 'POST') {
+    if (!(await termsAccepted(db, me.id))) return json(400, { ok: false, error: 'terms' });
     const b = await readBody(request); const op = s(b.op, 64);
     if (!op) return json(400, { ok: false, error: 'op' });
     const { requestPayout } = await import('./ledger.js'); const r = await requestPayout(db, me.id, op);
@@ -331,4 +339,15 @@ export async function vxBalance(db: DB, partnerId: number): Promise<number> {
   const got = (await db.prepare(`SELECT COALESCE(SUM(base_usd), 0) AS n FROM payouts WHERE partner_id = ? AND status != 'cancelled' AND kind LIKE 'renewal-referral%' AND created_at <= datetime('now', '-14 days')`).bind(partnerId).first<{ n: number }>().catch(() => null))?.n ?? 0;
   const spent = (await db.prepare(`SELECT COALESCE(SUM(vx), 0) AS n FROM vx_orders WHERE partner_id = ? AND status != 'cancelled'`).bind(partnerId).first<{ n: number }>().catch(() => null))?.n ?? 0;
   return Math.max(0, Math.floor(got * VX_PER_USD) - spent);
+}
+
+
+/** Partner terms acceptance (owner, 30.11.2026): stored per partner with version, time and source, as evidence. */
+export async function termsAccepted(db: DB, partnerId: number): Promise<boolean> {
+  const v = (await db.prepare('SELECT value FROM settings WHERE key = ?').bind('pterms_' + partnerId).first<{ value: string }>().catch(() => null))?.value || '';
+  return v.split('|')[0] === PARTNER_TERMS_VERSION;
+}
+export async function acceptTerms(db: DB, partnerId: number, via: string): Promise<void> {
+  const v = `${PARTNER_TERMS_VERSION}|${new Date().toISOString()}|${via}`;
+  await db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind('pterms_' + partnerId, v).run().catch(() => {});
 }

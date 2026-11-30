@@ -41,9 +41,14 @@ export function refundQuote(i: RefundInput): RefundQuote {
   const cc = (i.country || '').toUpperCase();
 
   if (i.notProvided) return full('not_provided', 'We did not provide the service: full refund (terms §4.2).');
-  // 1. Our voluntary guarantee (published terms): the first plan payment, full refund within 14 days, once per person.
-  if (i.kind === 'subscription' && i.firstPlanPayment && !i.guaranteeUsedBefore && days <= 14)
-    return full('guarantee', 'Voluntary 14-day guarantee for the first plan payment, once per person (terms §4.2). Usage does not reduce it.');
+  // 1. Our 14-day withdrawal for the first plan payment, in every country (terms §4.2, version 30.11.2026): the price back
+  //    minus the share for the days already provided — only if the customer expressly asked to start at once (checkout
+  //    box); without that request the refund is full. Never minus API costs or provider fees.
+  if (i.kind === 'subscription' && i.firstPlanPayment && days <= 14) {
+    if (!i.immediateStart) return full('withdrawal_no_start_request', 'Withdrawal within 14 days without an express request to start at once — full refund.');
+    const share = Math.min(1, days / Math.max(1, i.periodDays));
+    return part(i.paid * share, 'withdrawal_proportional', `14-day withdrawal (terms §4.2; EU art. 14(3)): the price for ${days.toFixed(1)} of ${i.periodDays} days provided is kept.`);
+  }
   // 2. Statutory withdrawal, EU/EEA/UK consumers, 14 days.
   if (EU_EEA_UK.has(cc) && days <= 14) {
     if (i.kind === 'digital_content')
@@ -68,16 +73,15 @@ export function refundQuote(i: RefundInput): RefundQuote {
 
 /** The cabinet's "Withdraw from the contract" button: a preview (GET) and the recorded withdrawal (POST). */
 export async function withdrawal(db: DB, clientId: number, country: string | null, lang: string, commit: boolean, notify?: Notify) {
-  const inv = await db.prepare(`SELECT i.id, i.number, i.amount, i.currency, i.at, i.lead_id,
+  const inv = await db.prepare(`SELECT i.id, i.number, i.amount, i.currency, i.at, i.lead_id, i.token,
       (SELECT COUNT(*) FROM invoices i2 JOIN leads l2 ON l2.id = i2.lead_id WHERE l2.client_id = ? AND i2.status = 'paid' AND i2.description LIKE 'Vaxo %subscription%' AND i2.id < i.id) AS before
     FROM invoices i JOIN leads l ON l.id = i.lead_id WHERE l.client_id = ? AND i.status = 'paid' AND i.description LIKE 'Vaxo %subscription%' ORDER BY i.id DESC LIMIT 1`)
-    .bind(clientId, clientId).first<{ id: number; number: string; amount: number; currency: string; at: string; lead_id: number; before: number }>().catch(() => null);
+    .bind(clientId, clientId).first<{ id: number; number: string; amount: number; currency: string; at: string; lead_id: number; token: string | null; before: number }>().catch(() => null);
   if (!inv) return { ok: false, error: 'no_contract' };
   const months = Number((await db.prepare('SELECT value FROM settings WHERE key = ?').bind('period_' + inv.lead_id).first<{ value: string }>().catch(() => null))?.value) || 1;
-  const used = (await db.prepare(`SELECT 1 AS x FROM events WHERE kind = 'withdrawal' AND path LIKE ? LIMIT 1`).bind(`client:${clientId}:%guarantee%`).first().catch(() => null)) != null;
   const q = refundQuote({
     country, kind: 'subscription', paid: inv.amount, paidAt: inv.at.replace(' ', 'T') + 'Z', periodDays: months * 30,
-    firstPlanPayment: inv.before === 0, guaranteeUsedBefore: used, immediateStart: false, contentAck: false, contentDelivered: false, // no separate «start now» consent is collected yet → safest reading: nothing is owed for early use
+    firstPlanPayment: inv.before === 0, guaranteeUsedBefore: false, immediateStart: await startRequested(db, inv.token), contentAck: false, contentDelivered: false,
   });
   if (!commit) return { ok: true, contract: inv.number, currency: inv.currency, ...q };
   const at = new Date().toISOString();
@@ -86,4 +90,11 @@ export async function withdrawal(db: DB, clientId: number, country: string | nul
     .bind(`client:${clientId}:inv:${inv.number}:${q.reason}:refund:${q.refund}:${lang}:${at}`.slice(0, 250), country).run().catch(() => {});
   await notify?.(`↩️ Отказ от договора: клиент #${clientId}, счёт ${inv.number}, ${inv.amount} ${inv.currency}. К возврату ${q.refund} (${q.reason}). Сделать возврат в банке/у провайдера и отменить комиссию партнёра.`);
   return { ok: true, contract: inv.number, currency: inv.currency, at, ...q };
+}
+
+/** The checkout records `…:start:1` in the consent event of the invoice when the customer ticked «start at once». */
+export async function startRequested(db: DB, token: string | null): Promise<boolean> {
+  if (!token) return false;
+  const r = await db.prepare(`SELECT path FROM events WHERE kind = 'consent' AND path LIKE ? ORDER BY rowid DESC LIMIT 1`).bind(`inv:${token.slice(0, 8)}:%`).first<{ path: string }>().catch(() => null);
+  return !!r?.path && r.path.includes(':start:1');
 }

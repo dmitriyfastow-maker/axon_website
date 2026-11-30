@@ -90,13 +90,20 @@ describe('wsLimits: the 40% ceiling on the real volume (owner rule 30.11.2026)',
   const iso = (d: Date) => d.toISOString().slice(0, 19).replace('T', ' ');
   it('no welcome gift at all, even for an older invite', async () => {
     const l = await wsLimits(db2(iso(new Date(Date.now() - 3 * 864e5))), 7, 'pro');
-    expect(l.cap).toBe(11400);
+    expect(l.cap).toBe(5700); // no gift; first 14 days after the first payment: half of $114
     expect(l.gift).toBeUndefined();
+    expect(l.ramp?.share).toBe(0.5);
   });
   it('by a fresh link there is no +20% either', async () => {
     const l = await wsLimits(db2(iso(new Date())), 7, 'pro');
-    expect(l.cap).toBe(11400);
+    expect(l.cap).toBe(5700);
     expect(l.gift).toBeUndefined();
+  });
+  it('after the first 14 days the whole month is open', async () => {
+    const d = db2(null);
+    (d as any).prepare(`UPDATE invoices SET at = datetime('now', '-15 days')`).run && await (d as any).prepare(`UPDATE invoices SET at = datetime('now', '-15 days')`).run();
+    const l = await wsLimits(d, 7, 'pro');
+    expect(l.cap).toBe(11400); expect(l.ramp).toBeUndefined();
   });
   it('the loyalty bonus from the 4th month also stops at 40% ($119.60)', async () => {
     const l = await wsLimits(db2(null, 4), 7, 'pro');
@@ -123,15 +130,17 @@ import { isTestSale } from '../../worker/payouts';
 describe('test data never creates partner obligations', () => {
   it('a lead marked test, or a team-domain buyer or partner, is a test sale', async () => {
     const raw = new DatabaseSync(':memory:');
-    raw.exec(`CREATE TABLE leads (id INTEGER PRIMARY KEY, page TEXT, contact TEXT, ref TEXT);
+    raw.exec(`CREATE TABLE leads (id INTEGER PRIMARY KEY, page TEXT, contact TEXT, ref TEXT, client_id INTEGER);
+      CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT); INSERT INTO settings VALUES ('internal_client_ids', '9');
       CREATE TABLE links (slug TEXT, partner_id INTEGER); CREATE TABLE partners (id INTEGER PRIMARY KEY, email TEXT);
       INSERT INTO partners VALUES (1, 'test@vaxogroup.com'), (2, 'real@gmail.com'); INSERT INTO links VALUES ('a', 1), ('b', 2);
-      INSERT INTO leads VALUES (1, 'test', 'x@gmail.com', 'b'), (2, '/', 'buyer@gmail.com', 'a'), (3, '/', 'buyer@gmail.com', 'b'), (4, '/', 'qa@vaxogroup.com', 'b');`);
+      INSERT INTO leads VALUES (1, 'test', 'x@gmail.com', 'b', NULL), (2, '/', 'buyer@gmail.com', 'a', NULL), (3, '/', 'buyer@gmail.com', 'b', NULL), (4, '/', 'qa@vaxogroup.com', 'b', NULL), (5, '/', 'owner@gmail.com', 'b', 9);`);
     const stmt = (sql: string, a: unknown[] = []): any => ({ bind: (...x: unknown[]) => stmt(sql, x), first: async () => raw.prepare(sql).get(...(a as never[])) ?? null });
     const db = { prepare: (s: string) => stmt(s) } as never;
     expect(await isTestSale(db, 1)).toBe(true);
     expect(await isTestSale(db, 2)).toBe(true);
     expect(await isTestSale(db, 3)).toBe(false);
     expect(await isTestSale(db, 4)).toBe(true);
+    expect(await isTestSale(db, 5)).toBe(true); // owner-controlled account
   });
 });

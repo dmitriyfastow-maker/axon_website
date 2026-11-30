@@ -364,6 +364,9 @@ const ico = {
     u.disabled = false;
     const worst = meter(T.lim.month, S.usage.month || S.usage.week);
     u.replaceChildren(el('b', '', planName()), worst);
+    // 14-day withdrawal period after the first payment: half of the month's volume is open, the rest after day 14.
+    const rp = (S.usage as any).ramp as { share: number; until: string } | undefined;
+    if (rp && Date.parse(rp.until) > Date.now()) u.append(el('small', 'gift', (({ ru: 'Первые 14 дней открыта половина объёма месяца, остальное — с {d}', ua: 'Перші 14 днів відкрита половина обсягу місяця, решта — з {d}', en: 'Half of the month’s volume is open for the first 14 days, the rest from {d}' } as Record<string, string>)[lang] || '').replace('{d}', new Date(rp.until).toLocaleDateString(lang === 'en' ? 'en-GB' : 'uk-UA'))));
     // Welcome gift for those who came by an invite (Decision 57).
     const g = (S.usage as any).gift as { pct: number; until: string } | undefined;
     if (g || ME.invite?.friendBonus || (S.usage as any).invited) { const tb = el('a', 'gift', ({ ru: '🎁 Забрать 12 шаблонов ($67) бесплатно', ua: '🎁 Забрати 12 шаблонів ($67) безкоштовно' } as R)[lang] || '🎁 Get 12 templates ($67) free') as HTMLAnchorElement; tb.href = '#'; tb.onclick = async (e) => { e.preventDefault(); e.stopPropagation(); const { d } = await postJ('/api/ws/gift-bundle', { lang }); if (d?.url) location.href = d.url; }; u.append(tb); }

@@ -92,12 +92,14 @@ export const WELCOME = { pct: 50, paid: 20 };
  *  approves a design funded inside the friend's own 40% (audit/VAXO_BONUS_ECONOMICS.md). */
 export const WELCOME_GIFT_ON = false;
 export const INVITE_REWARDS_ON = false;
+/** Share of the month's volume open during the first 14 days after the first plan payment (refund protection). */
+export const RAMP_SHARE = 0.5;
 /** 40% ceiling (units = AI cents): plan + bonuses never above 40% of the month's payment; paid top-ups stay on top. */
 export const ceilingCap = (cap: number, price: number, share: number, paidTopup: number) =>
   price > 0 ? Math.min(cap, Math.round(price * share * 40) + paidTopup) : cap;
 /** Share of the monthly plan volume a prepaid month gets: what was really paid per month ÷ the monthly price. */
 export const prepaidShare = (months: number) => 1 - (PERIODS[months] ?? 0);
-export type Limits = { day: { pct: number; reset: string }; week: { pct: number; reset: string }; month: { pct: number; reset: string }; blocked: 'month' | null; packs: number[]; gift?: { pct: number; until: string }; invited?: boolean; friends?: number; cap?: number; base?: number; bonus?: number };
+export type Limits = { day: { pct: number; reset: string }; week: { pct: number; reset: string }; month: { pct: number; reset: string }; blocked: 'month' | null; packs: number[]; gift?: { pct: number; until: string }; ramp?: { share: number; until: string }; invited?: boolean; friends?: number; cap?: number; base?: number; bonus?: number };
 export async function wsLimits(db: DB, clientId: number, plan: string): Promise<Limits> {
   const now = new Date();
   const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)), next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
@@ -146,14 +148,24 @@ export async function wsLimits(db: DB, clientId: number, plan: string): Promise<
   const planBase = (MONTH_CAPS[plan] ?? MONTH_CAPS.start) * paidShare * mult;
   const own = Math.round(planBase * (1 + (gift ? giftPct : 0) / 100) + cashback);
   const legacyInvites = Math.round(planBase * bankPct / 100 + forFriends + proTop);
-  let cap = (plan === 'start' ? own : ceilingCap(own, PLAN_PRICES[plan] ?? 0, paidShare, 0)) + legacyInvites + extra * TOPUP_RATE;
+  let ownCap = plan === 'start' ? own : ceilingCap(own, PLAN_PRICES[plan] ?? 0, paidShare, 0);
+  // 14-day withdrawal (terms §4.2, 30.11.2026): during the first 14 days after the FIRST plan payment half of the month's
+  // volume is open, the rest after day 14. Never below the time-proportional share (14 of 30 days = 47%), and it caps what
+  // a refund after heavy use can cost (Ultra: $119 → about $62). Renewals are not affected.
+  let ramp: { share: number; until: string } | undefined;
+  if (plan !== 'start' && paidMonths === 1) {
+    const first = (await db.prepare(`SELECT MIN(i.at) AS at FROM invoices i JOIN leads l ON l.id = i.lead_id WHERE l.client_id = ? AND i.status = 'paid' AND i.description LIKE 'Vaxo %subscription%'`).bind(clientId).first<{ at: string | null }>().catch(() => null))?.at;
+    const until = first ? Date.parse(first.replace(' ', 'T') + 'Z') + 14 * 864e5 : 0;
+    if (until > Date.now()) { ownCap = Math.round(ownCap * RAMP_SHARE); ramp = { share: RAMP_SHARE, until: new Date(until).toISOString() }; }
+  }
+  let cap = ownCap + legacyInvites + extra * TOPUP_RATE;
   if (!(cap > 0)) cap = 1;
   const used = (await db.prepare('SELECT COALESCE(SUM(work), 0) AS n FROM ws_work WHERE client_id = ? AND at >= ?').bind(clientId, start.toISOString().slice(0, 19).replace('T', ' ')).first<{ n: number }>().catch(() => null))?.n ?? 0;
   const m = { pct: Math.min(100, Math.round((used / cap) * 100)), reset: next.toISOString() };
   // P1: the person sees what their volume is made of — the plan itself and the bonuses on top (in % of the plan).
   const base = Math.round((MONTH_CAPS[plan] ?? MONTH_CAPS.start) * paidShare);
   const bonus = Math.max(0, Math.round(((cap - base) / base) * 100));
-  return { cap, base, bonus, day: m, week: m, month: m, blocked: used >= cap ? 'month' : null, packs: plan === 'start' ? [] : TOPUP_PACKS, ...(gift ? { gift } : {}), ...(ref ? { invited: true } : {}), ...(forFriends ? { friends: friends.length } : {}) };
+  return { cap, base, bonus, day: m, week: m, month: m, blocked: used >= cap ? 'month' : null, packs: plan === 'start' ? [] : TOPUP_PACKS, ...(gift ? { gift } : {}), ...(ramp ? { ramp } : {}), ...(ref ? { invited: true } : {}), ...(forFriends ? { friends: friends.length } : {}) };
 }
 export async function wsLimitsOld(db: DB, clientId: number, plan: string) {
   const w = windows();

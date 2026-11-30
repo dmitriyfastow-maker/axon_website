@@ -80,7 +80,7 @@ export function speaks(t: string): string {
 // a paid strategy session): they contradicted Decisions 50/52 and made Vax quote "$150-400 one-time" for a site.
 const WS_FACTS = `ABOUT VAXO (use only these facts about Vaxo itself; if something is not here, say you are not sure and offer hello@vaxogroup.com):
 - Vaxo is a product for everyone, from everyday tasks to companies: a person writes a task in their own words and Vax does it here: sites with booking and payments, a CRM, an AI consultant, a partner programme, texts, plans, calculations, pictures, documents.
-- Pricing is only the plans described above; there are no separate Vaxo build fees, staged payments or paid strategy sessions. The plan renews by itself, a reminder comes 3 days before, cancel with one button in the profile; changed your mind within 14 days of the first payment: a full refund (vaxogroup.com/refunds/).
+- Pricing is only the plans described above; there are no separate Vaxo build fees, staged payments or paid strategy sessions. The plan renews by itself, a reminder comes 3 days before, cancel with one button in the profile; changed your mind within 14 days of the first payment: the price back minus the days already used, no fees deducted; during those 14 days half of the month's volume is open (vaxogroup.com/refunds/).
 - Partner programme (18+, vaxogroup.com/partners/): 50% of a client's whole first payment, 30% of every later payment, plus 10% of what partners you invited earn; money is released after 14 days.
 - Real cases only: AiPro Partners, TrichoTech. Never invent other clients, numbers, reviews or guarantees.
 - Shop (vaxogroup.com/shop/): ready templates and AI kits; free calculators at vaxogroup.com/tools/.`;
@@ -491,7 +491,7 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
     // person's volume for a paying client, the platform's free budget for the free plan and guests.
     const imgUsd = fluxUsd() + 0.0005, gk = { grp: crypto.randomUUID() };
     let gh: Hold | null = null;
-    if (me && imgPlan !== 'start') { const al = await allotFor(db, me.id, imgPlan, (await wsLimits(db, me.id, imgPlan)).cap ?? 0); gh = await reserve(db, { client: me.id, provider: 'workers_ai', op: 'image', est: imgUsd, grp: gk.grp, abs: al.abs, g: al.g }); }
+    if (me && imgPlan !== 'start') { const wl = await wsLimits(db, me.id, imgPlan); const al = await allotFor(db, me.id, imgPlan, wl.cap ?? 0, wl.ramp?.share ?? 1); gh = await reserve(db, { client: me.id, provider: 'workers_ai', op: 'image', est: imgUsd, grp: gk.grp, abs: al.abs, g: al.g }); }
     else gh = await reserve(db, { client: me?.id ?? 0, provider: 'workers_ai', op: 'image', est: imgUsd, grp: gk.grp, payer: 'platform', abs: 0, g: 0 });
     if (!gh) return out(me && imgPlan !== 'start' ? 402 : 429, { ok: false, error: me && imgPlan !== 'start' ? 'volume' : 'hour', chat });
     const pic = await drawImage(ai, db, said, lang, leadIds.length ? 'client:' + leadIds[0] : ip, leadIds.length ? IMG_CAP[imgPlan] ?? 40 : 10, imgPlan !== 'start').catch((e) => { console.error('[ws image]', e); return null; });

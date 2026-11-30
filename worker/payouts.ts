@@ -11,13 +11,17 @@ import { firstReferral } from './referrals.js';
 export const NET = 0.935;
 
 /** Test and internal data never create partner obligations (owner, 30.11.2026): a lead marked as test, a buyer or a partner
- *  on the team's own domain. */
+ *  on the team's own domain, or an owner-controlled account. */
 export async function isTestSale(db: DB, leadId: number): Promise<boolean> {
-  const r = await db.prepare(`SELECT d.page, lower(d.contact) AS c, lower(rp.email) AS pe FROM leads d LEFT JOIN links k ON k.slug = d.ref
-    LEFT JOIN partners rp ON rp.id = k.partner_id WHERE d.id = ?`).bind(leadId).first<{ page: string | null; c: string | null; pe: string | null }>().catch(() => null);
+  const r = await db.prepare(`SELECT d.page, lower(d.contact) AS c, lower(rp.email) AS pe, d.client_id AS cid, rp.id AS pid FROM leads d LEFT JOIN links k ON k.slug = d.ref
+    LEFT JOIN partners rp ON rp.id = k.partner_id WHERE d.id = ?`).bind(leadId).first<{ page: string | null; c: string | null; pe: string | null; cid: number | null; pid: number | null }>().catch(() => null);
   if (!r) return false;
   const internal = (e: string | null) => !!e && (/@vaxogroup\.com$/.test(e) || /^test/.test(e));
-  return r.page === 'test' || internal(r.c) || internal(r.pe);
+  // Owner-controlled accounts (settings internal_client_ids / internal_partner_ids, owner confirmed 30.11.2026): their
+  // purchases are real money for the tax register but never create partner obligations or count as customers.
+  const ids = async (k: string) => ((await db.prepare('SELECT value FROM settings WHERE key = ?').bind(k).first<{ value: string }>().catch(() => null))?.value || '').split(',').map(Number).filter(Boolean);
+  const own = (r.cid != null && (await ids('internal_client_ids')).includes(r.cid)) || (r.pid != null && (await ids('internal_partner_ids')).includes(r.pid));
+  return r.page === 'test' || internal(r.c) || internal(r.pe) || own;
 }
 
 export async function createPayouts(db: DB, leadId: number) {

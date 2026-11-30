@@ -129,7 +129,7 @@ export async function routeFor(db: DB, o: { leadId: number | null; clientId: num
     const cid = o.clientId || (await db.prepare('SELECT client_id FROM leads WHERE id = ?').bind(o.leadId).first<{ client_id: number | null }>().catch(() => null))?.client_id || -(o.leadId as number);
     const lim = cid > 0 ? await wsLimits(db, cid, o.plan).catch(() => null) : null;
     const { MONTH_CAPS } = await import('./allowance.js');
-    const al = await allotFor(db, cid, o.plan, lim?.cap ?? MONTH_CAPS[o.plan] ?? 0);
+    const al = await allotFor(db, cid, o.plan, lim?.cap ?? MONTH_CAPS[o.plan] ?? 0, lim?.ramp?.share ?? 1);
     gate = { client: cid, abs: al.abs, g: al.g, grp: crypto.randomUUID() };
     s = { lead: al.spent, all: all.usd - all.free, pool: monthPool(paying.map((r) => r.plan)), cap: al.abs };
   } else {

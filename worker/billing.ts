@@ -124,9 +124,9 @@ export async function monthlyBilling(db: DB, notify?: Notify) {
 }
 
 const FIRST_INVOICE: Record<string, string> = {
-  ru: 'Спасибо, что выбрали тариф {plan}! Счёт на {period} (${amount}) уже здесь: оплата картой, Apple Pay или Google Pay в пару касаний. Пока счёт не оплачен, работает бесплатный уровень. Не понравится — вернём деньги в течение 14 дней.',
-  ua: 'Дякуємо, що обрали тариф {plan}! Рахунок на {period} (${amount}) уже тут: оплата карткою, Apple Pay або Google Pay за пару дотиків. Поки рахунок не сплачено, працює безкоштовний рівень. Не сподобається — повернемо гроші протягом 14 днів.',
-  en: 'Thank you for choosing the {plan} plan! The invoice for {period} (${amount}) is here: pay by card, Apple Pay or Google Pay in a couple of taps. Until it is paid, the free level works. Not happy? We refund within 14 days.',
+  ru: 'Спасибо, что выбрали тариф {plan}! Счёт на {period} (${amount}) уже здесь: оплата картой, Apple Pay или Google Pay в пару касаний. Пока счёт не оплачен, работает бесплатный уровень. Передумаете в первые 14 дней — вернём цену за вычетом прошедших дней.',
+  ua: 'Дякуємо, що обрали тариф {plan}! Рахунок на {period} (${amount}) уже тут: оплата карткою, Apple Pay або Google Pay за пару дотиків. Поки рахунок не сплачено, працює безкоштовний рівень. Передумаєте в перші 14 днів — повернемо ціну за вирахуванням днів, що минули.',
+  en: 'Thank you for choosing the {plan} plan! The invoice for {period} (${amount}) is here: pay by card, Apple Pay or Google Pay in a couple of taps. Until it is paid, the free level works. Changed your mind within 14 days? We refund the price minus the days used.',
 };
 const TRIAL_END: Record<string, string> = {
   ru: 'Ваш бесплатный месяц с тарифом {plan} подходит к концу. Если хотите продолжить — счёт уже в кабинете, оплата картой в пару касаний. Если нет — ничего делать не нужно: тариф просто закончится, а всё сделанное останется у вас.',

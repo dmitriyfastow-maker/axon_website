@@ -114,3 +114,38 @@ describe('cost ceilings', () => {
   it('web searches are in the price', () => expect(claudeCeiling('claude-sonnet-5-5', 0, 0, 2)).toBeCloseTo(24000 * 2.5 / 1e6 + 0.02, 6));
   it('a picture costs a fraction of a cent', () => expect(fluxUsd()).toBeCloseTo(4 * 0.0000528 + 4 * 0.0001056, 8));
 });
+
+import { refreshForecasts } from '../../worker/gate';
+describe('pool boost (Mode B): extra volume only from truly free capacity', () => {
+  let db: ReturnType<typeof d1>;
+  beforeEach(() => { db = d1(); });
+  const ask = (client: number, est: number, abs: number, g: number) => ({ client, provider: 'anthropic', op: 'test', est, abs, g, grp: 'b' + client });
+  const lateInMonth = () => { const n = new Date(); return new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), 26, 12)); };
+  const setup = async () => {
+    const heavy = await allotFor(db as never, 1, 'care', 1425); // Pro, guarantee $14.25
+    const quiet: { abs: number; g: number }[] = [];
+    for (let c = 2; c <= 11; c++) quiet.push(await allotFor(db as never, c, 'care', 1425)); // 10 quiet Pro users
+    for (let c = 2; c <= 11; c++) { const h = await reserve(db as never, ask(c, 1, quiet[0].abs, quiet[0].g)); await settle(db as never, h!, 1); } // $1 each
+    const h = await reserve(db as never, ask(1, heavy.abs, heavy.abs, heavy.g)); await settle(db as never, h!, heavy.abs); // heavy used everything
+    return { heavy, quiet };
+  };
+  it('off by default: nobody goes above their own limit', async () => {
+    const { heavy } = await setup();
+    await refreshForecasts(db as never, lateInMonth());
+    expect(await reserve(db as never, ask(1, 1, heavy.abs, heavy.g))).toBeNull();
+  });
+  it('on: late in the month the heavy user gets extra from quiet users\' forecast slack, at most half of their guarantee', async () => {
+    const { heavy } = await setup();
+    db.raw.exec(`INSERT INTO settings VALUES ('pool_boost', '1')`);
+    await refreshForecasts(db as never, lateInMonth());
+    expect(await reserve(db as never, ask(1, 5, heavy.abs, heavy.g))).not.toBeNull();
+    expect(await reserve(db as never, ask(1, 5, heavy.abs, heavy.g))).toBeNull(); // 5 + 5 > 0.5 × 14.25 boost cap
+  });
+  it('a quiet user still gets their whole guarantee after others were boosted', async () => {
+    const { heavy, quiet } = await setup();
+    db.raw.exec(`INSERT INTO settings VALUES ('pool_boost', '1')`);
+    await refreshForecasts(db as never, lateInMonth());
+    await reserve(db as never, ask(1, 5, heavy.abs, heavy.g));
+    expect(await reserve(db as never, ask(2, quiet[0].g - 1, quiet[0].abs, quiet[0].g))).not.toBeNull();
+  });
+});
