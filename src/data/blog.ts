@@ -14,6 +14,57 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'run-short-meeting-with-clear-next-steps',
+    date: '2026-11-30',
+    t: {
+      en: {
+        title: 'How to run a 30-minute meeting that ends with clear next steps', seo: 'Run a short meeting with clear next steps',
+        desc: 'Decide what the meeting must produce, send a short agenda, keep to time, write down decisions and tasks with an owner and a date, and send a summary within an hour.',
+        body: [
+          ['Why meetings drag on', ['Most long meetings have no clear goal. People talk, everyone agrees, and a week later nobody remembers who promised what. A good meeting ends with decisions and tasks, not just a conversation.']],
+          ['1. Decide what the meeting must produce', ['Write one sentence: “By the end we will have …” — a decision, a plan, a choice between options. If you cannot write it, you may not need a meeting at all: a message may be enough.']],
+          ['2. Send a short agenda the day before', ['Three or four points with minutes next to each, and what people should read or bring. Everyone arrives ready, and the first ten minutes are not spent catching up.']],
+          ['3. Invite only those who are needed', ['Those who decide and those who will do the work. Others can get the summary afterwards — that saves their time too.']],
+          ['4. Keep to time', ['Start on time, follow the agenda, and park side topics in a separate list for later. Five minutes before the end, move to next steps — even if not everything was discussed.']],
+          ['5. Every task gets an owner and a date', ['Not “we need to update the price list”, but “Anna updates the price list by Thursday”. A task without a name and a date usually does not get done.']],
+          ['6. Send a summary within an hour', ['Three short parts: what we decided, who does what by when, what remains open. Everyone has the same picture, and nobody has to rely on memory.']],
+          ['7. Check at the next meeting', ['Start by going through last time’s tasks: done, not done, what is blocking. This is what turns meetings into progress.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Make an agenda for a 30-minute meeting about launching the new menu” — and after the meeting paste your notes and write “turn this into a summary: decisions, tasks with owners and dates, open questions”. Vax will prepare both, and you can download them as Word or PDF. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Как провести встречу за 30 минут и выйти с понятными следующими шагами', seo: 'Как провести короткую встречу с понятным итогом',
+        desc: 'Решите, что встреча должна дать, разошлите короткую повестку, держите время, записывайте решения и задачи с ответственным и сроком и отправьте итог в течение часа.',
+        body: [
+          ['Почему встречи затягиваются', ['У большинства долгих встреч нет понятной цели. Все говорят, все согласны, а через неделю никто не помнит, кто что обещал. Хорошая встреча заканчивается решениями и задачами, а не просто разговором.']],
+          ['1. Решите, что встреча должна дать', ['Напишите одно предложение: «К концу у нас будет …» — решение, план, выбор из вариантов. Если не получается написать — возможно, встреча не нужна и хватит сообщения.']],
+          ['2. Разошлите короткую повестку накануне', ['Три-четыре пункта с минутами на каждый и что прочитать или принести. Все приходят готовыми, и первые десять минут не уходят на «а о чём мы».']],
+          ['3. Зовите только тех, кто нужен', ['Тех, кто решает, и тех, кто будет делать. Остальным можно прислать итог — так вы бережёте и их время.']],
+          ['4. Держите время', ['Начинайте вовремя, идите по повестке, посторонние темы записывайте в отдельный список «на потом». За пять минут до конца переходите к следующим шагам — даже если обсудили не всё.']],
+          ['5. У каждой задачи — ответственный и срок', ['Не «надо обновить прайс», а «Анна обновляет прайс до четверга». Задачу без имени и даты обычно никто не делает.']],
+          ['6. Отправьте итог в течение часа', ['Три коротких части: что решили, кто что делает и к какому сроку, что осталось открытым. У всех одна картина, и никому не нужно полагаться на память.']],
+          ['7. Проверьте на следующей встрече', ['Начните с задач прошлого раза: сделано, не сделано, что мешает. Именно это превращает встречи в движение вперёд.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Составь повестку на 30-минутную встречу о запуске нового меню», а после встречи вставьте свои заметки и напишите «сделай итог: решения, задачи с ответственными и сроками, открытые вопросы». Vax подготовит и то и другое, можно скачать в Word и PDF. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Як провести зустріч за 30 хвилин і вийти з зрозумілими наступними кроками', seo: 'Як провести коротку зустріч із зрозумілим підсумком',
+        desc: 'Вирішіть, що має дати зустріч, розішліть коротку повістку, тримайте час, записуйте рішення й завдання з відповідальним і терміном і надішліть підсумок протягом години.',
+        body: [
+          ['Чому зустрічі затягуються', ['У більшості довгих зустрічей немає зрозумілої мети. Усі говорять, усі згодні, а за тиждень ніхто не памʼятає, хто що обіцяв. Добра зустріч закінчується рішеннями й завданнями, а не просто розмовою.']],
+          ['1. Вирішіть, що має дати зустріч', ['Напишіть одне речення: «До кінця в нас буде …» — рішення, план, вибір із варіантів. Якщо не виходить написати — можливо, зустріч не потрібна й вистачить повідомлення.']],
+          ['2. Розішліть коротку повістку напередодні', ['Три-чотири пункти з хвилинами на кожен і що прочитати чи принести. Усі приходять готовими, і перші десять хвилин не йдуть на «а про що ми».']],
+          ['3. Кличте лише тих, хто потрібен', ['Тих, хто вирішує, і тих, хто робитиме. Іншим можна надіслати підсумок — так ви бережете і їхній час.']],
+          ['4. Тримайте час', ['Починайте вчасно, йдіть за повісткою, сторонні теми записуйте в окремий список «на потім». За пʼять хвилин до кінця переходьте до наступних кроків — навіть якщо обговорили не все.']],
+          ['5. У кожного завдання — відповідальний і термін', ['Не «треба оновити прайс», а «Анна оновлює прайс до четверга». Завдання без імені й дати зазвичай ніхто не робить.']],
+          ['6. Надішліть підсумок протягом години', ['Три короткі частини: що вирішили, хто що робить і до якого терміну, що лишилося відкритим. У всіх одна картина, і нікому не треба покладатися на памʼять.']],
+          ['7. Перевірте на наступній зустрічі', ['Почніть із завдань минулого разу: зроблено, не зроблено, що заважає. Саме це перетворює зустрічі на рух уперед.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Склади повістку на 30-хвилинну зустріч про запуск нового меню», а після зустрічі вставте свої нотатки й напишіть «зроби підсумок: рішення, завдання з відповідальними й термінами, відкриті питання». Vax підготує і те, і інше, можна завантажити у Word і PDF. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'plan-your-week-in-20-minutes',
     date: '2026-11-30',
     t: {
