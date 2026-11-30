@@ -14,6 +14,57 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'write-email-that-gets-a-reply',
+    date: '2026-11-30',
+    t: {
+      en: {
+        title: 'How to write an email that gets a reply: one ask, short, easy to answer', seo: 'Write an email that gets a reply',
+        desc: 'Put the ask in the subject and the first line, keep it under ten lines, give only the context needed to decide, make the answer one word or one click, and follow up once politely.',
+        body: [
+          ['Why emails go unanswered', ['Usually not because people are rude. The email is long, the ask is hidden in the fourth paragraph, and answering it takes work. People postpone such emails — and forget them.']],
+          ['1. The subject says what you need', ['Not “Question” or “Hello”, but “Can we move Friday’s meeting to 15:00?” or “Invoice 112 — please confirm the amount”. The reader should know what is wanted before opening.']],
+          ['2. The ask goes first', ['The first line is the request or the main news. Context comes after it, not before. If someone reads only one line, they still know what to do.']],
+          ['3. Short: under ten lines', ['Keep only what is needed to decide: what, by when, why it matters. Everything else can go in an attachment or a link.']],
+          ['4. Make the answer easy', ['Offer options: “Tuesday 10:00 or Wednesday 14:00?”, “Reply “yes” and I will send the contract”. The easier the answer, the faster it comes.']],
+          ['5. One email — one topic', ['Two unrelated questions in one email means one of them gets lost. Better two short emails with clear subjects.']],
+          ['6. Polite and calm tone', ['No pressure, no all-caps, no “URGENT!!!”. Thank the person for their time and say what happens next.']],
+          ['7. One follow-up', ['If there is no answer in a few working days, reply in the same thread with one line: “Just bringing this up — is Tuesday still fine?”. Once is enough.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Write a short email to my landlord asking to postpone the rent payment by a week” — Vax will write the subject and the text in your tone, and shorten or soften it on request. You can copy it or download it as Word or PDF. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Как написать письмо, на которое ответят: одна просьба, коротко, легко ответить', seo: 'Письмо, на которое ответят: правила',
+        desc: 'Просьба — в теме и первой строке, письмо короче десяти строк, только нужное для решения, ответ — одно слово или один клик, и одно вежливое напоминание.',
+        body: [
+          ['Почему на письма не отвечают', ['Обычно не из грубости. Письмо длинное, просьба спрятана в четвёртом абзаце, а чтобы ответить, нужно поработать. Такие письма откладывают — и забывают.']],
+          ['1. В теме — что вам нужно', ['Не «Вопрос» и не «Здравствуйте», а «Можно перенести встречу в пятницу на 15:00?» или «Счёт 112 — подтвердите сумму». Человек должен понять, чего от него хотят, ещё до открытия.']],
+          ['2. Просьба — первой', ['Первая строка — просьба или главная новость. Подробности — после неё, а не до. Даже если прочитают одну строку, будет понятно, что делать.']],
+          ['3. Коротко: до десяти строк', ['Оставьте только то, что нужно для решения: что, к какому сроку, почему это важно. Остальное — во вложение или по ссылке.']],
+          ['4. Сделайте ответ лёгким', ['Предложите варианты: «Вторник 10:00 или среда 14:00?», «Ответьте «да» — и я пришлю договор». Чем проще ответить, тем быстрее ответят.']],
+          ['5. Одно письмо — одна тема', ['Два несвязанных вопроса в одном письме — один из них потеряется. Лучше два коротких письма с понятными темами.']],
+          ['6. Вежливо и спокойно', ['Без давления, без капслока и «СРОЧНО!!!». Поблагодарите за время и скажите, что будет дальше.']],
+          ['7. Одно напоминание', ['Если ответа нет несколько рабочих дней, ответьте в той же переписке одной строкой: «Напоминаю — вторник всё ещё подходит?». Одного раза достаточно.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Напиши короткое письмо хозяину квартиры с просьбой перенести оплату аренды на неделю» — Vax напишет тему и текст в вашем тоне, а по просьбе сократит или смягчит. Можно скопировать или скачать в Word и PDF. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Як написати лист, на який дадуть відповідь: одне прохання, коротко, легко відповісти', seo: 'Лист, на який відповідають: правила',
+        desc: 'Прохання — у темі й першому рядку, лист коротший за десять рядків, лише потрібне для рішення, відповідь — одне слово або один клік, і одне ввічливе нагадування.',
+        body: [
+          ['Чому на листи не відповідають', ['Зазвичай не через грубість. Лист довгий, прохання сховане в четвертому абзаці, а щоб відповісти, треба попрацювати. Такі листи відкладають — і забувають.']],
+          ['1. У темі — що вам потрібно', ['Не «Питання» і не «Добрий день», а «Чи можна перенести зустріч у пʼятницю на 15:00?» або «Рахунок 112 — підтвердіть суму». Людина має зрозуміти, чого від неї хочуть, ще до відкриття.']],
+          ['2. Прохання — першим', ['Перший рядок — прохання або головна новина. Подробиці — після нього, а не до. Навіть якщо прочитають один рядок, буде зрозуміло, що робити.']],
+          ['3. Коротко: до десяти рядків', ['Залиште лише те, що потрібно для рішення: що, до якого терміну, чому це важливо. Решту — у вкладення або за посиланням.']],
+          ['4. Зробіть відповідь легкою', ['Запропонуйте варіанти: «Вівторок 10:00 чи середа 14:00?», «Відповідайте «так» — і я надішлю договір». Що простіше відповісти, то швидше відповідають.']],
+          ['5. Один лист — одна тема', ['Два непов’язані питання в одному листі — одне з них загубиться. Краще два короткі листи зі зрозумілими темами.']],
+          ['6. Ввічливо і спокійно', ['Без тиску, без капслоку і «ТЕРМІНОВО!!!». Подякуйте за час і скажіть, що буде далі.']],
+          ['7. Одне нагадування', ['Якщо відповіді немає кілька робочих днів, відповідайте в тому ж листуванні одним рядком: «Нагадую — вівторок досі підходить?». Одного разу достатньо.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Напиши короткий лист власнику квартири з проханням перенести оплату оренди на тиждень» — Vax напише тему й текст у вашому тоні, а на прохання скоротить або пом’якшить. Можна скопіювати або завантажити у Word і PDF. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'make-presentation-in-one-hour-with-ai',
     date: '2026-11-29',
     t: {
