@@ -42,7 +42,7 @@ const FH = {
   ru: { name: 'Введите имя.', email: 'Введите почту, например name@gmail.com.', password: 'В пароле нужно минимум 8 символов.', adult: 'Отметьте «Мне 18 лет или больше».', rules: 'Отметьте, что принимаете правила партнёров.' },
   ua: { name: 'Введіть імʼя.', email: 'Введіть пошту, наприклад name@gmail.com.', password: 'У паролі потрібно щонайменше 8 символів.', adult: 'Позначте «Мені 18 років або більше».', rules: 'Позначте, що приймаєте правила партнерів.' },
 }[lang];
-const PT = ({
+const PTERMS = ({
   en: { h: 'Partner terms updated (30 November 2026)', p: 'One level: 50% of a client’s first payment and 30% of renewals, only to the partner whose link the client signed up and bought by. No team bonus. Payouts from $20 to a FOP account, a Ukrainian card, Wise, Payoneer or a bank. Please read and accept to receive commissions.', read: 'Read the terms', ok: 'I accept the updated terms' },
   ru: { h: 'Условия партнёрства обновлены (30 ноября 2026)', p: 'Один уровень: 50% первой оплаты клиента и 30% продлений — только партнёру, по чьей ссылке клиент зарегистрировался и купил. Командного бонуса нет. Выплаты от $20 на счёт ФОП, карту в Украине, Wise, Payoneer или банк. Прочитайте и примите, чтобы получать комиссии.', read: 'Читать условия', ok: 'Принимаю обновлённые условия' },
   ua: { h: 'Умови партнерства оновлено (30 листопада 2026)', p: 'Один рівень: 50% першої оплати клієнта й 30% продовжень — лише партнеру, за чиїм посиланням клієнт зареєструвався й купив. Командного бонусу немає. Виплати від $20 на рахунок ФОП, картку в Україні, Wise, Payoneer або банк. Прочитайте й прийміть, щоб отримувати комісії.', read: 'Читати умови', ok: 'Приймаю оновлені умови' },
@@ -169,7 +169,7 @@ const js = { ...c.js, of: c.home.of, allDone: c.home.allDone, road: ROAD, levels
           </div>
         </div>
         <div class="card mclients" data-mclients hidden><b data-mclients-h></b><small class="mut" data-mclients-p></small><div class="mctbl" data-mclients-body></div></div>
-        <div class="card pterms" data-pterms hidden><b>📄 {PT.h}</b><p class="mut small">{PT.p}</p><p><a href={lang === 'en' ? '/partner-terms/' : `/${lang}/partner-terms/`} target="_blank" rel="noopener">{PT.read}</a></p><button type="button" class="cta sm" data-pterms-ok>{PT.ok}</button></div>
+        <div class="card pterms" data-pterms hidden><b>📄 {PTERMS.h}</b><p class="mut small">{PTERMS.p}</p><p><a href={lang === 'en' ? '/partner-terms/' : `/${lang}/partner-terms/`} target="_blank" rel="noopener">{PTERMS.read}</a></p><button type="button" class="cta sm" data-pterms-ok>{PTERMS.ok}</button></div>
         <div class="card msteps"><b>🚀 {MC.start}</b><ol>{MC.steps.map((x, i) => <li><span>{i + 1}</span>{x}</li>)}</ol></div>
         <dialog class="store" data-store>
           <header><b>{MC.storeH} · 🦝 <span data-store-vx>0</span></b><button type="button" data-store-x>×</button></header>
