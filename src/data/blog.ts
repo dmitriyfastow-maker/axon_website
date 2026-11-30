@@ -14,6 +14,57 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'plan-your-week-in-20-minutes',
+    date: '2026-11-30',
+    t: {
+      en: {
+        title: 'How to plan your week in 20 minutes: three priorities, real time, a buffer', seo: 'Plan your week in 20 minutes',
+        desc: 'Empty your head into one list, pick three things that matter this week, put them into the calendar as time blocks, leave a buffer for the unexpected, and check the plan for five minutes each evening.',
+        body: [
+          ['Why to-do lists do not work on their own', ['A list grows faster than it shrinks. It mixes the important with the small, and it says nothing about when you will actually do each thing. A plan is a list plus time.']],
+          ['1. Empty your head (5 minutes)', ['Write down everything you need to do: work, home, calls, payments, people to answer. Do not sort yet — just get it out of your head and onto one page.']],
+          ['2. Pick three priorities', ['Ask: what three things, if done, will make this week a good one? Only three. Everything else is secondary and gets done around them.']],
+          ['3. Give each priority a time slot', ['Put each priority into the calendar as a block: “Tuesday 9:00–11:00 — price list for the website”. A task with a time slot gets done far more often than a task “sometime this week”.']],
+          ['4. Group the small things', ['Calls, emails and payments go into one or two short blocks a day, not scattered between important work.']],
+          ['5. Leave a buffer', ['Fill no more than about two thirds of the day. Something unexpected always comes up — the buffer keeps the whole plan from collapsing.']],
+          ['6. Say no to something', ['Look at what does not fit and decide honestly: postpone, hand over or drop it. That is part of planning too.']],
+          ['7. Five minutes every evening', ['Check what is done and move what is not to a new slot. On Friday, look back: what worked, what to change next week.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Here is everything I need to do this week — make a plan with three priorities and time slots, I work 9 to 18” — Vax will sort the list, suggest a schedule with a buffer and rebuild it if something changes. You can download it as Word or PDF. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Как спланировать неделю за 20 минут: три главных дела, реальное время, запас', seo: 'Как спланировать неделю за 20 минут',
+        desc: 'Выгрузите все дела в один список, выберите три главных на неделю, поставьте их в календарь блоками времени, оставьте запас на неожиданное и проверяйте план 5 минут каждый вечер.',
+        body: [
+          ['Почему список дел сам по себе не работает', ['Список растёт быстрее, чем уменьшается. В нём главное перемешано с мелочами, и он не говорит, когда вы всё это сделаете. План — это список плюс время.']],
+          ['1. Выгрузите всё из головы (5 минут)', ['Запишите всё, что нужно сделать: работа, дом, звонки, оплаты, кому ответить. Пока не сортируйте — просто перенесите из головы на одну страницу.']],
+          ['2. Выберите три главных дела', ['Спросите себя: какие три дела, если их сделать, сделают эту неделю удачной? Только три. Остальное — второстепенное и делается вокруг них.']],
+          ['3. Дайте каждому главному делу время', ['Поставьте каждое в календарь блоком: «Вторник 9:00–11:00 — прайс для сайта». Дело со своим временем делается гораздо чаще, чем дело «когда-нибудь на неделе».']],
+          ['4. Соберите мелочи вместе', ['Звонки, письма и оплаты — в один-два коротких блока в день, а не вперемешку с важной работой.']],
+          ['5. Оставьте запас', ['Занимайте не больше примерно двух третей дня. Неожиданное случается всегда — запас не даёт развалиться всему плану.']],
+          ['6. Чему-то скажите «нет»', ['Посмотрите, что не помещается, и честно решите: перенести, передать или убрать. Это тоже часть планирования.']],
+          ['7. Пять минут каждый вечер', ['Отметьте сделанное, несделанное перенесите на новое время. В пятницу оглянитесь: что сработало, что поменять на следующей неделе.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Вот все мои дела на неделю — составь план с тремя главными делами и временем, я работаю с 9 до 18» — Vax разберёт список, предложит расписание с запасом и перестроит его, если что-то поменяется. Можно скачать в Word и PDF. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Як спланувати тиждень за 20 хвилин: три головні справи, реальний час, запас', seo: 'Як спланувати тиждень за 20 хвилин',
+        desc: 'Вивантажте всі справи в один список, оберіть три головні на тиждень, поставте їх у календар блоками часу, залиште запас на несподіване й перевіряйте план 5 хвилин щовечора.',
+        body: [
+          ['Чому список справ сам по собі не працює', ['Список росте швидше, ніж зменшується. У ньому головне перемішане з дрібницями, і він не каже, коли ви все це зробите. План — це список плюс час.']],
+          ['1. Вивантажте все з голови (5 хвилин)', ['Запишіть усе, що треба зробити: робота, дім, дзвінки, оплати, кому відповісти. Поки не сортуйте — просто перенесіть із голови на одну сторінку.']],
+          ['2. Оберіть три головні справи', ['Запитайте себе: які три справи, якщо їх зробити, зроблять цей тиждень вдалим? Лише три. Решта — другорядне й робиться навколо них.']],
+          ['3. Дайте кожній головній справі час', ['Поставте кожну в календар блоком: «Вівторок 9:00–11:00 — прайс для сайту». Справа зі своїм часом робиться набагато частіше, ніж справа «колись цього тижня».']],
+          ['4. Зберіть дрібниці разом', ['Дзвінки, листи й оплати — в один-два короткі блоки на день, а не впереміш із важливою роботою.']],
+          ['5. Залиште запас', ['Займайте не більше приблизно двох третин дня. Несподіване трапляється завжди — запас не дає розвалитися всьому плану.']],
+          ['6. Чомусь скажіть «ні»', ['Подивіться, що не вміщається, і чесно вирішіть: перенести, передати чи прибрати. Це теж частина планування.']],
+          ['7. Пʼять хвилин щовечора', ['Позначте зроблене, незроблене перенесіть на новий час. У пʼятницю озирніться: що спрацювало, що змінити наступного тижня.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Ось усі мої справи на тиждень — склади план із трьома головними справами й часом, я працюю з 9 до 18» — Vax розбере список, запропонує розклад із запасом і перебудує його, якщо щось зміниться. Можна завантажити у Word і PDF. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'write-email-that-gets-a-reply',
     date: '2026-11-30',
     t: {
