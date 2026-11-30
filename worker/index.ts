@@ -54,6 +54,7 @@ import { notifyOwnerChat } from './ownerchat.js';
 import { gradePending, pruneBots, maybeDigest, qcSweep, summarizeClients, trackEvent, trackUx, trackView, triageLead } from './autopilot.js';
 
 interface Env extends LeadEnv, CabinetEnv {
+  CREEM_WEBHOOK_SECRET?: string;
   VAX_TASKS?: { create(o: { id?: string; params: unknown }): Promise<unknown> };
   BROWSER?: unknown;
   ASSETS: { fetch(request: Request): Promise<Response> };
@@ -249,6 +250,18 @@ export default {
     if (url.pathname === '/api/level') return env.LEADS ? handleLevel(env.LEADS, request, env.AI).catch(() => json(503, { ok: false, error: 'soon' })) : json(503, { ok: false });
     if (url.pathname === '/api/lab/manage') return env.LEADS ? handleLabManage(env.LEADS, request, env.MONO_ACQ_TOKEN, notify, url.origin) : json(503, { ok: false });
     if (url.pathname === '/api/lab') return env.LEADS ? handleLab(env.LEADS, request, env.MONO_ACQ_TOKEN, notify, url.origin) : json(503, { ok: false });
+    // Creem (merchant of record): signed webhooks; 503 until the secret is set (after KYB and the test key).
+    if (url.pathname === '/api/creem/webhook') {
+      if (!env.LEADS) return json(503, { ok: false });
+      const db = env.LEADS; const { creemWebhook } = await import('./creem.js');
+      const { settleInvoice } = await import('./admin.js'); const { addRenewal, clawback } = await import('./payouts.js');
+      return creemWebhook(db, env.CREEM_WEBHOOK_SECRET, request, {
+        settle: async (id) => { await settleInvoice(db, env.AI, notify, id, 'card', url.origin); },
+        renewal: async (leadId, usd) => { await addRenewal(db, leadId, usd); },
+        clawback: async (leadId, reason) => { await clawback(db, leadId, reason); },
+        notify,
+      });
+    }
     if (url.pathname === '/api/mono/webhook') return env.LEADS ? monoWebhook(env.LEADS, env.MONO_ACQ_TOKEN, env.AI, notify, request) : json(503, { ok: false });
     if (url.pathname === '/api/file') return env.LEADS ? handleFileUpload(env.FILES, env.LEADS, request, env.AI, waitUntil) : json(503, { ok: false });
     // Short tracked links for bios (vaxogroup.com/go/<name>): count the click, then send the person on.

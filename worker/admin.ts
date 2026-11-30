@@ -192,6 +192,7 @@ export async function handleAdminApi(db: DB, request: Request, token: string | u
   if (path === '' && request.method === 'GET') return json(200, { ok: true, ...(await ownerOverview(db, notify)), payouts: await allPayouts(db), hq: HQ });
   // 📊 Экономика: live unit economics, editable costs, client referral review.
   if (path === 'economics' && request.method === 'GET') return json(200, { ok: true, ...(await economics(db)) });
+  if (path === 'creem/reconcile' && request.method === 'GET') return json(200, { ok: true, ...(await (await import('./creem.js')).reconcile(db, new URL(request.url).searchParams.get('month') || new Date().toISOString().slice(0, 7))) });
   if (path === 'pool' && request.method === 'GET') return json(200, { ok: true, ...(await (await import('./gate.js')).poolForecast(db)) });
   if (path === 'economics' && request.method === 'POST') return json(200, { ok: true, settings: await saveEconSettings(db, (await request.json().catch(() => ({}))) as Record<string, unknown>) });
   const refDecide = path.match(/^economics\/referral\/(\d+)$/);
