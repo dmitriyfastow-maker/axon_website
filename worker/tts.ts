@@ -17,6 +17,9 @@ export async function geminiKey(db: DB, adminToken?: string, envKey?: string): P
   return key || null;
 }
 export function forgetGeminiKey() { cached = null; }
+/** Gemini 2.5 Flash TTS (ai.google.dev pricing, checked 30.11.2026): $0.50 per 1M text tokens in, $10 per 1M audio tokens
+ *  out, 25 audio tokens per second. 16-bit mono PCM at 24 kHz = 48,000 bytes per second. Text: ≥ 1 token per 2 chars. */
+export const ttsUsd = (chars: number, pcmBytes: number, rate = 24000) => (Math.ceil(chars / 2) * 0.5 + (pcmBytes / (rate * 2)) * 25 * 10) / 1e6;
 
 /** 16-bit mono PCM → a WAV file the browser can play. */
 function wav(pcm: Uint8Array, rate = 24000): Uint8Array {
@@ -69,5 +72,7 @@ export async function handleTts(db: DB, request: Request, adminToken: string | u
   const style = ({ ru: 'Скажи тепло, живо и по-дружески, как настоящий человек', ua: 'Скажи тепло, жваво й по-дружньому, як справжня людина', en: 'Say it warmly and naturally, like a real person' } as Record<string, string>)[tl] || 'Say it warmly and naturally';
   const audio = await speakText(key, text, voice, style);
   if (!audio) return new Response(null, { status: 502 });
+  // Reserve Management: the voice is paid by VAXO from the prepaid Gemini balance, so every phrase goes to the ledger.
+  await import('./gate.js').then((g) => g.record(db, { provider: 'gemini', op: 'tts', usd: ttsUsd(text.length, audio.length - 44), payer: 'platform' })).catch(() => {});
   return new Response(audio, { headers: { 'Content-Type': 'audio/wav', 'Cache-Control': 'private, max-age=600' } });
 }

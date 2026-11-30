@@ -99,14 +99,44 @@ export const ceilingCap = (cap: number, price: number, share: number, paidTopup:
   price > 0 ? Math.min(cap, Math.round(price * share * 40) + paidTopup) : cap;
 /** Share of the monthly plan volume a prepaid month gets: what was really paid per month ÷ the monthly price. */
 export const prepaidShare = (months: number) => 1 - (PERIODS[months] ?? 0);
-export type Limits = { day: { pct: number; reset: string }; week: { pct: number; reset: string }; month: { pct: number; reset: string }; blocked: 'month' | null; packs: number[]; gift?: { pct: number; until: string }; ramp?: { share: number; until: string }; invited?: boolean; friends?: number; cap?: number; base?: number; bonus?: number };
+export type Limits = { day: { pct: number; reset: string }; week: { pct: number; reset: string }; month: { pct: number; reset: string }; blocked: 'month' | null; packs: number[]; gift?: { pct: number; until: string }; ramp?: { share: number; until: string }; invited?: boolean; friends?: number; cap?: number; base?: number; bonus?: number; window?: { start: string; end: string; expired: boolean } };
+/** What the person may see (point 9 of the owner brief 30.11): percentages, renewal time, bonuses in %. Never the
+ *  volume in AI cents, the paid-period internals or any money. */
+export function publicLimits(l: Limits) {
+  const { cap: _c, base: _b, window: _w, ...rest } = l;
+  return rest;
+}
+const PERIOD_DAYS = 30;
+/** The paid period that funds AI right now: the last paid subscription invoice (time of payment), sliced into 30-day
+ *  slots for a prepaid plan. expired = all its slots are over and nothing new was paid. */
+export async function paidWindow(db: DB, clientId: number, months: number, now = new Date()): Promise<{ start: string; end: string; expired: boolean } | null> {
+  const q = (col: string) => db.prepare(`SELECT ${col} AS at FROM invoices i JOIN leads l ON l.id = i.lead_id WHERE l.client_id = ? AND i.status = 'paid' AND i.description LIKE 'Vaxo %subscription%' ORDER BY ${col} DESC, i.id DESC LIMIT 1`).bind(clientId).first<{ at: string | null }>();
+  const r = await q('COALESCE(i.paid_at, i.at)').catch(() => q('i.at').catch(() => null));
+  if (!r?.at) return null;
+  const paid = Date.parse(r.at.replace(' ', 'T') + (r.at.includes('Z') ? '' : 'Z'));
+  if (!Number.isFinite(paid)) return null;
+  const slot = Math.floor((now.getTime() - paid) / (PERIOD_DAYS * 864e5));
+  const k = Math.max(0, Math.min(slot, months - 1));
+  const s = paid + k * PERIOD_DAYS * 864e5;
+  const expired = slot >= months;
+  const e = expired ? paid + months * PERIOD_DAYS * 864e5 : s + PERIOD_DAYS * 864e5;
+  return { start: new Date(expired ? e : s).toISOString(), end: new Date(expired ? now.getTime() + 864e5 : e).toISOString(), expired };
+}
 export async function wsLimits(db: DB, clientId: number, plan: string): Promise<Limits> {
   const now = new Date();
-  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)), next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+  let start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)), next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
   // Loyalty bonus (Decision 50): from the 4th paid month the monthly budget is 20% larger. Renewals earn Vaxo more (a
   // partner gets 30% instead of 50%), and part of that goes back to the people who stay.
   const paidMonths = plan === 'start' ? 0 : (await db.prepare(`SELECT COUNT(*) AS n FROM invoices i JOIN leads l ON l.id = i.lead_id WHERE l.client_id = ? AND i.status = 'paid' AND i.description LIKE 'Vaxo %subscription%'`).bind(clientId).first<{ n: number }>().catch(() => null))?.n ?? 0;
-  const extra = (await db.prepare(`SELECT COALESCE(SUM(i.amount), 0) AS n FROM invoices i JOIN leads l ON l.id = i.lead_id WHERE l.client_id = ? AND i.status = 'paid' AND i.currency = 'USD' AND i.description LIKE ?`).bind(clientId, `${TOPUP_DESC}, % for ${start.toISOString().slice(0, 7)}`).first<{ n: number }>().catch(() => null))?.n ?? 0;
+  const subLead = plan === 'start' ? null : await db.prepare(`SELECT l.id FROM leads l WHERE l.client_id = ? AND l.plan = ? ORDER BY l.id DESC LIMIT 1`).bind(clientId, plan).first<{ id: number }>().catch(() => null);
+  const months = subLead ? Math.max(1, Math.min(12, Number((await db.prepare('SELECT value FROM settings WHERE key = ?').bind('period_' + subLead.id).first<{ value: string }>().catch(() => null))?.value) || 1)) : 1;
+  // VAXO AI Reserve Management (owner, 30.11.2026): the AI limit lives exactly as long as the PAID period — 30 days from
+  // the payment (as monthly billing counts it), one 30-day slot after another on a prepaid 3/6/12-month plan — and what is
+  // left at its end burns. Before this, the limit renewed on the 1st of each calendar month, so a payment on the 30th
+  // opened two monthly limits for one payment (up to 80% of it). A period that ended without a new payment opens nothing.
+  const win = paidMonths > 0 ? await paidWindow(db, clientId, months, now) : null;
+  if (win) { start = new Date(win.start); next = new Date(win.end); }
+  const extra = (await db.prepare(`SELECT COALESCE(SUM(i.amount), 0) AS n FROM invoices i JOIN leads l ON l.id = i.lead_id WHERE l.client_id = ? AND i.status = 'paid' AND i.currency = 'USD' AND i.description LIKE ? AND (? = 0 OR i.at >= ?)`).bind(clientId, win ? `${TOPUP_DESC}, %` : `${TOPUP_DESC}, % for ${start.toISOString().slice(0, 7)}`, win ? 1 : 0, start.toISOString().slice(0, 19).replace('T', ' ')).first<{ n: number }>().catch(() => null))?.n ?? 0;
   const lv = Number((await db.prepare('SELECT value FROM settings WHERE key = ?').bind('game_lv_' + clientId).first<{ value: string }>().catch(() => null))?.value) || 1;
   const mult = Math.max(paidMonths >= 3 ? 1.2 : 1, plan === 'start' || paidMonths >= 2 ? 1 + (GAME_BONUS[lv] ?? 0) / 100 : 1);
   // Cashback (Decision 52 v2): 5% of every renewal paid this month (not the first payment) back as Vax bonuses = more work.
@@ -139,8 +169,6 @@ export async function wsLimits(db: DB, clientId: number, plan: string): Promise<
   // Brief 30.11 (Part V): a prepaid period is paid with a discount (3 mo −10%, 6 mo −15%, 12 mo −20%), so the AI volume
   // of each of its months follows the money really paid: the plan volume × (1 − discount). A $100/mo plan bought for a
   // year at $960 gets 0.8 of the monthly volume every month — never more AI than the paid money funds.
-  const subLead = plan === 'start' ? null : await db.prepare(`SELECT l.id FROM leads l WHERE l.client_id = ? AND l.plan = ? ORDER BY l.id DESC LIMIT 1`).bind(clientId, plan).first<{ id: number }>().catch(() => null);
-  const months = subLead ? Math.max(1, Math.min(12, Number((await db.prepare('SELECT value FROM settings WHERE key = ?').bind('period_' + subLead.id).first<{ value: string }>().catch(() => null))?.value) || 1)) : 1;
   const paidShare = prepaidShare(months);
   // Owner rule (30.11.2026, final): AI volume is at most 40% of the money really paid for the month, on every paid plan and
   // every payment route. The plan volume with its own bonuses (loyalty, level, cashback; the welcome gift is off — kept in
@@ -158,14 +186,15 @@ export async function wsLimits(db: DB, clientId: number, plan: string): Promise<
     const until = first ? Date.parse(first.replace(' ', 'T') + 'Z') + 14 * 864e5 : 0;
     if (until > Date.now()) { ownCap = Math.round(ownCap * RAMP_SHARE); ramp = { share: RAMP_SHARE, until: new Date(until).toISOString() }; }
   }
+  if (win?.expired) ownCap = 0; // paid period over, no renewal yet: no new AI money, so no new limit (top-ups still count)
   let cap = ownCap + legacyInvites + extra * TOPUP_RATE;
-  if (!(cap > 0)) cap = 1;
+  if (!(cap > 0)) cap = win?.expired ? 0 : 1;
   const used = (await db.prepare('SELECT COALESCE(SUM(work), 0) AS n FROM ws_work WHERE client_id = ? AND at >= ?').bind(clientId, start.toISOString().slice(0, 19).replace('T', ' ')).first<{ n: number }>().catch(() => null))?.n ?? 0;
-  const m = { pct: Math.min(100, Math.round((used / cap) * 100)), reset: next.toISOString() };
+  const m = { pct: cap > 0 ? Math.min(100, Math.round((used / cap) * 100)) : 100, reset: next.toISOString() };
   // P1: the person sees what their volume is made of — the plan itself and the bonuses on top (in % of the plan).
   const base = Math.round((MONTH_CAPS[plan] ?? MONTH_CAPS.start) * paidShare);
   const bonus = Math.max(0, Math.round(((cap - base) / base) * 100));
-  return { cap, base, bonus, day: m, week: m, month: m, blocked: used >= cap ? 'month' : null, packs: plan === 'start' ? [] : TOPUP_PACKS, ...(gift ? { gift } : {}), ...(ramp ? { ramp } : {}), ...(ref ? { invited: true } : {}), ...(forFriends ? { friends: friends.length } : {}) };
+  return { cap, base, bonus, day: m, week: m, month: m, blocked: used >= cap ? 'month' : null, window: { start: start.toISOString(), end: next.toISOString(), expired: !!win?.expired }, packs: plan === 'start' ? [] : TOPUP_PACKS, ...(gift ? { gift } : {}), ...(ramp ? { ramp } : {}), ...(ref ? { invited: true } : {}), ...(forFriends ? { friends: friends.length } : {}) };
 }
 export async function wsLimitsOld(db: DB, clientId: number, plan: string) {
   const w = windows();

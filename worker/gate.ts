@@ -3,17 +3,16 @@
 // background agent. Every paid operation (Claude, web search, Gemini, music, video, pictures, Workers AI, browser runs)
 // goes through reserve → run → settle (exact cost) or release. Money is kept as REAL dollars, sub-cent amounts included.
 //
-// Four separate things:
-//   G   — the guaranteed volume of the plan (what the person sees: MONTH_CAPS × bonuses), always kept for them;
-//   E   — what this subscription can really pay for in AI this month: the money actually received for the month, minus taxes
-//         and the card fee, minus the partner commission (a prepaid year spread over its months), minus infrastructure,
-//         minus the target margin; never above POOL_SHARE of the money received (the approved 40%);
-//   abs — the absolute personal limit = max(G, E). The guarantee is never cut; above it only E, and only from the pool;
-//   pool — real free money of all subscriptions this month: Σ (E − max(G, spent)). Unused guaranteed volume of a quiet
-//         person stays reserved for them until the month ends, so a late heavy user always finds their guarantee intact.
-//         A deficit subscription (E < G, e.g. a first month through a partner) lowers the pool. Extra volume is given only
-//         while the pool stays ≥ 0; it is never promised in advance.
-//   platform — all spending this month ≤ Σ max(G, E) and ≤ the owner's setting `ai_month_budget_usd` if set.
+// VAXO AI Reserve Management (owner, 30.11.2026) — every person has their OWN limit and nothing moves between people:
+//   G    — the person's AI limit for the paid period = the plan volume with its bonuses, never above 40% of the money really
+//          paid for that period (allowance.ts ceilingCap). It lives exactly as long as the paid period (30 days from the
+//          payment, slot by slot on a prepaid plan) and what is left at its end burns (allowance.ts paidWindow).
+//   E    — what this subscription can pay for in AI after taxes, fees, the partner and the margin. For the owner's
+//          reports only; it never changes anyone's limit.
+//   abs  — the absolute personal limit = G. No pool, no boost, no limits borrowed from other accounts.
+//   platform — all spending this calendar month ≤ the owner's setting `ai_month_budget_usd` if set.
+// Burnt limits are not «free money» handed to anyone: they simply mean VAXO spent less and buys less AI credit later
+// (reserve.ts plans the top-ups from the real provider balances).
 import type { DB } from './partner.js';
 import { PLAN_PRICES } from './referrals.js';
 import { periodPrice } from './billing.js';
@@ -39,9 +38,11 @@ async function ensure(db: DB) {
   await db.prepare('CREATE INDEX IF NOT EXISTS ledger_grp ON ledger (grp)').run();
   await db.prepare(`CREATE TABLE IF NOT EXISTS allot (client_id INTEGER NOT NULL, month TEXT NOT NULL, g REAL NOT NULL, e REAL NOT NULL,
     upd TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (client_id, month))`).run();
-  // f = forecast obligation of this subscription for the month (≥ what it already spent, ≤ its guarantee). Used only to
-  // find truly free capacity for the pool boost; the guarantee itself is never reduced.
-  await db.prepare('ALTER TABLE allot ADD COLUMN f REAL').run().catch(() => {});
+  // per = the paid period the operation belongs to (allot.month holds the same key); start/end = that period's window.
+  await db.prepare('ALTER TABLE ledger ADD COLUMN per TEXT').run().catch(() => {});
+  await db.prepare('ALTER TABLE allot ADD COLUMN start TEXT').run().catch(() => {});
+  await db.prepare('ALTER TABLE allot ADD COLUMN end TEXT').run().catch(() => {});
+  await db.prepare('CREATE INDEX IF NOT EXISTS ledger_cp ON ledger (client_id, per)').run().catch(() => {});
   ready.add(db as object);
 }
 
@@ -60,12 +61,15 @@ export function econMax(o: { price: number; months: number; commission: number; 
   return Math.max(0, Math.min(recv * POOL_SHARE, left));
 }
 
-export type Allot = { g: number; e: number; abs: number; spent: number; month: string };
+export type Allot = { g: number; e: number; abs: number; spent: number; month: string; per: string };
+export type Win = { start: string; end: string };
+/** The key of a limit period: the paid window if there is one, else the calendar month (free plans, trials). */
+export const perKey = (w?: Win | null, d = new Date()) => (w ? 'P' + w.start.slice(0, 19) : month(d));
 
 /** Refreshes G and E of this person for the month and returns them with what is already spent or held. */
-export async function allotFor(db: DB, clientId: number, plan: string, gCents: number, eShare = 1): Promise<Allot> {
+export async function allotFor(db: DB, clientId: number, plan: string, gCents: number, eShare = 1, win?: Win | null): Promise<Allot> {
   await ensure(db);
-  const m = month();
+  const m = perKey(win);
   const price = PLAN_PRICES[plan] ?? 0;
   let e = 0;
   if (price > 0) {
@@ -78,67 +82,47 @@ export async function allotFor(db: DB, clientId: number, plan: string, gCents: n
     e = econMax({ price, months, commission: comm, margin: await num(db, 'fin_target_margin', TARGET_MARGIN) }) * Math.max(0, Math.min(1, eShare));
   }
   const g = Math.max(0, gCents / 100);
-  await db.prepare(`INSERT INTO allot (client_id, month, g, e) VALUES (?, ?, ?, ?) ON CONFLICT (client_id, month) DO UPDATE SET g = excluded.g, e = excluded.e, upd = datetime('now')`).bind(clientId, m, g, e).run();
-  const spent = (await db.prepare(`SELECT COALESCE(SUM(CASE WHEN status = 'held' THEN est ELSE usd END), 0) AS u FROM ledger WHERE client_id = ? AND month = ? AND payer = 'user' AND status IN ('held', 'charged')`).bind(clientId, m).first<{ u: number }>())?.u ?? 0;
-  return { g, e, abs: Math.max(g, e), spent, month: m };
+  const st = win?.start ?? new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
+  const en = win?.end ?? new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 1, 1)).toISOString();
+  await db.prepare(`INSERT INTO allot (client_id, month, g, e, start, end) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (client_id, month) DO UPDATE SET g = excluded.g, e = excluded.e, start = excluded.start, end = excluded.end, upd = datetime('now')`).bind(clientId, m, g, e, st, en).run();
+  const spent = (await db.prepare(`SELECT COALESCE(SUM(CASE WHEN status = 'held' THEN est ELSE usd END), 0) AS u FROM ledger WHERE client_id = ? AND COALESCE(per, month) = ? AND payer = 'user' AND status IN ('held', 'charged')`).bind(clientId, m).first<{ u: number }>())?.u ?? 0;
+  return { g, e, abs: g, spent, month: month(), per: m };
 }
 
 export type Hold = { id: number; est: number };
-export type Ask = { client: number; provider: string; op: string; est: number; grp?: string; payer?: 'user' | 'platform'; abs: number; g: number };
+export type Ask = { client: number; provider: string; op: string; est: number; grp?: string; payer?: 'user' | 'platform'; abs: number; g: number; per?: string };
 
 /**
  * One atomic statement: the reservation is written only if, together with everything already spent and held,
- *  (1) the person stays within their absolute limit,
- *  (2) anything above their guarantee fits in the real free pool (which stays ≥ 0),
- *  (3) the whole platform stays within its budget.
- * Platform-paid operations (VAXO's own retries and failures) skip (1) and (2) but never the platform budget.
- * D1 runs one statement at a time, so two parallel requests can never both pass on the same money.
+ *  (1) the person stays within their OWN limit for their paid period (nothing borrowed from anyone else),
+ *  (2) the whole platform stays within the owner's monthly budget.
+ * Platform-paid operations (VAXO's own retries, failures, free features) skip (1) and are bounded by the sum of the limits
+ * of the periods running now plus a small reserve. D1 runs one statement at a time, so two parallel requests can never
+ * both pass on the same money.
  */
-/** Pool boost (Mode B, owner brief 30.11.2026): an active person who used up their own limit may get extra volume from
- *  capacity that is really free across all subscriptions this month: Σ (E − max(forecast obligation, spent)). Off until the
- *  owner turns it on (`pool_boost` = '1'), because it lets one person go above 40% of their own payment while the platform
- *  stays within 40% of all payments. Per person at most `pool_boost_share` (default 0.5) of their guarantee. */
-export const BOOST_SHARE = 0.5;
 export async function reserve(db: DB, a: Ask): Promise<Hold | null> {
   await ensure(db);
   if (!(a.est >= 0) || !Number.isFinite(a.est)) return null; // unknown cost: never run
-  const m = month(), payer = a.payer || 'user';
+  const m = month(), payer = a.payer || 'user', per = a.per || m;
   const pb = await num(db, 'ai_month_budget_usd', 1e9);
-  const boostOn = (await num(db, 'pool_boost', 0)) === 1 ? 1 : 0;
-  const boostAbs = a.abs + (boostOn ? a.g * (await num(db, 'pool_boost_share', BOOST_SHARE)) : 0);
-  // One atomic statement. A person's own guarantee always runs (it may pass the platform cap, never the owner's budget);
-  // above it — only from the free pool; above their own limit — only from the forecast-free pool (boost).
-  const r = await db.prepare(`WITH me AS (SELECT COALESCE(SUM(CASE WHEN status = 'held' THEN est ELSE usd END), 0) AS u FROM ledger WHERE client_id = ?1 AND month = ?2 AND payer = 'user' AND status IN ('held', 'charged')),
-      spentc AS (SELECT client_id, SUM(CASE WHEN status = 'held' THEN est ELSE usd END) AS u FROM ledger WHERE month = ?2 AND status IN ('held', 'charged') GROUP BY client_id),
-      pool AS (SELECT COALESCE(SUM(a.e - MAX(a.g, COALESCE(s.u, 0))), 0) AS f FROM allot a LEFT JOIN spentc s ON s.client_id = a.client_id WHERE a.month = ?2),
-      bpool AS (SELECT COALESCE(SUM(a.e - MAX(COALESCE(a.f, a.g), COALESCE(s.u, 0))), 0) AS f FROM allot a LEFT JOIN spentc s ON s.client_id = a.client_id WHERE a.month = ?2),
+  const r = await db.prepare(`WITH me AS (SELECT COALESCE(SUM(CASE WHEN status = 'held' THEN est ELSE usd END), 0) AS u FROM ledger WHERE client_id = ?1 AND COALESCE(per, month) = ?8 AND payer = 'user' AND status IN ('held', 'charged')),
       plat AS (SELECT COALESCE(SUM(CASE WHEN status = 'held' THEN est ELSE usd END), 0) AS u FROM ledger WHERE month = ?2 AND status IN ('held', 'charged')),
-      cap AS (SELECT COALESCE(SUM(MAX(g, e)), 0) AS c FROM allot WHERE month = ?2)
-    INSERT INTO ledger (month, client_id, provider, op, grp, est, status, payer)
-    SELECT ?2, ?1, ?3, ?4, ?5, ?6, 'held', ?7 FROM me, pool, bpool, plat, cap
+      cap AS (SELECT COALESCE(SUM(g), 0) AS c FROM allot WHERE COALESCE(end, '9999') > strftime('%Y-%m-%dT%H:%M:%fZ', 'now') AND (month = ?2 OR month LIKE 'P%'))
+    INSERT INTO ledger (month, client_id, provider, op, grp, est, status, payer, per)
+    SELECT ?2, ?1, ?3, ?4, ?5, ?6, 'held', ?7, ?8 FROM me, plat, cap
     WHERE plat.u + ?6 <= ?10
       AND ((?7 = 'platform' AND plat.u + ?6 <= cap.c + ?11)
-        OR (?7 != 'platform' AND (
-              me.u + ?6 <= ?9
-           OR (me.u + ?6 <= ?8 AND pool.f - MAX(0, me.u + ?6 - MAX(?9, me.u)) >= 0 AND plat.u + ?6 <= cap.c)
-           OR (?12 = 1 AND me.u + ?6 <= ?13 AND bpool.f - ?6 >= 0 AND plat.u + ?6 <= cap.c))))
-    RETURNING id`).bind(a.client, m, a.provider, a.op.slice(0, 60), a.grp ?? null, a.est, payer, a.abs, a.g, pb, await num(db, 'ai_platform_reserve_usd', 5), boostOn, boostAbs).first<{ id: number }>();
+        OR (?7 != 'platform' AND me.u + ?6 <= ?9))
+    RETURNING id`).bind(a.client, m, a.provider, a.op.slice(0, 60), a.grp ?? null, a.est, payer, per, Math.min(a.abs, a.g), pb, await num(db, 'ai_platform_reserve_usd', 5)).first<{ id: number }>();
   return r ? { id: r.id, est: a.est } : null;
 }
 
-/** Daily (cron): forecast obligation of every subscription this month. In the first half of the month nothing is freed
- *  (f = guarantee). From mid-month f = max(spent, min(guarantee, spent ÷ share of month passed × 1.5)). */
-export async function refreshForecasts(db: DB, now = new Date()) {
+/** A cost that is already known and was not gated in advance (e.g. a platform voice phrase): written as charged. */
+export async function record(db: DB, o: { client?: number; provider: string; op: string; usd: number; payer?: 'user' | 'platform'; per?: string }) {
   await ensure(db);
-  const m = month(now);
-  const days = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).getUTCDate();
-  const frac = (now.getUTCDate() - 1 + now.getUTCHours() / 24) / days;
-  const rows = (await db.prepare(`SELECT a.client_id, a.g, COALESCE((SELECT SUM(CASE WHEN l.status = 'held' THEN l.est ELSE l.usd END) FROM ledger l WHERE l.client_id = a.client_id AND l.month = a.month AND l.status IN ('held', 'charged')), 0) AS u FROM allot a WHERE a.month = ?`).bind(m).all<{ client_id: number; g: number; u: number }>()).results || [];
-  for (const r of rows) {
-    const f = frac < 0.5 ? r.g : Math.max(r.u, Math.min(r.g, (r.u / Math.max(frac, 0.01)) * 1.5));
-    await db.prepare('UPDATE allot SET f = ? WHERE client_id = ? AND month = ?').bind(Math.round(f * 1e4) / 1e4, r.client_id, m).run();
-  }
-  return { month: m, frac: Math.round(frac * 100) / 100, rows: rows.length };
+  if (!(o.usd >= 0) || !Number.isFinite(o.usd)) return;
+  const m = month();
+  await db.prepare(`INSERT INTO ledger (month, client_id, provider, op, est, usd, status, payer, per) VALUES (?, ?, ?, ?, ?, ?, 'charged', ?, ?)`).bind(m, o.client ?? 0, o.provider, o.op.slice(0, 60), o.usd, o.usd, o.payer ?? 'platform', o.per ?? m).run();
 }
 
 /** The exact cost after the call. A cost above the reservation is still written (the truth), and flagged. */
@@ -163,14 +147,15 @@ export async function sweepHolds(db: DB) {
   await db.prepare(`DELETE FROM settings WHERE key LIKE 'wsop_%' AND value < datetime('now', '-2 days')`).run().catch(() => {});
 }
 
-/** Real free pool now (for the person's «extra volume available» line and the owner's panel). */
+/** Open personal limits and this month's spending (owner's panel; reserve.ts builds the full report on top). */
 export async function poolState(db: DB) {
   await ensure(db);
   const m = month();
-  const r = await db.prepare(`WITH spentc AS (SELECT client_id, SUM(CASE WHEN status = 'held' THEN est ELSE usd END) AS u FROM ledger WHERE month = ?1 AND status IN ('held', 'charged') GROUP BY client_id)
-    SELECT COALESCE(SUM(a.e - MAX(a.g, COALESCE(s.u, 0))), 0) AS free, COALESCE(SUM(a.g), 0) AS g, COALESCE(SUM(a.e), 0) AS e, COUNT(*) AS n FROM allot a LEFT JOIN spentc s ON s.client_id = a.client_id WHERE a.month = ?1`).bind(m).first<{ free: number; g: number; e: number; n: number }>();
+  const r = await db.prepare(`WITH spentc AS (SELECT client_id, COALESCE(per, month) AS per, SUM(CASE WHEN status = 'held' THEN est ELSE usd END) AS u FROM ledger WHERE payer = 'user' AND status IN ('held', 'charged') GROUP BY client_id, COALESCE(per, month))
+    SELECT COALESCE(SUM(MAX(0, a.g - COALESCE(s.u, 0))), 0) AS open, COALESCE(SUM(a.g), 0) AS g, COALESCE(SUM(a.e), 0) AS e, COUNT(*) AS n FROM allot a LEFT JOIN spentc s ON s.client_id = a.client_id AND s.per = a.month
+    WHERE COALESCE(a.end, '9999') > strftime('%Y-%m-%dT%H:%M:%fZ', 'now') AND (a.month = ?1 OR a.month LIKE 'P%')`).bind(m).first<{ open: number; g: number; e: number; n: number }>();
   const t = await db.prepare(`SELECT COALESCE(SUM(CASE WHEN payer = 'user' THEN usd END), 0) AS user, COALESCE(SUM(CASE WHEN payer = 'platform' THEN usd END), 0) AS platform, COALESCE(SUM(CASE WHEN status = 'held' THEN est END), 0) AS held FROM ledger WHERE month = ?`).bind(m).first<{ user: number; platform: number; held: number }>();
-  return { month: m, free: Math.max(0, r?.free ?? 0), rawFree: r?.free ?? 0, guaranteed: r?.g ?? 0, econ: r?.e ?? 0, subs: r?.n ?? 0, spentUser: t?.user ?? 0, spentPlatform: t?.platform ?? 0, held: t?.held ?? 0 };
+  return { month: m, openLimits: r?.open ?? 0, limits: r?.g ?? 0, econ: r?.e ?? 0, subs: r?.n ?? 0, spentUser: t?.user ?? 0, spentPlatform: t?.platform ?? 0, held: t?.held ?? 0 };
 }
 
 // ── Cost ceilings before a call ────────────────────────────────────────────────────────────────────────────────────────
@@ -193,28 +178,3 @@ export function claudeCeiling(model: string, inputChars: number, maxTokens: numb
 }
 /** Workers AI (Cloudflare price page 18.11): Gemma 4 26B $0.10/$0.30 per 1M; Flux Schnell $0.0000528 per 512² tile + $0.0001056 per step. */
 export const fluxUsd = (w = 1024, h = 1024, steps = 4) => Math.ceil(w / 512) * Math.ceil(h / 512) * 0.0000528 + steps * 0.0001056;
-
-/** Pool forecast for the owner (brief 30.11, 2.3) — advisory, it never changes a limit. Per subscription this month:
- *  spent so far, a linear forecast to the month end (never above its own ceiling abs = max(G, E) ≤ 40%), and what stays
- *  safely free across the platform: Σ E − Σ max(guarantee still owed, forecast × safety). A quiet person's unused
- *  guarantee stays counted as owed until the month ends, so nothing is promised twice. */
-export function forecastPool(rows: { g: number; e: number; spent: number }[], dayFrac: number, safety = 1.2) {
-  const f = Math.min(1, Math.max(0.03, dayFrac));
-  let money = 0, owed = 0, forecast = 0, spent = 0;
-  for (const r of rows) {
-    const abs = Math.max(r.g, r.e);
-    const fc = Math.min(abs, (r.spent / f) * safety);
-    money += r.e; spent += r.spent; forecast += fc;
-    owed += Math.max(r.g, fc, r.spent);
-  }
-  const r2 = (x: number) => Math.round(x * 100) / 100;
-  return { subscriptions: rows.length, aiMoney: r2(money), spent: r2(spent), forecast: r2(forecast), owed: r2(owed), safeFree: r2(Math.max(0, money - owed)) };
-}
-export async function poolForecast(db: DB) {
-  await ensure(db);
-  const m = month(), now = new Date();
-  const days = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).getUTCDate();
-  const frac = (now.getUTCDate() - 1 + now.getUTCHours() / 24) / days;
-  const rows = (await db.prepare(`SELECT a.g, a.e, COALESCE((SELECT SUM(CASE WHEN l.status = 'held' THEN l.est ELSE l.usd END) FROM ledger l WHERE l.client_id = a.client_id AND l.month = a.month AND l.payer = 'user' AND l.status IN ('held', 'charged')), 0) AS spent FROM allot a WHERE a.month = ?`).bind(m).all<{ g: number; e: number; spent: number }>()).results || [];
-  return { month: m, dayFrac: Math.round(frac * 100) / 100, ...forecastPool(rows, frac) };
-}

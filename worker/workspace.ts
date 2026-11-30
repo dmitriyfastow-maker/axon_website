@@ -2,7 +2,7 @@
 // answer, and a Canvas for tools and documents. Signed-in people are kept in D1; guests keep the same things in the
 // browser and bring them along when they sign in. Paying clients get Claude here too (worker/router.ts).
 import { json as parse, askAi } from './autopilot.js';
-import { allowance, spendWork, TOPUP_PACKS, topupDesc, workOf, wsLimits } from './allowance.js';
+import { allowance, spendWork, TOPUP_PACKS, topupDesc, workOf, wsLimits, publicLimits } from './allowance.js';
 import { createInvoice } from './invoices.js';
 import { sessionClient } from './cabinet.js';
 import { type AiBinding } from './chat.js';
@@ -491,7 +491,7 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
     // person's volume for a paying client, the platform's free budget for the free plan and guests.
     const imgUsd = fluxUsd() + 0.0005, gk = { grp: crypto.randomUUID() };
     let gh: Hold | null = null;
-    if (me && imgPlan !== 'start') { const wl = await wsLimits(db, me.id, imgPlan); const al = await allotFor(db, me.id, imgPlan, wl.cap ?? 0, wl.ramp?.share ?? 1); gh = await reserve(db, { client: me.id, provider: 'workers_ai', op: 'image', est: imgUsd, grp: gk.grp, abs: al.abs, g: al.g }); }
+    if (me && imgPlan !== 'start') { const wl = await wsLimits(db, me.id, imgPlan); const al = await allotFor(db, me.id, imgPlan, wl.cap ?? 0, wl.ramp?.share ?? 1, wl.window); gh = await reserve(db, { client: me.id, provider: 'workers_ai', op: 'image', est: imgUsd, grp: gk.grp, abs: al.abs, g: al.g, per: al.per }); }
     else gh = await reserve(db, { client: me?.id ?? 0, provider: 'workers_ai', op: 'image', est: imgUsd, grp: gk.grp, payer: 'platform', abs: 0, g: 0 });
     if (!gh) return out(me && imgPlan !== 'start' ? 402 : 429, { ok: false, error: me && imgPlan !== 'start' ? 'volume' : 'hour', chat });
     const pic = await drawImage(ai, db, said, lang, leadIds.length ? 'client:' + leadIds[0] : ip, leadIds.length ? IMG_CAP[imgPlan] ?? 40 : 10, imgPlan !== 'start').catch((e) => { console.error('[ws image]', e); return null; });
@@ -953,7 +953,7 @@ export async function handleWorkspace(db: DB, ai: AiBinding | undefined, request
       const objects = await treeObjects(db, me.id);
       const { mode, ...memory } = await readMemory(db, me.id);
       const access = await moduleAccess(db, me.id);
-      const usage = await wsLimits(db, me.id, al?.plan ?? 'start');
+      const usage = publicLimits(await wsLimits(db, me.id, al?.plan ?? 'start'));
       const modules = await modulesState(db, me.id, url.origin, access);
       const game = await progress(db, me.id, { objects: objects.length, memory: Object.values(memory).some((v) => String(v || '').trim()), modules: modules as Record<string, any> }).catch(() => null);
       return out(200, { ok: true, signedIn: true, usage, me: { email: me.email, name: me.name, verified: !!me.email_verified_at }, plan: al?.plan ?? 'start', trial: !!al?.trial, memory, mode, chats, projects, objects, access, modules, game });
@@ -986,7 +986,7 @@ export async function handleWorkspace(db: DB, ai: AiBinding | undefined, request
     }
     if (path === 'limits' && m === 'GET') {
       const al = await allowance(db, await clientLeads(db, me.id)).catch(() => null);
-      return out(200, { ok: true, usage: await wsLimits(db, me.id, al?.plan ?? 'start') });
+      return out(200, { ok: true, usage: publicLimits(await wsLimits(db, me.id, al?.plan ?? 'start')) });
     }
     // Extra allowance: an invoice for one pack on this month (card payment on the invoice page). Off until the price is approved.
     if (path === 'topup' && m === 'POST') {
@@ -1008,6 +1008,7 @@ export async function handleWorkspace(db: DB, ai: AiBinding | undefined, request
         tok = [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, '0')).join('');
         await db.prepare(`INSERT INTO invoices (number, token, lead_id, buyer, currency, amount, description, part, lang, due) VALUES (?, ?, NULL, ?, 'USD', 0, ?, 'product', ?, date('now'))`).bind(`GIFT-${me.id}`, tok, buyer, desc, cut(b.lang, 2) || 'en').run();
         await db.prepare(`UPDATE invoices SET status = 'paid' WHERE token = ?`).bind(tok).run();
+        await db.prepare(`UPDATE invoices SET paid_at = datetime('now') WHERE token = ? AND paid_at IS NULL`).bind(tok).run().catch(() => {});
       }
       return out(200, { ok: true, url: `/api/shop/dl?t=${tok}` });
     }

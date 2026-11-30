@@ -110,7 +110,7 @@ const ipLedger = (ipKey: string) => `freeip_${ipKey}_${month()}`;
 /** The ledger row a reply is charged to: the lead for paying clients, minus the client id for free accounts. */
 export type Route = { tier: Tier; ledger: number; ipKey?: string; gate?: Gate; gateFail?: boolean };
 /** Who pays for this call and within which limits (gate.ts). Without it no paid call runs. */
-export type Gate = { client: number; abs: number; g: number; grp: string; payer?: 'user' | 'platform' };
+export type Gate = { client: number; abs: number; g: number; grp: string; payer?: 'user' | 'platform'; per?: string };
 
 export async function routeFor(db: DB, o: { leadId: number | null; clientId: number; plan: string; trial: boolean; hard?: boolean; level?: number; ipKey?: string; choice?: string }): Promise<Route | null> {
   if (!apiKey) return null;
@@ -129,8 +129,8 @@ export async function routeFor(db: DB, o: { leadId: number | null; clientId: num
     const cid = o.clientId || (await db.prepare('SELECT client_id FROM leads WHERE id = ?').bind(o.leadId).first<{ client_id: number | null }>().catch(() => null))?.client_id || -(o.leadId as number);
     const lim = cid > 0 ? await wsLimits(db, cid, o.plan).catch(() => null) : null;
     const { MONTH_CAPS } = await import('./allowance.js');
-    const al = await allotFor(db, cid, o.plan, lim?.cap ?? MONTH_CAPS[o.plan] ?? 0, lim?.ramp?.share ?? 1);
-    gate = { client: cid, abs: al.abs, g: al.g, grp: crypto.randomUUID() };
+    const al = await allotFor(db, cid, o.plan, lim?.cap ?? MONTH_CAPS[o.plan] ?? 0, lim?.ramp?.share ?? 1, lim?.window);
+    gate = { client: cid, abs: al.abs, g: al.g, grp: crypto.randomUUID(), per: al.per };
     s = { lead: al.spent, all: all.usd - all.free, pool: monthPool(paying.map((r) => r.plan)), cap: al.abs };
   } else {
     const ip = o.ipKey ? Number((await db.prepare('SELECT value FROM settings WHERE key = ?').bind(ipLedger(o.ipKey)).first<{ value: string }>().catch(() => null))?.value || 0) : 0;
@@ -184,7 +184,7 @@ export async function claudeReply(db: DB, route: Route, system: string, messages
     const call = async (): Promise<Resp | null> => {
       const chars = JSON.stringify(params.system).length + JSON.stringify(params.messages).length + JSON.stringify((params as { tools?: unknown }).tools ?? '').length;
       const est = claudeCeiling(tier.model, chars, params.max_tokens, R.search && !haiku ? (R.deep ? 6 : 2) : 0, R.fetch && !haiku ? (R.deep ? 5 : 3) : 0);
-      const h: Hold | null = await reserve(db, { client: G.client, provider: 'anthropic', op: tier.model, est, grp: G.grp, payer: G.payer, abs: G.abs, g: G.g });
+      const h: Hold | null = await reserve(db, { client: G.client, provider: 'anthropic', op: tier.model, est, grp: G.grp, payer: G.payer, abs: G.abs, g: G.g, per: G.per });
       if (!h) { route.gateFail = true; return null; }
       let res: Resp;
       try { res = await raw(); } catch (e) {

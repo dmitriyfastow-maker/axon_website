@@ -385,14 +385,14 @@ export default {
     configureTelegram(tok, chat);
     configureMail(env.RESEND_API_KEY, env.LEAD_EMAIL_FROM);
     await routerKey(env);
-    // Pool boost: refresh every subscription's forecast obligation (gate.ts). Cheap; runs with every cron tick.
-    await import('./gate.js').then((g) => g.refreshForecasts(env.LEADS!)).catch(() => {});
     const notify: Notify = async (text) => {
       if (!tok || !chat) return;
       await fetch(`https://api.telegram.org/bot${tok}/sendMessage`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chat, text }),
       }).catch(() => {});
     };
+    // VAXO AI Reserve Management: once a day, tell the owner if a confirmed prepaid AI balance needs a top-up.
+    await import('./reserve.js').then((r) => r.reserveAlert(env.LEADS!, notify)).catch((e) => console.error('[reserve]', e));
     // The autopilot's hourly round: deadlines, AI grading, quality control, client summaries, the morning digest.
     for (const job of [() => checkDomains(env.LEADS!, { token: env.CF_SAAS_TOKEN }, notify), () => sweep(env.LEADS!, notify), () => gradePending(env.LEADS!, env.AI, notify), () => qcSweep(env.LEADS!, env.AI, notify), () => summarizeClients(env.LEADS!, env.AI), () => maybeDigest(env.LEADS!, env.AI, notify), () => aiFollowups(env.LEADS!, env.AI, notify), () => learnFromChats(env.LEADS!, env.AI), () => notifyOwnerChat(env.LEADS!, notify), () => monoReceiptSweep(env.LEADS!, env.MONO_ACQ_TOKEN, notify), () => labSweep(env.LEADS!, env.MONO_ACQ_TOKEN, notify), () => matureReferrals(env.LEADS!, notify), () => claudeHealth(env.LEADS!, notify), () => rescueUnanswered(env.LEADS!, env.AI, notify), () => monthlyBilling(env.LEADS!, notify), () => autopaySweep(env.LEADS!, env.MONO_ACQ_TOKEN, notify), () => morningBookings(env.LEADS!, sendMail), () => bizReminders(env.LEADS!, sendMail), () => pruneBots(env.LEADS!), () => import("./admin.js").then((m) => m.archiveOldWork(env.LEADS!)), () => import("./bgtask.js").then((m) => m.sweepBgKeys(env.LEADS!)), () => import("./gate.js").then((m) => m.sweepHolds(env.LEADS!)), () => import("./usage.js").then((m) => m.usageAlerts(env.LEADS!, notify)), () => import("./executor.js").then((m) => m.resumeQueued(env.LEADS!, m.cloudflareWorkflow(env.VAX_TASKS)))]) {
       await job().catch((e) => console.error('[cron]', e));

@@ -116,13 +116,48 @@ describe('wsLimits: the 40% ceiling on the real volume (owner rule 30.11.2026)',
   });
 });
 
-import { forecastPool } from '../../worker/gate';
-describe('pool forecast (advisory)', () => {
-  it('keeps a quiet person\'s guarantee owed and frees only real slack', () => {
-    // mid-month: a quiet Ultra (G $114, E $119.6, spent $5) and a heavy Lite (G $2.4, E $3.2, spent $3)
-    const p = forecastPool([{ g: 114, e: 119.6, spent: 5 }, { g: 2.4, e: 3.2, spent: 3 }], 0.5);
-    expect(p.owed).toBeCloseTo(114 + 3.2, 2); // quiet guarantee kept; heavy forecast capped at its own ceiling
-    expect(p.safeFree).toBeCloseTo(122.8 - 117.2, 2);
+import { planTopup } from '../../worker/reserve';
+import { paidWindow, publicLimits } from '../../worker/allowance';
+describe('VAXO AI Reserve Management', () => {
+  const base = { billing: 'prepaid' as const, spentSince: 0, topupsSince: 0, held: 0, minTopup: 5, expiryDays: 365 };
+  it('owner example: $20 left on the provider balance → the next $40 limit needs only a ~$20 top-up', () => {
+    // client 1 paid $100, used $20 of $40 → $20 of bought credit is still on the balance; client 2 opens a new $40 limit
+    const p = planTopup({ ...base, confirmed: 40, spentSince: 20, burnDay: 100, openLimits: 40, buffer: 0 });
+    expect(p.available).toBe(20); expect(p.topup).toBe(20);
+  });
+  it('without a confirmed reading nothing counts as real credit', () => {
+    const p = planTopup({ ...base, confirmed: null, burnDay: 5, openLimits: 100 });
+    expect(p.mode).toBe('unconfirmed'); expect(p.available).toBeNull(); expect(p.topup).toBe(0);
+  });
+  it('buys only what will likely be spent, not 40% of everyone', () => {
+    // $1,000 of open limits, but the real pace is $2/day: two weeks × 1.3 + $10 buffer = $46.4 needed, $30 there
+    const p = planTopup({ ...base, confirmed: 30, burnDay: 2, openLimits: 1000 });
+    expect(p.topup).toBe(20); // 16.4 rounded up to $5 steps
+  });
+  it('reservations of running calls are not spendable', () => {
+    const p = planTopup({ ...base, confirmed: 50, held: 45, burnDay: 0, openLimits: 0 });
+    expect(p.available).toBe(5); expect(p.topup).toBe(5);
+  });
+  it('postpaid providers (Workers AI) need no top-up', () => expect(planTopup({ ...base, billing: 'postpaid', confirmed: null, burnDay: 9, openLimits: 9 }).mode).toBe('postpaid'));
+  it('warns when a balance would outlive its 12-month expiry', () => expect(planTopup({ ...base, confirmed: 500, burnDay: 0.5, openLimits: 10 }).expiryRisk).toBe(true));
+
+  const q = (at: string | null) => ({ prepare: () => ({ bind: () => ({ first: async () => (at ? { at } : null) }) }) }) as never;
+  const now = new Date('2026-12-15T12:00:00Z');
+  it('the limit lives 30 days from the payment, not until the 1st', async () => {
+    const w = (await paidWindow(q('2026-11-30 09:00:00'), 7, 1, now))!;
+    expect(w.start).toBe('2026-11-30T09:00:00.000Z'); expect(w.end).toBe('2026-12-30T09:00:00.000Z'); expect(w.expired).toBe(false);
+  });
+  it('a prepaid 3-month plan opens one 30-day slot after another', async () => {
+    const w = (await paidWindow(q('2026-10-20 00:00:00'), 7, 3, now))!;
+    expect(w.start).toBe('2026-12-19T00:00:00.000Z'.replace('12-19', '11-19')); expect(w.expired).toBe(false);
+  });
+  it('after the paid period without a renewal: expired, nothing new opens', async () => {
+    const w = (await paidWindow(q('2026-11-01 00:00:00'), 7, 1, now))!;
+    expect(w.expired).toBe(true);
+  });
+  it('the person sees only percentages and dates, never AI money', () => {
+    const p = publicLimits({ cap: 11400, base: 11400, bonus: 0, day: { pct: 3, reset: 'x' }, week: { pct: 3, reset: 'x' }, month: { pct: 3, reset: 'x' }, blocked: null, packs: [], window: { start: 'a', end: 'b', expired: false } }) as Record<string, unknown>;
+    expect(p.cap).toBeUndefined(); expect(p.base).toBeUndefined(); expect(p.window).toBeUndefined(); expect((p.month as { pct: number }).pct).toBe(3);
   });
 });
 

@@ -73,6 +73,8 @@ export async function invoiceForPayment(db: DB, id: number) {
   if (!inv || inv.status !== 'open') return null;
   // Atomic: the mono webhook and the client's return page may both confirm the same card payment.
   const r = (await db.prepare(`UPDATE invoices SET status = 'paid' WHERE id = ? AND status = 'open'`).bind(id).run()) as { meta?: { changes?: number } };
+  // the moment of payment starts the paid AI period (allowance.ts paidWindow); migration 0049
+  await db.prepare(`UPDATE invoices SET paid_at = datetime('now') WHERE id = ? AND paid_at IS NULL`).bind(id).run().catch(() => {});
   return r.meta?.changes ? inv : null;
 }
 

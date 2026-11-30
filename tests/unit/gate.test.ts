@@ -54,37 +54,40 @@ describe('reserve / settle / release', () => {
     expect(again.spent).toBeCloseTo(0.000634, 6);
   });
 
-  it('extra volume above the guarantee comes only from the real free pool', async () => {
-    // a quiet Ultra subscriber (direct) leaves real headroom E − G; a Pro user may use it, but never past their own abs
-    const q = await allotFor(db as never, 10, 'pro', 11400);  // G 114, E 119.6
-    const p = await allotFor(db as never, 11, 'care', 1425);  // G 14.25, E 15.6 → abs 15.6
-    expect(q.e).toBeGreaterThan(q.g); expect(p.abs).toBeCloseTo(15.6, 1);
-    expect(await reserve(db as never, ask(11, 14.25, p.abs, p.g))).not.toBeNull();   // the guarantee
-    expect(await reserve(db as never, ask(11, 1.3, p.abs, p.g))).not.toBeNull();     // extra from the pool, within abs
-    expect(await reserve(db as never, ask(11, 0.2, p.abs, p.g))).toBeNull();         // past abs: never
+  it('each person has only their own limit: nobody gets volume from someone else\'s unused limit', async () => {
+    const q = await allotFor(db as never, 10, 'pro', 11400);  // quiet Ultra: $114, uses nothing
+    const p = await allotFor(db as never, 11, 'care', 1425);  // Pro: $14.25
+    expect(p.abs).toBeCloseTo(14.25, 2); expect(q.abs).toBeCloseTo(114, 2);
+    expect(await reserve(db as never, ask(11, 14.25, p.abs, p.g))).not.toBeNull(); // own limit
+    expect(await reserve(db as never, ask(11, 0.01, p.abs, p.g))).toBeNull();      // never above it, whatever others left
   });
 
-  it('a late heavy user always finds their own guarantee, even after others drained the pool', async () => {
-    const a = await allotFor(db as never, 20, 'pro', 11400);      // quiet all month
+  it('a quiet person keeps the whole own limit after a heavy one used theirs', async () => {
+    const a = await allotFor(db as never, 20, 'pro', 11400);
     const b = await allotFor(db as never, 21, 'growth', 4845);
-    // b uses its guarantee and every cent of extra the pool allows
     let n = 0; while (await reserve(db as never, ask(21, 1, b.abs, b.g))) n++;
-    expect(n).toBeLessThanOrEqual(Math.floor(b.abs));
-    // a comes on the last day: the whole guarantee is still there
+    expect(n).toBe(Math.floor(b.g));
     let m = 0; while (m < 200 && await reserve(db as never, ask(20, 1, a.abs, a.g))) m++;
-    expect(m).toBeGreaterThanOrEqual(Math.floor(a.g));
-    const st = await poolState(db as never);
-    expect(st.rawFree).toBeGreaterThanOrEqual(-1e-9); // the pool never goes below zero
+    expect(m).toBe(Math.floor(a.g));
   });
 
-  it('a deficit subscription (first month via a partner) gets its guarantee but no extra, and lowers the pool', async () => {
+  it('a first month through a partner still gets its full own limit (E is for reports only)', async () => {
     db.raw.exec(`INSERT INTO leads (id, client_id, plan) VALUES (30, 30, 'pro'); INSERT INTO payouts (lead_id, amount_usd, status) VALUES (30, ${299 * 0.935 * 0.6}, 'due');`);
     const a = await allotFor(db as never, 30, 'pro', 11400);
     expect(a.e).toBeLessThan(a.g); expect(a.abs).toBe(a.g);
-    const st = await poolState(db as never);
-    expect(st.rawFree).toBeLessThan(0); expect(st.free).toBe(0);
-    expect(await reserve(db as never, ask(30, a.g, a.abs, a.g))).not.toBeNull(); // the promise is kept
+    expect(await reserve(db as never, ask(30, a.g, a.abs, a.g))).not.toBeNull();
     expect(await reserve(db as never, ask(30, 0.01, a.abs, a.g))).toBeNull();
+  });
+
+  it('a new paid period starts from zero; the old period\'s unused limit does not carry over', async () => {
+    const w1 = { start: '2026-11-01T10:00:00.000Z', end: '2026-12-01T10:00:00.000Z' };
+    const w2 = { start: '2026-12-01T10:00:00.000Z', end: '2026-12-31T10:00:00.000Z' };
+    const p1 = await allotFor(db as never, 60, 'care', 1425, 1, w1);
+    expect(await reserve(db as never, { ...ask(60, 10, p1.abs, p1.g), per: p1.per })).not.toBeNull();
+    const p2 = await allotFor(db as never, 60, 'care', 1425, 1, w2);
+    expect(p2.spent).toBe(0); expect(p2.per).not.toBe(p1.per);
+    expect(await reserve(db as never, { ...ask(60, 14.25, p2.abs, p2.g), per: p2.per })).not.toBeNull(); // the full new limit
+    expect(await reserve(db as never, { ...ask(60, 0.01, p2.abs, p2.g), per: p2.per })).toBeNull();      // not the old $4.25
   });
 
   it('VAXO failures go to the platform, not the person; a dead worker counts at full reservation', async () => {
@@ -115,37 +118,12 @@ describe('cost ceilings', () => {
   it('a picture costs a fraction of a cent', () => expect(fluxUsd()).toBeCloseTo(4 * 0.0000528 + 4 * 0.0001056, 8));
 });
 
-import { refreshForecasts } from '../../worker/gate';
-describe('pool boost (Mode B): extra volume only from truly free capacity', () => {
-  let db: ReturnType<typeof d1>;
-  beforeEach(() => { db = d1(); });
-  const ask = (client: number, est: number, abs: number, g: number) => ({ client, provider: 'anthropic', op: 'test', est, abs, g, grp: 'b' + client });
-  const lateInMonth = () => { const n = new Date(); return new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), 26, 12)); };
-  const setup = async () => {
-    const heavy = await allotFor(db as never, 1, 'care', 1425); // Pro, guarantee $14.25
-    const quiet: { abs: number; g: number }[] = [];
-    for (let c = 2; c <= 11; c++) quiet.push(await allotFor(db as never, c, 'care', 1425)); // 10 quiet Pro users
-    for (let c = 2; c <= 11; c++) { const h = await reserve(db as never, ask(c, 1, quiet[0].abs, quiet[0].g)); await settle(db as never, h!, 1); } // $1 each
-    const h = await reserve(db as never, ask(1, heavy.abs, heavy.abs, heavy.g)); await settle(db as never, h!, heavy.abs); // heavy used everything
-    return { heavy, quiet };
-  };
-  it('off by default: nobody goes above their own limit', async () => {
-    const { heavy } = await setup();
-    await refreshForecasts(db as never, lateInMonth());
-    expect(await reserve(db as never, ask(1, 1, heavy.abs, heavy.g))).toBeNull();
-  });
-  it('on: late in the month the heavy user gets extra from quiet users\' forecast slack, at most half of their guarantee', async () => {
-    const { heavy } = await setup();
-    db.raw.exec(`INSERT INTO settings VALUES ('pool_boost', '1')`);
-    await refreshForecasts(db as never, lateInMonth());
-    expect(await reserve(db as never, ask(1, 5, heavy.abs, heavy.g))).not.toBeNull();
-    expect(await reserve(db as never, ask(1, 5, heavy.abs, heavy.g))).toBeNull(); // 5 + 5 > 0.5 × 14.25 boost cap
-  });
-  it('a quiet user still gets their whole guarantee after others were boosted', async () => {
-    const { heavy, quiet } = await setup();
-    db.raw.exec(`INSERT INTO settings VALUES ('pool_boost', '1')`);
-    await refreshForecasts(db as never, lateInMonth());
-    await reserve(db as never, ask(1, 5, heavy.abs, heavy.g));
-    expect(await reserve(db as never, ask(2, quiet[0].g - 1, quiet[0].abs, quiet[0].g))).not.toBeNull();
+import { record } from '../../worker/gate';
+describe('record: a known platform cost goes to the ledger', () => {
+  it('Gemini voice is counted as platform spending', async () => {
+    const db = d1();
+    await record(db as never, { provider: 'gemini', op: 'tts', usd: 0.0012 });
+    const st = await poolState(db as never);
+    expect(st.spentPlatform).toBeCloseTo(0.0012, 6); expect(st.spentUser).toBe(0);
   });
 });
