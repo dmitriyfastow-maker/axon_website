@@ -14,6 +14,57 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'write-step-by-step-instruction-for-team',
+    date: '2026-11-30',
+    t: {
+      en: {
+        title: 'How to write a step-by-step instruction your team will actually follow', seo: 'Write a step-by-step work instruction for your team',
+        desc: 'Pick one task, write who does it and what “done” looks like, list short numbered steps with one action each, add common mistakes, test it on a newcomer and keep it where people work.',
+        body: [
+          ['Why instructions matter', ['When a task lives only in someone’s head, it is done differently every time, and everything stops when that person is away. A short written instruction lets anyone do the task the same way — and frees you from answering the same questions.']],
+          ['1. Pick one task that repeats', ['Start with what happens often and goes wrong most: opening the shop, taking an order, answering a complaint. One instruction — one task.']],
+          ['2. Write who does it and what “done” means', ['Two lines at the top: who is responsible and what the result looks like. For example: “Shift manager. Done = the hall is ready, the till is open, the first order can be taken.”']],
+          ['3. Short numbered steps, one action each', ['Start each step with a verb: “Turn on…”, “Check…”, “Write…”. If a step has the word “and”, it is probably two steps. Usually 5–12 steps are enough.']],
+          ['4. Add what is easy to get wrong', ['Next to the tricky steps, write the common mistakes and what to do if something goes off plan: whom to call, where to find the spare key, what to tell the customer.']],
+          ['5. Show, do not only tell', ['A photo of the right result or a screenshot of the right button saves more questions than a paragraph of text.']],
+          ['6. Test it on someone new', ['Give the instruction to a person who has never done the task and watch silently. Every place where they stop or ask is a step to rewrite.']],
+          ['7. Keep it where people work and update it', ['A printed sheet by the till, a link in the team chat, a shared folder. Put the date of the last update at the bottom, and fix the instruction the same day the process changes.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Write a step-by-step instruction for opening our coffee shop in the morning: who does it, what done means, steps, common mistakes” — or paste your rough notes and ask to turn them into an instruction. Vax will prepare it, and you can download it as Word or PDF. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Как написать пошаговую инструкцию, по которой команда действительно работает', seo: 'Как написать пошаговую инструкцию для сотрудников',
+        desc: 'Выберите одну задачу, напишите, кто её делает и что значит «готово», перечислите короткие пронумерованные шаги по одному действию, добавьте частые ошибки, проверьте на новичке и держите там, где работают.',
+        body: [
+          ['Зачем нужны инструкции', ['Когда задача живёт только в голове одного человека, её каждый раз делают по-разному, а без него всё встаёт. Короткая письменная инструкция позволяет любому сделать работу одинаково — и избавляет вас от одних и тех же вопросов.']],
+          ['1. Выберите одну повторяющуюся задачу', ['Начните с того, что бывает часто и чаще всего идёт не так: открытие магазина, приём заказа, ответ на жалобу. Одна инструкция — одна задача.']],
+          ['2. Напишите, кто делает и что значит «готово»', ['Две строки вверху: кто отвечает и как выглядит результат. Например: «Старший смены. Готово = зал готов, касса открыта, можно принять первый заказ».']],
+          ['3. Короткие пронумерованные шаги, по одному действию', ['Каждый шаг начинайте с глагола: «Включите…», «Проверьте…», «Запишите…». Если в шаге есть «и», скорее всего это два шага. Обычно хватает 5–12 шагов.']],
+          ['4. Допишите, где легко ошибиться', ['Рядом со сложными шагами напишите частые ошибки и что делать, если что-то пошло не по плану: кому звонить, где запасной ключ, что сказать клиенту.']],
+          ['5. Покажите, а не только расскажите', ['Фото правильного результата или снимок экрана с нужной кнопкой снимает больше вопросов, чем абзац текста.']],
+          ['6. Проверьте на новичке', ['Дайте инструкцию человеку, который ни разу не делал эту задачу, и молча посмотрите. Каждое место, где он остановился или спросил, — шаг, который нужно переписать.']],
+          ['7. Держите там, где работают, и обновляйте', ['Листок у кассы, ссылка в чате команды, общая папка. Внизу — дата последнего обновления, а инструкцию правьте в тот же день, когда меняется порядок работы.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Напиши пошаговую инструкцию утреннего открытия нашей кофейни: кто делает, что значит готово, шаги, частые ошибки» — или вставьте свои черновые заметки и попросите превратить их в инструкцию. Vax подготовит её, можно скачать в Word и PDF. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Як написати покрокову інструкцію, за якою команда справді працює', seo: 'Як написати покрокову інструкцію для працівників',
+        desc: 'Оберіть одне завдання, напишіть, хто його робить і що означає «готово», перелічіть короткі пронумеровані кроки по одній дії, додайте часті помилки, перевірте на новачкові й тримайте там, де працюють.',
+        body: [
+          ['Навіщо потрібні інструкції', ['Коли завдання живе лише в голові однієї людини, його щоразу роблять по-різному, а без неї все зупиняється. Коротка письмова інструкція дає будь-кому змогу зробити роботу однаково — і звільняє вас від тих самих питань.']],
+          ['1. Оберіть одне завдання, що повторюється', ['Почніть із того, що буває часто й найчастіше йде не так: відкриття магазину, прийом замовлення, відповідь на скаргу. Одна інструкція — одне завдання.']],
+          ['2. Напишіть, хто робить і що означає «готово»', ['Два рядки вгорі: хто відповідає і який вигляд має результат. Наприклад: «Старший зміни. Готово = зала готова, каса відкрита, можна прийняти перше замовлення».']],
+          ['3. Короткі пронумеровані кроки, по одній дії', ['Кожен крок починайте з дієслова: «Увімкніть…», «Перевірте…», «Запишіть…». Якщо в кроці є «і», найімовірніше це два кроки. Зазвичай вистачає 5–12 кроків.']],
+          ['4. Допишіть, де легко помилитися', ['Біля складних кроків напишіть часті помилки й що робити, якщо щось пішло не за планом: кому дзвонити, де запасний ключ, що сказати клієнту.']],
+          ['5. Покажіть, а не лише розкажіть', ['Фото правильного результату чи знімок екрана з потрібною кнопкою знімає більше питань, ніж абзац тексту.']],
+          ['6. Перевірте на новачкові', ['Дайте інструкцію людині, яка жодного разу не робила це завдання, і мовчки подивіться. Кожне місце, де вона зупинилася чи спитала, — крок, який треба переписати.']],
+          ['7. Тримайте там, де працюють, і оновлюйте', ['Аркуш біля каси, посилання в чаті команди, спільна папка. Унизу — дата останнього оновлення, а інструкцію виправляйте того ж дня, коли змінюється порядок роботи.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Напиши покрокову інструкцію ранкового відкриття нашої кавʼярні: хто робить, що означає готово, кроки, часті помилки» — або вставте свої чорнові нотатки й попросіть перетворити їх на інструкцію. Vax підготує її, можна завантажити у Word і PDF. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'run-short-meeting-with-clear-next-steps',
     date: '2026-11-30',
     t: {
