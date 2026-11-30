@@ -7,6 +7,7 @@
 // bursts from one IP go to manual review in the HQ.
 // Every function survives a database without migration 0034 (try/catch → empty results).
 import type { DB } from './partner.js';
+import { INVITE_REWARDS_ON } from './allowance.js';
 import type { Notify } from './deals.js';
 
 export const CLIENT_REF = { friendMonths: 0, holdDays: 14, maxMonthsYear: 12, windowDays: 60, burstPerDay: 3 };
@@ -218,8 +219,9 @@ export async function proReward(db: DB, clientId: number): Promise<ProReward | n
   try { const x = JSON.parse(v) as ProReward; return x && x.until ? x : null; } catch { return null; }
 }
 async function friendMilestone(db: DB, clientId: number, notify?: Notify) {
-  // Invite rewards count only friends who came before REWARDS_UNTIL (allowance.ts): paused after it (owner, 30.11.2026).
-  const n = (await db.prepare(`SELECT COUNT(*) AS n FROM referrals WHERE referrer_client_id = ? AND status IN ('credited', 'applied') AND at < '2026-12-14 00:00:00'`).bind(clientId).first<{ n: number }>())?.n ?? 0;
+  // Invite rewards are off in the first commercial version (allowance.ts INVITE_REWARDS_ON).
+  if (!INVITE_REWARDS_ON) return;
+  const n = (await db.prepare(`SELECT COUNT(*) AS n FROM referrals WHERE referrer_client_id = ? AND status IN ('credited', 'applied')`).bind(clientId).first<{ n: number }>())?.n ?? 0;
   if (!n || n % FRIEND_REWARD.friends) return;
   const cur = await proReward(db, clientId), now = Date.now();
   const got = (cur?.got || []).filter((d) => Date.parse(d) > now - 365 * 864e5);
@@ -266,8 +268,8 @@ export async function clientInvite(db: DB, clientId: number) {
     // Decision 67: the road to the next free Pro month, and the piggy bank (+5% for each friend who keeps paying, up to +50%).
     const paidN = (await db.prepare(`SELECT COUNT(*) AS n FROM referrals WHERE referrer_client_id = ? AND status IN ('credited', 'applied')`).bind(clientId).first<{ n: number }>())?.n ?? 0;
     const rw = await proReward(db, clientId);
-    const active = await activeFriends(db, clientId, '2026-12-14 00:00:00');
-    (out as Record<string, unknown>).reward = { per: FRIEND_REWARD.friends, toNext: FRIEND_REWARD.friends - (paidN % FRIEND_REWARD.friends), paid: paidN, until: rw && Date.parse(rw.until) > Date.now() ? rw.until : null, mode: rw?.mode || null, bank: Math.min(PIGGY.max, active * PIGGY.per), active };
+    const active = await activeFriends(db, clientId);
+    if (INVITE_REWARDS_ON) (out as Record<string, unknown>).reward = { per: FRIEND_REWARD.friends, toNext: FRIEND_REWARD.friends - (paidN % FRIEND_REWARD.friends), paid: paidN, until: rw && Date.parse(rw.until) > Date.now() ? rw.until : null, mode: rw?.mode || null, bank: Math.min(PIGGY.max, active * PIGGY.per), active };
   } catch {}
   return out;
 }

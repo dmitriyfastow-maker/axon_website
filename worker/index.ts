@@ -239,7 +239,7 @@ export default {
           const mk = g.marketVerdict((typeof pb.country === 'string' && pb.country) || g.signalsOf(request).ip, await g.salesOpen(env.LEADS));
           if (!mk.ok) { await g.recordVerdict(env.LEADS, li?.lead_id ?? null, mk, 'pay'); return json(451, { ok: false, error: 'market', msg: ['Оплата из вашей страны пока не открыта: мы оформляем налоговые условия. Бесплатный тариф работает полностью — напишите нам, и мы сообщим, когда откроем оплату.', 'Оплата з вашої країни поки не відкрита: ми оформлюємо податкові умови. Безкоштовний тариф працює повністю — напишіть нам, і ми повідомимо, коли відкриємо оплату.', 'Payments from your country are not open yet: we are completing the tax setup. The free plan works fully — write to us and we will tell you when payments open.'][L] }); }
           // the terms version and the autorenewal choice the person paid under (kept as evidence of consent)
-          await env.LEADS.prepare(`INSERT INTO events (kind, path, country) VALUES ('consent', ?, ?)`).bind(`inv:${invp[1].slice(0, 8)}:terms:2026-11-17:auto:${pb.auto === true}`, g.signalsOf(request).ip ?? null).run().catch(() => {}); }
+          await env.LEADS.prepare(`INSERT INTO events (kind, path, country) VALUES ('consent', ?, ?)`).bind(`inv:${invp[1].slice(0, 8)}:terms:2026-11-30:auto:${pb.auto === true}`, g.signalsOf(request).ip ?? null).run().catch(() => {}); }
         return monoPay(env.LEADS, env.MONO_ACQ_TOKEN, invp[1], url.origin, {}, pb.auto === true); }
       if (invp[2] === 'autopay') return autopayToggle(env.LEADS, request, invp[1], notify);
       if (invp[2] === 'check') return monoCheck(env.LEADS, env.MONO_ACQ_TOKEN, env.AI, notify, invp[1], request.url);

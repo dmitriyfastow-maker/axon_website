@@ -2,11 +2,9 @@
 // Every partner gets the full rates from day one. Change a number here and every page follows.
 import type { Lang } from '../i18n';
 
-/** Single tier (owner brief 30.11.2026): from this date one sale pays one partner — the one whose link the client signed
- *  up and bought by. Our partner terms change rates for future sales with 14 days' notice, so the sponsor (team) and
- *  "friends of your clients" (viral) shares still apply to sales before it. */
-export const SINGLE_TIER_FROM = '2026-12-14';
-export const legacyTier = (now = Date.now()) => now < Date.parse(SINGLE_TIER_FROM + 'T00:00:00Z');
+/** Single tier (first commercial version): one sale pays one partner — the one whose link the client signed
+ *  up and bought by. No sponsor (team) share and no share of friends invited by a partner's clients. */
+export const legacyTier = (): boolean => false;
 /** Commission, %. */
 export const RATES = {
   agencyOwn: 50, // client the partner (or a client) brought: 50% of the first payment (Dmitry, 31.10.2026)
@@ -17,8 +15,8 @@ export const RATES = {
   clipLife: 30, // legacy content plan B — now the same as everyone
   products: 50, // our digital products
   offers: 70, // share of the payout Vaxo receives from partner offers
-  team: 10, // LEGACY: 10% to the referrer's sponsor, only for sales before SINGLE_TIER_FROM (14 days' notice, partner terms)
-  viral: 10, // LEGACY: 10% of payments of friends invited by the partner's clients, only before SINGLE_TIER_FROM
+  team: 0, // no second level (single tier)
+  viral: 0, // no share of friends invited by clients
   cashback: 5, // clients get 5% of each renewal back as extra work volume (Vax bonuses)
   holdDays: 14, // commission becomes payable after the refund window
 };
@@ -167,7 +165,7 @@ const en: Text = {
   soonP: 'Regular draws and challenges with prizes for partners who post and help clients. Join now to take part from the first one.',
   faqH: 'Questions',
   faq: [
-    ['Can clients invite people too?', 'Yes, by a personal link: the newcomer gets all 12 templates free. Clients get no money; their bonus work volume for invites is paused from 14.12.2026. Partners get money. One person counts once — by the first link.'],
+    ['Can clients invite people too?', 'Yes, by a personal link: the newcomer gets all 12 templates free. Clients get no money and no extra volume for it. Partners get money. One person counts once — by the first link.'],
     ['Does it cost anything?', 'No. Signing up, the cabinet, training and the AI toolkit are free.'],
     ['I have never worked online. Can I do it?', 'Yes. The “Start here” checklist and training show every step. AI writes the texts with you.'],
     ['How much will I earn?', 'It depends only on real sales you bring. The calculator above shows the exact math. We never promise income.'],
@@ -175,7 +173,7 @@ const en: Text = {
     ['Where can I promote?', 'Anywhere, honestly: social media, video, blogs, communities, your own clients. No spam, no fake reviews, no paid clicks.'],
     ['Does my buyer have to register?', 'Only an email — that is the lightest possible start. A buyer who comes by your link and pays for even one template is remembered by that email for good.'],
     ['Do I earn when the same person buys again?', `Yes, for life. Whatever that person buys later with the same email — templates, a plan, a project — pays you ${r.agencyRenewal}% every time. The first purchase pays ${r.agencyOwn}%.`],
-    ['Can I be paid in crypto?', 'Not now. Our own USDT payouts are paused from 30.11.2026 until Ukraine’s virtual-assets law is in force and confirmed for our business. Money you earned is never lost: choose a FOP account, Wise, Payoneer or a bank. If our payment partner confirms USDC payouts to partners, we will offer them.'],
+    ['Can I be paid in crypto?', 'Not for now. Crypto payouts will be possible only once Ukraine’s virtual-assets law is in force and confirmed for our business. Money you earned is never lost: choose a FOP account, Wise, Payoneer or a bank. If our payment partner confirms USDC payouts to partners, we will offer them.'],
   ],
   rules: '18+ only. Honest promotion only.',
   rulesLink: 'Read the full partner rules',
@@ -269,7 +267,7 @@ const ua: Text = {
   soonP: 'Регулярні розіграші та челенджі з призами для тих, хто публікує контент і допомагає клієнтам. Приєднуйтесь зараз, щоб брати участь з першого.',
   faqH: 'Питання',
   faq: [
-    ['Клієнти теж можуть запрошувати?', 'Так, за особистим посиланням: новачок отримує всі 12 шаблонів безкоштовно. Клієнти грошей не отримують; бонусний обсяг за запрошення з 14.12.2026 на паузі. Партнери отримують гроші. Одна людина зараховується один раз — за першим посиланням.'],
+    ['Клієнти теж можуть запрошувати?', 'Так, за особистим посиланням: новачок отримує всі 12 шаблонів безкоштовно. Клієнти за це не отримують ні грошей, ні додаткового обсягу. Партнери отримують гроші. Одна людина зараховується один раз — за першим посиланням.'],
     ['Це щось коштує?', 'Ні. Реєстрація, кабінет, навчання та ШІ-набір — безкоштовні.'],
     ['Я ніколи не працював онлайн. Впораюсь?', 'Так. Чек-лист «З чого почати» і навчання показують кожен крок. Тексти ШІ пише разом з вами.'],
     ['Скільки я зароблю?', 'Залежить лише від реальних продажів. Калькулятор вище показує точний розрахунок. Ми ніколи не обіцяємо дохід.'],
@@ -277,7 +275,7 @@ const ua: Text = {
     ['Де можна рекламувати?', 'Будь-де, чесно: соцмережі, відео, блоги, спільноти, ваші клієнти. Без спаму, фейкових відгуків і купленого трафіку.'],
     ['Чи має покупець реєструватися?', 'Лише email — це найлегший старт. Покупця, який прийшов за вашим посиланням і оплатив навіть один шаблон, ми запам’ятовуємо за цим email назавжди.'],
     ['Чи заробляю я, коли ця людина купує знову?', `Так, назавжди. Усе, що вона купить пізніше з тим самим email — шаблони, тариф, проєкт — щоразу приносить вам ${r.agencyRenewal}%. Перша покупка дає ${r.agencyOwn}%.`],
-    ['Чи можна виплати в крипті?', 'Поки що ні. Наші виплати в USDT на паузі з 30.11.2026, поки закон України про віртуальні активи не набере чинності й не буде підтверджений для нашого бізнесу. Зароблене не зникає: оберіть рахунок ФОП, Wise, Payoneer або банк. Якщо наш платіжний партнер підтвердить виплати партнерам у USDC, ми їх запропонуємо.'],
+    ['Чи можна виплати в крипті?', 'Поки що ні. Виплати в криптовалюті будуть можливі лише після того, як закон України про віртуальні активи набере чинності й буде підтверджений для нашого бізнесу. Зароблене не зникає: оберіть рахунок ФОП, Wise, Payoneer або банк. Якщо наш платіжний партнер підтвердить виплати партнерам у USDC, ми їх запропонуємо.'],
   ],
   rules: 'Лише 18+. Лише чесна реклама.',
   rulesLink: 'Повні правила партнерів',
@@ -371,7 +369,7 @@ const ru: Text = {
   soonP: 'Регулярные розыгрыши и челленджи с призами для тех, кто публикует контент и помогает клиентам. Присоединяйтесь сейчас, чтобы участвовать с первого.',
   faqH: 'Вопросы',
   faq: [
-    ['Клиенты тоже могут приглашать?', 'Да, по личной ссылке: новичок получает все 12 шаблонов бесплатно. Клиенты денег не получают; бонусный объём за приглашения с 14.12.2026 на паузе. Партнёры получают деньги. Один человек засчитывается один раз — по первой ссылке.'],
+    ['Клиенты тоже могут приглашать?', 'Да, по личной ссылке: новичок получает все 12 шаблонов бесплатно. Клиенты за это не получают ни денег, ни дополнительного объёма. Партнёры получают деньги. Один человек засчитывается один раз — по первой ссылке.'],
     ['Это что-то стоит?', 'Нет. Регистрация, кабинет, обучение и ИИ-набор — бесплатные.'],
     ['Я никогда не работал онлайн. Справлюсь?', 'Да. Чек-лист «С чего начать» и обучение показывают каждый шаг. Тексты ИИ пишет вместе с вами.'],
     ['Сколько я заработаю?', 'Зависит только от реальных продаж. Калькулятор выше показывает точный расчёт. Мы никогда не обещаем доход.'],
@@ -379,7 +377,7 @@ const ru: Text = {
     ['Где можно рекламировать?', 'Где угодно, честно: соцсети, видео, блоги, сообщества, ваши клиенты. Без спама, фейковых отзывов и купленного трафика.'],
     ['Должен ли покупатель регистрироваться?', 'Только email — это самый лёгкий старт. Покупателя, который пришёл по вашей ссылке и оплатил хотя бы один шаблон, мы запоминаем по этому email навсегда.'],
     ['Зарабатываю ли я, когда этот человек покупает снова?', `Да, навсегда. Всё, что он купит позже с тем же email — шаблоны, тариф, проект — каждый раз приносит вам ${r.agencyRenewal}%. Первая покупка даёт ${r.agencyOwn}%.`],
-    ['Можно ли выплаты в крипте?', 'Пока нет. Наши выплаты в USDT на паузе с 30.11.2026, пока закон Украины о виртуальных активах не вступит в силу и не будет подтверждён для нашего бизнеса. Заработанное не пропадает: выберите счёт ФОП, Wise, Payoneer или банк. Если наш платёжный партнёр подтвердит выплаты партнёрам в USDC, мы их предложим.'],
+    ['Можно ли выплаты в крипте?', 'Пока нет. Выплаты в криптовалюте будут возможны только после того, как закон Украины о виртуальных активах вступит в силу и будет подтверждён для нашего бизнеса. Заработанное не пропадает: выберите счёт ФОП, Wise, Payoneer или банк. Если наш платёжный партнёр подтвердит выплаты партнёрам в USDC, мы их предложим.'],
   ],
   rules: 'Только 18+. Только честная реклама.',
   rulesLink: 'Полные правила партнёров',

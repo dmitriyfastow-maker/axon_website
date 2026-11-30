@@ -87,13 +87,11 @@ export const topupDesc = (usd: number, month: string) => `${TOPUP_DESC}, +$${usd
 // Decision 67 (18.11): results give a small bonus (max +10%, Dmitry 18.11); the big rewards are for friends who pay (referrals.ts).
 export const GAME_BONUS = [0, 0, 0, 3, 3, 5, 5, 7, 7, 8, 10];
 export const WELCOME = { pct: 50, paid: 20 };
-/** Owner decision 30.11.2026: the +20% welcome volume is off for everyone who arrives by a link from this moment; people who
- *  arrived earlier were shown the offer on the site and keep it (none had paid by then). */
-export const GIFT_OFF_FROM = '2026-11-30 00:00:00';
-/** Invite rewards in work volume (half of a friend's plan, piggy bank, free Pro month) change for existing clients only
- *  with 14 days' notice (client terms), so they count only friends who came by an invite before this date. New invite
- *  rewards are paused after it until the owner approves a funded design (audit/VAXO_BONUS_ECONOMICS.md). */
-export const REWARDS_UNTIL = '2026-12-14 00:00:00';
+/** First commercial version (owner, 30.11.2026): no +20% welcome volume and no invite rewards in work volume (half of a
+ *  friend's plan, piggy bank, free Pro month) — nobody had earned any before launch. They come back only after the owner
+ *  approves a design funded inside the friend's own 40% (audit/VAXO_BONUS_ECONOMICS.md). */
+export const WELCOME_GIFT_ON = false;
+export const INVITE_REWARDS_ON = false;
 /** 40% ceiling (units = AI cents): plan + bonuses never above 40% of the month's payment; paid top-ups stay on top. */
 export const ceilingCap = (cap: number, price: number, share: number, paidTopup: number) =>
   price > 0 ? Math.min(cap, Math.round(price * share * 40) + paidTopup) : cap;
@@ -123,19 +121,19 @@ export async function wsLimits(db: DB, clientId: number, plan: string): Promise<
   // Decision 62 (17.11): one simple bonus for everyone who came by a link: +20% of the strong-model volume for the whole
   // first paid plan. At full use it still leaves Vaxo in the plus on every plan, even with the partner's 50% (see
   // research/decision-62.md). The Free plan needs no bonus: its base model has no limit.
-  const giftPct = !ref || plan === 'start' || ref.at >= GIFT_OFF_FROM ? 0 : WELCOME.paid;
+  const giftPct = !WELCOME_GIFT_ON || !ref || plan === 'start' ? 0 : WELCOME.paid;
   // The partner takes 50% of the whole first payment (a year too), so a prepaid plan by a partner's link gets the +20%
   // for its first month; by a client's link (no commission) for the whole prepaid period.
   const giftEnd = ref ? Date.parse(ref.at.replace(' ', 'T') + 'Z') + ((ref.kind === 'partner' ? 1 : period) * 31 + 7) * 864e5 : 0;
   const gift = ref && giftPct && giftEnd > Date.now() ? { pct: giftPct, until: new Date(giftEnd).toISOString() } : undefined;
   // The inviting client (Decision 57 v2): for each friend whose first payment stayed 14 days, half of the FRIEND's plan
   // volume for 30 days. It costs at most ~20% of the friend's payment, so every invite stays in the plus.
-  const friends = (await db.prepare(`SELECT plan FROM referrals WHERE referrer_client_id = ? AND status IN ('credited', 'applied') AND credited_at > datetime('now', '-30 day') AND at < ?`).bind(clientId, REWARDS_UNTIL).all<{ plan: string | null }>().catch(() => ({ results: [] as { plan: string | null }[] }))).results || [];
-  const forFriends = friends.reduce((a, f) => a + (MONTH_CAPS[f.plan || ''] ?? 0) * WELCOME.pct / 100, 0);
+  const friends = (await db.prepare(`SELECT plan FROM referrals WHERE referrer_client_id = ? AND status IN ('credited', 'applied') AND credited_at > datetime('now', '-30 day')`).bind(clientId).all<{ plan: string | null }>().catch(() => ({ results: [] as { plan: string | null }[] }))).results || [];
+  const forFriends = !INVITE_REWARDS_ON ? 0 : friends.reduce((a, f) => a + (MONTH_CAPS[f.plan || ''] ?? 0) * WELCOME.pct / 100, 0);
   // Decision 67: the Pro month's volume on top (a paid plan), and the piggy bank for friends who keep paying.
   const rw = await proReward(db, clientId).catch(() => null);
-  const proTop = rw && rw.mode === 'volume' && Date.parse(rw.until) > Date.now() ? MONTH_CAPS.care : 0;
-  const bankPct = plan === 'start' ? 0 : Math.min(PIGGY.max, (await activeFriends(db, clientId, REWARDS_UNTIL).catch(() => 0)) * PIGGY.per);
+  const proTop = INVITE_REWARDS_ON && rw && rw.mode === 'volume' && Date.parse(rw.until) > Date.now() ? MONTH_CAPS.care : 0;
+  const bankPct = plan === 'start' ? 0 : Math.min(PIGGY.max, (INVITE_REWARDS_ON ? await activeFriends(db, clientId).catch(() => 0) : 0) * PIGGY.per);
   // Brief 30.11 (Part V): a prepaid period is paid with a discount (3 mo −10%, 6 mo −15%, 12 mo −20%), so the AI volume
   // of each of its months follows the money really paid: the plan volume × (1 − discount). A $100/mo plan bought for a
   // year at $960 gets 0.8 of the monthly volume every month — never more AI than the paid money funds.
@@ -143,9 +141,8 @@ export async function wsLimits(db: DB, clientId: number, plan: string): Promise<
   const months = subLead ? Math.max(1, Math.min(12, Number((await db.prepare('SELECT value FROM settings WHERE key = ?').bind('period_' + subLead.id).first<{ value: string }>().catch(() => null))?.value) || 1)) : 1;
   const paidShare = prepaidShare(months);
   // Owner rule (30.11.2026, final): AI volume is at most 40% of the money really paid for the month, on every paid plan and
-  // every payment route. The plan volume with its own bonuses (loyalty, level, cashback, a welcome gift promised before
-  // 30.11) is cut to that ceiling. Invite rewards of friends who came before REWARDS_UNTIL stay on top: they are funded by
-  // those friends' payments and were promised under the old terms. Paid top-ups are always on top.
+  // every payment route. The plan volume with its own bonuses (loyalty, level, cashback; the welcome gift is off — kept in
+  // archive) is cut to that ceiling. Invite rewards are off (INVITE_REWARDS_ON). Paid top-ups are always on top.
   const planBase = (MONTH_CAPS[plan] ?? MONTH_CAPS.start) * paidShare * mult;
   const own = Math.round(planBase * (1 + (gift ? giftPct : 0) / 100) + cashback);
   const legacyInvites = Math.round(planBase * bankPct / 100 + forFriends + proTop);

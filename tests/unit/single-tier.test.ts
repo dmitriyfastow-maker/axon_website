@@ -40,13 +40,13 @@ describe('single-tier partner program (30.11.2026)', () => {
   });
 });
 
-describe('legacy terms until 13.12.2026 (14 days notice)', () => {
-  it('a sale before 14.12 still gives the sponsor 10%', async () => {
+describe('no second level at any date (first commercial version)', () => {
+  it('even a sale on 1.12.2026 gives the sponsor nothing', async () => {
     vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-01T00:00:00Z'));
     const { raw, db } = mk();
     await createPayouts(db, 10);
     const rows = raw.prepare('SELECT partner_id, rate FROM payouts ORDER BY id').all() as { partner_id: number; rate: number }[];
-    expect(rows.map((r) => [r.partner_id, r.rate])).toEqual([[2, 50], [1, 10]]);
+    expect(rows.map((r) => [r.partner_id, r.rate])).toEqual([[2, 50]]);
   });
 });
 
@@ -88,11 +88,12 @@ describe('wsLimits: the 40% ceiling on the real volume (owner rule 30.11.2026)',
     return { prepare: (s: string) => stmt(s) } as never;
   }
   const iso = (d: Date) => d.toISOString().slice(0, 19).replace('T', ' ');
-  it('a welcome gift promised before 30.11 is cut to 40% of the payment on Ultra ($119.60, not $136.80)', async () => {
+  it('no welcome gift at all, even for an older invite', async () => {
     const l = await wsLimits(db2(iso(new Date(Date.now() - 3 * 864e5))), 7, 'pro');
-    if (Date.now() < Date.parse('2026-12-03T00:00:00Z')) expect(l.cap).toBe(11960);
+    expect(l.cap).toBe(11400);
+    expect(l.gift).toBeUndefined();
   });
-  it('by a link from 30.11 there is no +20% at all', async () => {
+  it('by a fresh link there is no +20% either', async () => {
     const l = await wsLimits(db2(iso(new Date())), 7, 'pro');
     expect(l.cap).toBe(11400);
     expect(l.gift).toBeUndefined();
@@ -115,5 +116,22 @@ describe('pool forecast (advisory)', () => {
     const p = forecastPool([{ g: 114, e: 119.6, spent: 5 }, { g: 2.4, e: 3.2, spent: 3 }], 0.5);
     expect(p.owed).toBeCloseTo(114 + 3.2, 2); // quiet guarantee kept; heavy forecast capped at its own ceiling
     expect(p.safeFree).toBeCloseTo(122.8 - 117.2, 2);
+  });
+});
+
+import { isTestSale } from '../../worker/payouts';
+describe('test data never creates partner obligations', () => {
+  it('a lead marked test, or a team-domain buyer or partner, is a test sale', async () => {
+    const raw = new DatabaseSync(':memory:');
+    raw.exec(`CREATE TABLE leads (id INTEGER PRIMARY KEY, page TEXT, contact TEXT, ref TEXT);
+      CREATE TABLE links (slug TEXT, partner_id INTEGER); CREATE TABLE partners (id INTEGER PRIMARY KEY, email TEXT);
+      INSERT INTO partners VALUES (1, 'test@vaxogroup.com'), (2, 'real@gmail.com'); INSERT INTO links VALUES ('a', 1), ('b', 2);
+      INSERT INTO leads VALUES (1, 'test', 'x@gmail.com', 'b'), (2, '/', 'buyer@gmail.com', 'a'), (3, '/', 'buyer@gmail.com', 'b'), (4, '/', 'qa@vaxogroup.com', 'b');`);
+    const stmt = (sql: string, a: unknown[] = []): any => ({ bind: (...x: unknown[]) => stmt(sql, x), first: async () => raw.prepare(sql).get(...(a as never[])) ?? null });
+    const db = { prepare: (s: string) => stmt(s) } as never;
+    expect(await isTestSale(db, 1)).toBe(true);
+    expect(await isTestSale(db, 2)).toBe(true);
+    expect(await isTestSale(db, 3)).toBe(false);
+    expect(await isTestSale(db, 4)).toBe(true);
   });
 });

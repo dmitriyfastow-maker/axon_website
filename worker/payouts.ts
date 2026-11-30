@@ -2,14 +2,23 @@
 // the manager who closed it (warm-lead rate) and the partner whose link brought the client (own-client rate).
 // The same person who brought AND closed the client gets the full-cycle rate (the most work, the most money).
 // Every partner gets the same rates (31.10.2026): the old content plans are no longer applied.
-// Single tier from 14.12.2026 (SINGLE_TIER_FROM): only the partner whose link the client came by earns. Before it the
-// sponsor (team) and viral shares of the old terms still apply.
+// Single tier: only the partner whose link the client signed up and bought by earns. No sponsor or viral share.
 import type { DB } from './partner.js';
-import { RATES, legacyTier } from '../src/data/partners.js';
+import { RATES } from '../src/data/partners.js';
 import { firstReferral } from './referrals.js';
 
 /** Commissions are counted from the net payment: minus the 5% single tax and the card fee (industry standard, Decision 52). */
 export const NET = 0.935;
+
+/** Test and internal data never create partner obligations (owner, 30.11.2026): a lead marked as test, a buyer or a partner
+ *  on the team's own domain. */
+export async function isTestSale(db: DB, leadId: number): Promise<boolean> {
+  const r = await db.prepare(`SELECT d.page, lower(d.contact) AS c, lower(rp.email) AS pe FROM leads d LEFT JOIN links k ON k.slug = d.ref
+    LEFT JOIN partners rp ON rp.id = k.partner_id WHERE d.id = ?`).bind(leadId).first<{ page: string | null; c: string | null; pe: string | null }>().catch(() => null);
+  if (!r) return false;
+  const internal = (e: string | null) => !!e && (/@vaxogroup\.com$/.test(e) || /^test/.test(e));
+  return r.page === 'test' || internal(r.c) || internal(r.pe);
+}
 
 export async function createPayouts(db: DB, leadId: number) {
   const l = await db
@@ -24,6 +33,7 @@ export async function createPayouts(db: DB, leadId: number) {
     .bind(leadId)
     .first<{ value_usd: number; closer_id: number | null; referrer_id: number | null; referrer_plan: string | null; self_ref: number | null; period: string | null }>();
   if (!l) return;
+  if (await isTestSale(db, leadId)) return;
   // Lifetime attribution by e-mail (migration 0035): a buyer who already paid before is a renewal (30%), not a new sale.
   try {
     const br = await db.prepare(`SELECT b.first_lead FROM buyer_ref b JOIN leads d ON lower(trim(d.contact)) = b.email WHERE d.id = ?`).bind(leadId).first<{ first_lead: number | null }>();
@@ -45,18 +55,11 @@ export async function createPayouts(db: DB, leadId: number) {
   if (l.referrer_id) { const f = await firstReferral(db, leadId); if (f && f.kind === 'client') l.referrer_id = null; }
   if (!l.referrer_id) viral = await viralPartner(db, leadId);
   const rows: [number, string, number][] = [];
-  if (viral && legacyTier()) rows.push([viral, 'viral', RATES.viral]);
   if (l.referrer_id && l.referrer_id === l.closer_id) rows.push([l.referrer_id, 'referral', RATES.fullCycle]);
   else if (l.referrer_id) rows.push([l.referrer_id, 'referral', RATES.agencyOwn]);
   // Dmitry 29.11: the commission goes to the partner whose link the person signed up and bought by — and that's all. A
   // manager share exists only for Vaxo's own lead (nobody's link), so one sale never pays two partners.
   if (l.closer_id && !l.referrer_id && !viral) rows.push([l.closer_id, 'manager', RATES.agencyGiven]);
-  // Single tier from SINGLE_TIER_FROM (14.12.2026): no sponsor share — one sale pays one partner. Before it the old
-  // terms still apply (14 days' notice to partners); rows created before stay as they were.
-  if (l.referrer_id && legacyTier()) {
-    const up = await db.prepare('SELECT parent_id FROM partners WHERE id = ?').bind(l.referrer_id).first<{ parent_id: number | null }>();
-    if (up?.parent_id && up.parent_id !== l.referrer_id) rows.push([up.parent_id, 'team', RATES.team]);
-  }
   // Dmitry 17.11 (final): whatever the plan or period, the partner gets the full rate of the first payment (50%) in one
   // payout as soon as the 14-day refund window has passed. No splitting, no lower rate for prepaid periods.
   const months = 1; // 15.11 (Dmitry): the whole commission becomes payable after the 14-day refund window, even for a year
@@ -151,13 +154,9 @@ export async function addRenewal(db: DB, leadId: number, amountUsd: number) {
     .bind(leadId)
     .first<{ closer_id: number | null; closer_status: string | null; referrer_id: number | null; referrer_plan: string | null }>();
   if (!l) return false;
+  if (await isTestSale(db, leadId)) return false;
   if (l.referrer_id) { const f = await firstReferral(db, leadId); if (f && f.kind === 'client') l.referrer_id = null; }
   const tag = Date.now().toString(36);
-  if (!l.referrer_id) {
-    const vp = await viralPartner(db, leadId);
-    if (vp && legacyTier()) await db.prepare('INSERT INTO payouts (partner_id, lead_id, kind, rate, base_usd, amount_usd) VALUES (?, ?, ?, ?, ?, ?)')
-      .bind(vp, leadId, `renewal-viral:${tag}`, RATES.viral, Math.round(amountUsd * NET * 100) / 100, Math.round(amountUsd * NET * RATES.viral) / 100).run();
-  }
   const rows: [number, string][] = [];
   if (l.referrer_id) rows.push([l.referrer_id, `renewal-referral:${tag}`]);
   // Only an active manager keeps the lifetime share; a paused one loses it (the project moves to another manager).
@@ -168,14 +167,6 @@ export async function addRenewal(db: DB, leadId: number, amountUsd: number) {
       .prepare('INSERT INTO payouts (partner_id, lead_id, kind, rate, base_usd, amount_usd) VALUES (?, ?, ?, ?, ?, ?)')
       .bind(pid, leadId, kind, RATES.agencyRenewal, Math.round(amountUsd * NET * 100) / 100, Math.round(amountUsd * NET * RATES.agencyRenewal) / 100)
       .run();
-  }
-  // Legacy sponsor share on renewals of sales made before SINGLE_TIER_FROM: the renewal itself must also come before it.
-  if (l.referrer_id && legacyTier()) {
-    const up = await db.prepare('SELECT parent_id FROM partners WHERE id = ?').bind(l.referrer_id).first<{ parent_id: number | null }>();
-    if (up?.parent_id && up.parent_id !== l.referrer_id) {
-      await db.prepare('INSERT INTO payouts (partner_id, lead_id, kind, rate, base_usd, amount_usd) VALUES (?, ?, ?, ?, ?, ?)')
-        .bind(up.parent_id, leadId, `renewal-team:${tag}`, RATES.team, Math.round(amountUsd * NET * 100) / 100, Math.round(amountUsd * NET * RATES.team) / 100).run();
-    }
   }
   return true;
 }
