@@ -76,7 +76,53 @@ export const neuronsUsd = (perDay: number[]) => perDay.reduce((a, n) => a + Math
 const JOBS_MAX_MIN: Record<string, number> = { monitor: 150, reserve: 150, sweep_holds: 150 };
 
 /** The hourly self-check. Returns what it found; notifies the owner once per problem (and again only if it gets worse). */
-export async function monitor(db: DB, notify: (t: string) => Promise<void>, now = new Date()) {
+export const CF_ACCOUNT = '939511076f702306710cfbf6174adc54'; // not a secret: the Cloudflare account id
+export type Keys = { anthropic?: () => Promise<string | null>; cfToken?: string };
+
+/** Server-side Anthropic check, hourly, no Mac: a 1-token Haiku call. «No credit» is refused before any generation
+ *  (free); with credit it costs ~$0.00001 and goes to the ledger. Gives a CONFIRMED yes/no about credit, not an amount. */
+export async function probeAnthropic(db: DB, getKey: () => Promise<string | null>): Promise<'credit' | 'no_credit' | 'error' | 'no_key'> {
+  await ensureMon(db);
+  const key = await getKey().catch(() => null);
+  if (!key) return 'no_key';
+  const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+    body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 1, messages: [{ role: 'user', content: 'ping' }] }) }).catch(() => null);
+  const d = r ? ((await r.json().catch(() => null)) as { usage?: Record<string, number>; error?: { message?: string } } | null) : null;
+  let res: 'credit' | 'no_credit' | 'error' = 'error';
+  if (r?.ok) {
+    res = 'credit';
+    const { costUsd } = await import('./router.js');
+    if (d?.usage) await (await import('./gate.js')).record(db, { provider: 'anthropic', op: 'probe claude-haiku-5-5', usd: costUsd('claude-haiku-5-5', d.usage as never), payer: 'platform' });
+  } else if (/credit balance|billing|insufficient/i.test(d?.error?.message || '')) res = 'no_credit';
+  await db.prepare(`INSERT INTO ai_recon (provider, day, metric, value, source) VALUES ('anthropic', date('now'), 'credit_probe', ?, 'api-probe') ON CONFLICT (provider, day, metric) DO UPDATE SET value = excluded.value, at = datetime('now')`).bind(res === 'credit' ? 1 : res === 'no_credit' ? 0 : -1).run();
+  if (res === 'credit') {
+    // credit is back: the HQ «balance empty» state clears without waiting for a client's answer
+    await db.prepare(`DELETE FROM settings WHERE key IN ('claude_trouble', 'claude_trouble_last')`).run().catch(() => {});
+  } else if (res === 'no_credit') {
+    await db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind('claude_trouble_last', JSON.stringify({ at: new Date().toISOString(), msg: 'credit balance is too low (hourly probe)' })).run().catch(() => {});
+  }
+  return res;
+}
+
+/** Server-side Cloudflare Workers AI usage, daily, no Mac — works only if the site's token may read Account Analytics. */
+export async function readCloudflare(db: DB, token: string): Promise<'ok' | 'no_access' | 'error'> {
+  await ensureMon(db);
+  const since = new Date(Date.now() - 29 * 864e5).toISOString().slice(0, 10);
+  const q = `{ viewer { accounts(filter:{accountTag:"${CF_ACCOUNT}"}) { aiInferenceAdaptiveGroups(limit:1000, filter:{date_geq:"${since}"}) { sum { totalNeurons } dimensions { date } } } } }`;
+  const r = await fetch('https://api.cloudflare.com/client/v4/graphql', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ query: q }) }).catch(() => null);
+  const d = r ? ((await r.json().catch(() => null)) as { data?: { viewer?: { accounts?: { aiInferenceAdaptiveGroups?: { sum: { totalNeurons: number }; dimensions: { date: string } }[] }[] } }; errors?: { message?: string }[] | null } | null) : null;
+  const rows = d?.data?.viewer?.accounts?.[0]?.aiInferenceAdaptiveGroups;
+  if (!rows) return d?.errors?.length || r?.status === 403 || r?.status === 401 ? 'no_access' : 'error';
+  const per: Record<string, number> = {};
+  for (const x of rows) per[x.dimensions.date] = (per[x.dimensions.date] || 0) + x.sum.totalNeurons;
+  for (const [day, n] of Object.entries(per)) {
+    await db.prepare(`INSERT INTO ai_recon (provider, day, metric, value, source) VALUES ('workers_ai', ?, 'neurons', ?, 'cf-graphql-server') ON CONFLICT (provider, day, metric) DO UPDATE SET value = excluded.value, source = excluded.source, at = datetime('now')`).bind(day, n).run();
+    await db.prepare(`INSERT INTO ai_recon (provider, day, metric, value, source) VALUES ('workers_ai', ?, 'usd_billable', ?, 'cf-graphql-server') ON CONFLICT (provider, day, metric) DO UPDATE SET value = excluded.value, source = excluded.source, at = datetime('now')`).bind(day, neuronsUsd([n])).run();
+  }
+  return 'ok';
+}
+
+export async function monitor(db: DB, notify: (t: string) => Promise<void>, now = new Date(), keys: Keys = {}) {
   await ensureMon(db);
   const found: string[] = [];
   const num = async (sql: string, ...a: unknown[]) => Number((await db.prepare(sql).bind(...a).first<{ v: number }>().catch(() => null))?.v ?? 0);
@@ -94,21 +140,44 @@ export async function monitor(db: DB, notify: (t: string) => Promise<void>, now 
   if (heavy.length) { await raise(db, 'client_burst', 'info', `Fast spending in the last hour: ${heavy.map((h) => `#${h.c} $${h.u.toFixed(2)}`).join(', ')}`, 'Within their own limits; watch for abuse'); found.push('client_burst'); }
   else await resolve(db, 'client_burst');
 
-  // 3. provider failures (Claude: no credit / errors are written by router.ts)
+  // 2b. server-side provider checks — independent of the owner's computer
+  let probe: string | null = null;
+  if (keys.anthropic) probe = await probeAnthropic(db, keys.anthropic).catch(() => 'error');
+  if (keys.cfToken) {
+    const doneToday = await num(`SELECT COUNT(*) AS v FROM ai_recon WHERE provider = 'workers_ai' AND source = 'cf-graphql-server' AND at >= date('now')`);
+    if (!doneToday) {
+      const cf = await readCloudflare(db, keys.cfToken).catch(() => 'error' as const);
+      if (cf === 'no_access') { await raise(db, 'cf_analytics_access', 'info', 'Cloudflare usage is read only from the owner\'s Mac: the site token has no «Account Analytics: Read» permission', 'Optional: add that read-only permission to the token, then the server reads it itself', 'workers_ai'); found.push('cf_analytics_access'); }
+      else if (cf === 'ok') await resolve(db, 'cf_analytics_access');
+    }
+  }
+  const gmode = (await db.prepare(`SELECT mode FROM ai_balance WHERE provider = 'gemini'`).first<{ mode: string | null }>().catch(() => null))?.mode;
+  if (gmode === 'free_tier') { await raise(db, 'gemini_free_tier', 'warn', 'Gemini is on the FREE tier: the live voice is off (client texts must not go there), the browser voice is used', 'Owner: turn on 2-step verification for the Google account, then AI Studio → Billing → prepay (from $10, auto-reload off)', 'gemini'); found.push('gemini_free_tier'); }
+  else await resolve(db, 'gemini_free_tier');
+
+  // 3. provider failures (Claude: no credit / errors are written by router.ts and the hourly probe)
   const tr = (await db.prepare(`SELECT value FROM settings WHERE key IN ('claude_trouble', 'claude_trouble_last') ORDER BY key LIMIT 1`).first<{ value: string }>().catch(() => null))?.value;
-  if (tr) {
-    let msg = ''; try { msg = String(JSON.parse(tr).msg || ''); } catch { msg = tr; }
+  if (probe === 'credit') { /* the probe just succeeded: no outage, whatever an old error said */ }
+  else if (tr || probe === 'no_credit') {
+    let msg = probe === 'no_credit' ? 'credit balance is too low' : ''; if (!msg) { try { msg = String(JSON.parse(tr!).msg || ''); } catch { msg = String(tr); } }
     const credit = /credit|balance|billing/i.test(msg);
     await raise(db, 'anthropic_down', 'critical', credit ? 'Claude API: credit balance is empty — paid answers fall back to the free model (clients are told, nothing is charged)' : `Claude API errors: ${msg.slice(0, 120)}`,
       credit ? 'Buy credit in Console → Billing (or turn on auto-reload with a limit); it recovers by itself on the next successful answer' : 'Retried automatically on the next request; no paid call is repeated in a loop', 'anthropic');
     found.push('anthropic_down');
-  } else await resolve(db, 'anthropic_down');
+  }
+  if (probe === 'credit' || (!tr && probe !== 'no_credit')) await resolve(db, 'anthropic_down');
 
   // 4. balances, expiry and top-ups (reserve.ts)
   const R = await import('./reserve.js');
   const rep = await R.reserveReport(db, now);
   for (const p of rep.providers) {
     const k = `balance_${p.id}`;
+    if (p.id === 'anthropic' && probe === 'credit' && (p.confirmed?.usd ?? 0) <= 0) {
+      await resolve(db, k);
+      await raise(db, `reading_old_${p.id}`, 'info', 'Anthropic: credit is there again (checked by a live call); the exact amount comes with the next Console reading', undefined, p.id);
+      found.push(`reading_old_${p.id}`);
+      continue;
+    }
     if (p.plan.mode === 'topup') {
       const empty = (p.plan.available ?? 0) <= 0;
       await raise(db, k, empty ? 'critical' : 'warn', `${p.name}: ${empty ? 'balance is empty' : `about $${p.plan.available} left (~${p.plan.daysLeft ?? '—'} days)`} — top up $${p.plan.topup}${p.plan.capped ? ' (cut to the monthly top-up limit)' : ''}`, 'Console → Billing → Buy credits, then it is read back automatically', p.id);
@@ -128,7 +197,10 @@ export async function monitor(db: DB, notify: (t: string) => Promise<void>, now 
     const ours = await num(`SELECT COALESCE(SUM(usd), 0) AS v FROM ledger WHERE provider = ? AND status = 'charged' AND at >= date(?, '-30 days') AND at < date(?, '+1 day')`, r.provider, r.day, r.day);
     // before 28.11.2026 Claude costs were only in api_usage (monthly): an upper bound for the window, never added to the ledger
     const legacy = r.provider === 'anthropic' ? await num(`SELECT COALESCE(SUM(usd), 0) AS v FROM api_usage WHERE month >= ?`, month(new Date(Date.parse(r.day) - 30 * 864e5))) : 0;
-    const c = compare(Math.max(ours, legacy), r.value);
+    // an investigated, explained historical gap (setting recon_ack_<provider> = its size in $) is not raised again; any NEW
+    // difference on top of it is
+    const ack = Number((await db.prepare('SELECT value FROM settings WHERE key = ?').bind(`recon_ack_${r.provider}`).first<{ value: string }>().catch(() => null))?.value) || 0;
+    const c = compare(Math.max(ours, legacy) + ack, r.value);
     const k = `recon_${r.provider}`;
     if (!c.ok) { await raise(db, k, 'warn', `${r.provider}: provider says $${r.value.toFixed(2)} for 30 days, our ledger $${Math.max(ours, legacy).toFixed(2)} (gap $${c.gap})`, 'Spending outside VAXO (Console, Claude Code, scripts, another key) or a call not written to the ledger', r.provider); found.push(k); }
     else await resolve(db, k);
@@ -156,7 +228,7 @@ export async function monitor(db: DB, notify: (t: string) => Promise<void>, now 
   }
 
   // tell the owner: new problems, or ones that got more severe, once a day at most per problem
-  const tell = (await db.prepare(`SELECT id, sev, msg, fix FROM fin_events WHERE resolved IS NULL AND sev != 'info' AND (told IS NULL OR told < datetime('now', '-1 day')) ORDER BY CASE sev WHEN 'critical' THEN 0 ELSE 1 END, id LIMIT 8`).all<{ id: number; sev: string; msg: string; fix: string | null }>().catch(() => ({ results: [] }))).results || [];
+  const tell = (await db.prepare(`SELECT id, sev, msg, fix FROM fin_events WHERE resolved IS NULL AND sev != 'info' AND (told IS NULL OR (sev = 'critical' AND told < datetime('now', '-1 day'))) ORDER BY CASE sev WHEN 'critical' THEN 0 ELSE 1 END, id LIMIT 8`).all<{ id: number; sev: string; msg: string; fix: string | null }>().catch(() => ({ results: [] }))).results || [];
   if (tell.length) {
     await notify(`🛡 VAXO сама нашла ${tell.length} проблем(ы):\n` + tell.map((t) => `${t.sev === 'critical' ? '🔴' : '🟡'} ${t.msg}${t.fix ? `\n   → ${t.fix}` : ''}`).join('\n') + '\nВсё: Штаб → /api/admin/reserve');
     for (const t of tell) await db.prepare(`UPDATE fin_events SET told = datetime('now') WHERE id = ?`).bind(t.id).run();

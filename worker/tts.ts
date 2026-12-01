@@ -66,6 +66,10 @@ export async function handleTts(db: DB, request: Request, adminToken: string | u
   }
   const key = await geminiKey(db, adminToken, envKey);
   if (!key) return new Response(null, { status: 501 });
+  // Owner rule 01.12.2026: client texts never go to the Gemini FREE tier (Google may use free-tier data). Until the daily
+  // reading shows a paid tier (ai_balance.mode = prepaid/postpaid), the browser speaks (501 = the client's own fallback).
+  const gm = (await db.prepare(`SELECT mode FROM ai_balance WHERE provider = 'gemini'`).first<{ mode: string | null }>().catch(() => null))?.mode;
+  if (gm !== 'prepaid' && gm !== 'postpaid') return new Response(null, { status: 501 });
   const b = (await request.json().catch(() => ({}))) as { text?: string; voice?: string; lang?: string };
   const text = String(b.text || '').replace(/\s+/g, ' ').trim().slice(0, 700);
   if (!text) return new Response(null, { status: 400 });

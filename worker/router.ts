@@ -263,7 +263,9 @@ export async function claudeHealth(db: DB, notify: (t: string) => Promise<unknow
   const last = (await db.prepare("SELECT value FROM settings WHERE key = 'claude_trouble_told'").first<{ value: string }>().catch(() => null))?.value;
   if (last && Date.now() - Date.parse(last) < 864e5) return;
   let m = ''; try { m = JSON.parse(t).msg || ''; } catch {}
-  await notify(`⚠️ Claude не ответил платящему клиенту (${/credit|billing|insufficient/i.test(m) ? 'закончился баланс' : 'проблема с ключом'}). Клиенты сейчас получают ответы базовой модели. Пополните: platform.claude.com/settings/billing → «Купить кредиты».`).catch(() => {});
+  // 01.12.2026: the hourly monitor (monitor.ts) now tells the owner — one message per problem — so this text is kept
+  // only for the HQ state below and never sent (two messages about one outage were noise).
+  const _text = (`⚠️ Claude не ответил платящему клиенту (${/credit|billing|insufficient/i.test(m) ? 'закончился баланс' : 'проблема с ключом'}). Клиенты сейчас получают ответы базовой модели. Пополните: platform.claude.com/settings/billing → «Купить кредиты».`); void _text; void notify;
   await db.prepare("INSERT INTO settings (key, value) VALUES ('claude_trouble_told', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(new Date().toISOString()).run();
   // The HQ home keeps showing «Claude balance is empty» until a Claude answer succeeds again (claude_trouble_last).
   await db.prepare("INSERT INTO settings (key, value) VALUES ('claude_trouble_last', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(t).run();

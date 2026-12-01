@@ -172,3 +172,71 @@ describe('simulations', () => {
     expect(r.providers.reduce((s, p) => s + p.spentMonth, 0)).toBeCloseTo(r.aiSpentMonth, 3);
   });
 });
+
+import { probeAnthropic, readCloudflare } from '../../worker/monitor';
+import { handleTts } from '../../worker/tts';
+import { vi } from 'vitest';
+describe('server-side checks (no Mac needed)', () => {
+  const reply = (status: number, body: unknown) => vi.fn(async () => new Response(JSON.stringify(body), { status }));
+  it('Claude probe: no credit is confirmed, the outage is raised; credit back closes it without any client traffic', async () => {
+    const db = d1();
+    const msgs: string[] = [];
+    vi.stubGlobal('fetch', reply(400, { error: { message: 'Your credit balance is too low to access the Anthropic API.' } }));
+    await monitor(db, async (t) => { msgs.push(t); }, new Date(), { anthropic: async () => 'k' });
+    expect(((await health(db)).events as { key: string }[]).some((e) => e.key === 'anthropic_down')).toBe(true);
+    vi.stubGlobal('fetch', reply(200, { content: [], usage: { input_tokens: 8, output_tokens: 1 } }));
+    await monitor(db, async (t) => { msgs.push(t); }, new Date(), { anthropic: async () => 'k' });
+    expect(((await health(db)).events as { key: string }[]).some((e) => e.key === 'anthropic_down')).toBe(false);
+    expect(msgs.length).toBe(1); // one message for the real problem, none for the recovery noise
+    const probes = db.raw.prepare(`SELECT COUNT(*) AS n FROM ledger WHERE op LIKE 'probe%'`).get() as { n: number };
+    expect(probes.n).toBe(1); // the paid probe is in the ledger, the refused one cost nothing
+    vi.unstubAllGlobals();
+  });
+  it('Claude probe: an unknown error is not called «no credit»', async () => {
+    vi.stubGlobal('fetch', reply(529, { error: { message: 'Overloaded' } }));
+    expect(await probeAnthropic(d1(), async () => 'k')).toBe('error');
+    vi.unstubAllGlobals();
+  });
+  it('Cloudflare from the server: a token without analytics rights is reported, not guessed', async () => {
+    const db = d1();
+    await (await import('../../worker/monitor')).ensureMon(db);
+    vi.stubGlobal('fetch', reply(200, { data: null, errors: [{ message: 'not authorized' }] }));
+    expect(await readCloudflare(db, 't')).toBe('no_access');
+    vi.stubGlobal('fetch', reply(200, { data: { viewer: { accounts: [{ aiInferenceAdaptiveGroups: [{ sum: { totalNeurons: 12000 }, dimensions: { date: '2026-11-27' } }] }] } } }));
+    expect(await readCloudflare(db, 't')).toBe('ok');
+    expect((db.raw.prepare(`SELECT value FROM ai_recon WHERE metric = 'usd_billable'`).get() as { value: number }).value).toBeCloseTo(0.022, 6);
+    vi.unstubAllGlobals();
+  });
+  it('a quiet healthy system sends no message', async () => {
+    const db = d1();
+    db.raw.exec(`CREATE TABLE IF NOT EXISTS ai_recon (provider TEXT NOT NULL, day TEXT NOT NULL, metric TEXT NOT NULL, value REAL NOT NULL, source TEXT NOT NULL, at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (provider, day, metric));
+      INSERT INTO ai_recon VALUES ('anthropic', date('now'), 'usd_30d', 0, 'console-browser', datetime('now'));`);
+    await confirmBalance(db, 'anthropic', 40, null, '', 'prepaid');
+    await confirmBalance(db, 'gemini', 20, null, '', 'prepaid');
+    const msgs: string[] = [];
+    await monitor(db, async (t) => { msgs.push(t); });
+    expect(msgs).toEqual([]);
+  });
+});
+
+describe('Gemini free tier never receives client texts', () => {
+  it('free tier → 501 (the browser speaks), nothing is sent to Google', async () => {
+    const db = d1();
+    await confirmBalance(db, 'gemini', 0, null, '', 'free_tier');
+    const f = vi.fn(); vi.stubGlobal('fetch', f);
+    const r = await handleTts(db, new Request('https://x/api/tts', { method: 'POST', body: JSON.stringify({ text: 'Привет' }) }), 'admin', true, 'env-key');
+    expect(r.status).toBe(501); expect(f).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+  it('paid tier: the phrase is spoken and its cost comes from the response usage', async () => {
+    const db = d1();
+    await confirmBalance(db, 'gemini', 10, null, '', 'prepaid');
+    const pcm = btoa(String.fromCharCode(...new Uint8Array(4800)));
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ usageMetadata: { promptTokenCount: 20, candidatesTokenCount: 50 }, candidates: [{ content: { parts: [{ inlineData: { data: pcm, mimeType: 'audio/L16;rate=24000' } }] } }] }), { status: 200 })));
+    const r = await handleTts(db, new Request('https://x/api/tts', { method: 'POST', body: JSON.stringify({ text: 'Привет' }) }), 'admin', true, 'env-key');
+    expect(r.status).toBe(200);
+    const row = db.raw.prepare(`SELECT usd, payer FROM ledger WHERE provider = 'gemini'`).get() as { usd: number; payer: string };
+    expect(row.usd).toBeCloseTo((20 * 0.5 + 50 * 10) / 1e6, 9); expect(row.payer).toBe('platform');
+    vi.unstubAllGlobals();
+  });
+});

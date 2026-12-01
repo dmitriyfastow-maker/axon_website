@@ -1,5 +1,14 @@
 // Owner-only API: leads (with the lead exchange), partners and closers. Protected by the ADMIN_TOKEN secret.
 import type { DB } from './partner.js';
+/** Owner-side Claude calls (HQ review, key checks) are paid from the same balance: they go to the ledger as platform
+ *  spending at the cost the response reports, so the Console total and the ledger match (01.12.2026, the $1.53 gap). */
+async function recordClaude(db: DB, model: string, r: Response | null, op: string) {
+  if (!r?.ok) return;
+  const d = (await r.clone().json().catch(() => null)) as { usage?: Record<string, number> } | null;
+  if (!d?.usage) return;
+  const { costUsd } = await import('./router.js');
+  await (await import('./gate.js')).record(db, { provider: 'anthropic', op: `${op} ${model}`, usd: costUsd(model, d.usage as never), payer: 'platform' }).catch(() => {});
+}
 import { ownerLead, ownerOverview, ownerUpdateLead, ownerUpdatePartner, type Notify } from './deals.js';
 import { staffMessage } from './rooms.js';
 import { aiReply, decideOffer, setAiState } from './aimanager.js';
@@ -183,6 +192,7 @@ export async function handleAdminApi(db: DB, request: Request, token: string | u
       const key = v && token ? await openSealed(token, v).catch(() => null) : null;
       if (!key) return null;
       const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: 'claude-sonnet-5-5', max_tokens: 700, messages: [{ role: 'user', content: prompt }] }) }).catch(() => null);
+      await recordClaude(db, 'claude-sonnet-5-5', r, 'admin');
       const d = r?.ok ? ((await r.json().catch(() => null)) as { content?: { type: string; text?: string }[] } | null) : null;
       return (d?.content || []).filter((x) => x.type === 'text').map((x) => x.text).join('').trim() || null;
     };
@@ -306,6 +316,7 @@ export async function handleAdminApi(db: DB, request: Request, token: string | u
       const key = v ? await openSealed(token, v).catch(() => null) : null;
       if (!key) return json(200, { ok: false, error: 'no-key' });
       const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: 'claude-sonnet-5-5', max_tokens: 300, tools: [{ type: 'web_search_20260209', name: 'web_search', max_uses: 1 }], messages: [{ role: 'user', content: 'Найди в интернете: какой сегодня курс доллара к гривне по НБУ? Ответ одной строкой.' }] }) }).catch(() => null);
+      await recordClaude(db, 'claude-sonnet-5-5', r, 'admin');
       const d = r ? await r.json().catch(() => null) as any : null;
       return json(200, { ok: !!r?.ok, status: r?.status ?? 0, text: (d?.content || []).filter((b: any) => b.type === 'text').map((b: any) => b.text).join('').slice(0, 300), usage: d?.usage ?? null, error: d?.error?.message ?? null });
     }
@@ -315,6 +326,7 @@ export async function handleAdminApi(db: DB, request: Request, token: string | u
       const key = v ? await openSealed(token, v).catch(() => null) : null;
       if (!key) return json(200, { ok: false, error: 'no-key' });
       const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: 'claude-sonnet-5-5', max_tokens: 300, tools: [{ type: 'web_fetch_20260209', name: 'web_fetch', max_uses: 3, max_content_tokens: 30000 }], messages: [{ role: 'user', content: 'Открой https://vaxogroup.com/ и одной строкой скажи, что написано в главном заголовке.' }] }) }).catch(() => null);
+      await recordClaude(db, 'claude-sonnet-5-5', r, 'admin');
       const d = r ? await r.json().catch(() => null) as any : null;
       return json(200, { ok: !!r?.ok, status: r?.status ?? 0, text: (d?.content || []).filter((b: any) => b.type === 'text').map((b: any) => b.text).join('').slice(0, 300), usage: d?.usage ?? null, error: d?.error?.message ?? null });
     }
@@ -323,6 +335,7 @@ export async function handleAdminApi(db: DB, request: Request, token: string | u
       const key = v ? await openSealed(token, v).catch(() => null) : null;
       if (!key) return json(200, { ok: false, error: 'no-key' });
       const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 20, messages: [{ role: 'user', content: 'Ответь одним словом: работает?' }] }) }).catch(() => null);
+      await recordClaude(db, 'claude-haiku-5-5', r, 'admin');
       const d = r ? await r.json().catch(() => null) as any : null;
       return json(200, { ok: !!r?.ok, status: r?.status ?? 0, reply: d?.content?.[0]?.text ?? null, error: d?.error?.message ?? null });
     }
