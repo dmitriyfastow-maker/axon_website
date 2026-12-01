@@ -14,6 +14,57 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'holiday-dinner-for-guests-menu-shopping-timing',
+    date: '2026-12-01',
+    t: {
+      en: {
+        title: 'Holiday dinner for guests: menu, shopping list and timing without the rush', seo: 'Holiday dinner for guests: menu, shopping list and cooking plan',
+        desc: 'Count the guests and ask about diets, keep the menu simple, make one shopping list by store aisle, cook part of it the day before, plan the evening by the hour and share tasks.',
+        body: [
+          ['Why plan it on paper', ['A holiday dinner usually goes wrong not because of the recipes, but because of timing: the oven is busy, something is forgotten in the store and the host spends the whole evening in the kitchen. One page of plan fixes that.']],
+          ['1. Guests and diets', ['Write down how many people are coming and ask in advance who does not eat what: allergies, vegetarians, children. It is easier to know now than to improvise at the table.']],
+          ['2. A simple menu', ['Two or three starters, one main dish, one side and one dessert are enough. Choose at least half of the dishes that can be made in advance or served cold.']],
+          ['3. One shopping list', ['Turn the recipes into one list and group it the way the store is laid out: vegetables, meat and fish, dairy, bakery, drinks. Check what you already have at home before you go.']],
+          ['4. What to cook the day before', ['Salads without dressing, sauces, desserts, marinades and cut vegetables can wait in the fridge. On the day itself, leave only what has to be hot.']],
+          ['5. Plan by the hour', ['Count back from the time guests arrive: when the main dish goes into the oven, when to set the table, when to take the dessert out. Write it as a short list with times.']],
+          ['6. Share the tasks', ['Ask someone to bring drinks or bread, someone else to set the table or take coats. People like to help when the request is clear.']],
+          ['7. Leave time for yourself', ['Plan to be ready 30 minutes before the guests arrive. If something goes wrong, there is a reserve — and you meet people calmly.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Dinner for 8 people on the 31st, one vegetarian, one child — make a menu, a shopping list by store aisle and a cooking plan by the hour” — Vax will prepare the menu, the list and the plan (Word, PDF, table). You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Праздничный ужин для гостей: меню, список покупок и тайминг без суеты', seo: 'Праздничный ужин для гостей: меню, список покупок и план готовки',
+        desc: 'Посчитайте гостей и спросите об ограничениях в еде, сделайте простое меню, один список покупок по отделам магазина, часть приготовьте накануне, распишите вечер по часам и распределите задачи.',
+        body: [
+          ['Зачем план на бумаге', ['Праздничный ужин обычно ломается не из-за рецептов, а из-за времени: духовка занята, что-то забыли в магазине, а хозяин весь вечер на кухне. Одна страница плана это исправляет.']],
+          ['1. Гости и ограничения', ['Запишите, сколько будет людей, и заранее спросите, кто что не ест: аллергии, вегетарианцы, дети. Проще узнать сейчас, чем импровизировать за столом.']],
+          ['2. Простое меню', ['Хватит двух-трёх закусок, одного горячего, гарнира и десерта. Хотя бы половину блюд выбирайте такие, что готовятся заранее или подаются холодными.']],
+          ['3. Один список покупок', ['Сведите рецепты в один список и сгруппируйте так, как устроен магазин: овощи, мясо и рыба, молочное, хлеб, напитки. Перед выходом проверьте, что уже есть дома.']],
+          ['4. Что приготовить накануне', ['Салаты без заправки, соусы, десерты, маринады и нарезанные овощи подождут в холодильнике. В сам день оставьте только то, что должно быть горячим.']],
+          ['5. План по часам', ['Считайте назад от времени прихода гостей: когда горячее ставить в духовку, когда накрывать стол, когда доставать десерт. Запишите коротким списком со временем.']],
+          ['6. Распределите задачи', ['Попросите кого-то принести напитки или хлеб, кого-то — накрыть стол или встречать гостей. Люди охотно помогают, когда просьба понятная.']],
+          ['7. Оставьте время себе', ['Планируйте быть готовыми за 30 минут до прихода гостей. Если что-то пойдёт не так, есть запас — и вы встречаете людей спокойно.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Ужин на 8 человек 31-го, один вегетарианец, один ребёнок — сделай меню, список покупок по отделам магазина и план готовки по часам» — Vax подготовит меню, список и план (Word, PDF, таблица). Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Святкова вечеря для гостей: меню, список покупок і таймінг без метушні', seo: 'Святкова вечеря для гостей: меню, список покупок і план готування',
+        desc: 'Порахуйте гостей і спитайте про обмеження в їжі, зробіть просте меню, один список покупок за відділами магазину, частину приготуйте напередодні, розпишіть вечір по годинах і розподіліть завдання.',
+        body: [
+          ['Навіщо план на папері', ['Святкова вечеря зазвичай ламається не через рецепти, а через час: духовка зайнята, щось забули в магазині, а господар увесь вечір на кухні. Одна сторінка плану це виправляє.']],
+          ['1. Гості й обмеження', ['Запишіть, скільки буде людей, і заздалегідь спитайте, хто що не їсть: алергії, вегетаріанці, діти. Простіше дізнатися зараз, ніж імпровізувати за столом.']],
+          ['2. Просте меню', ['Вистачить двох-трьох закусок, однієї гарячої страви, гарніру й десерту. Хоча б половину страв обирайте такі, що готуються заздалегідь або подаються холодними.']],
+          ['3. Один список покупок', ['Зведіть рецепти в один список і згрупуйте так, як влаштований магазин: овочі, м’ясо й риба, молочне, хліб, напої. Перед виходом перевірте, що вже є вдома.']],
+          ['4. Що приготувати напередодні', ['Салати без заправки, соуси, десерти, маринади й нарізані овочі почекають у холодильнику. На сам день залиште лише те, що має бути гарячим.']],
+          ['5. План по годинах', ['Рахуйте назад від часу приходу гостей: коли гаряче ставити в духовку, коли накривати стіл, коли діставати десерт. Запишіть коротким списком із часом.']],
+          ['6. Розподіліть завдання', ['Попросіть когось принести напої чи хліб, когось — накрити стіл або зустрічати гостей. Люди охоче допомагають, коли прохання зрозуміле.']],
+          ['7. Залиште час собі', ['Плануйте бути готовими за 30 хвилин до приходу гостей. Якщо щось піде не так, є запас — і ви зустрічаєте людей спокійно.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Вечеря на 8 людей 31-го, один вегетаріанець, одна дитина — зроби меню, список покупок за відділами магазину й план готування по годинах» — Vax підготує меню, список і план (Word, PDF, таблиця). Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'year-end-checklist-small-business-one-weekend',
     date: '2026-12-01',
     t: {
