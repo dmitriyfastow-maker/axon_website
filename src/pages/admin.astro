@@ -91,6 +91,12 @@ import Base from '../layouts/Base.astro';
           <div class="two"><input name="key" type="password" placeholder="sk-ant-…" autocomplete="off" required /><button class="cta">Подключить</button></div>
           <small class="mut" data-ckey-msg></small>
         </form>
+        <form class="card keycard" data-tkey>
+          <b>🧪 Тестовый ключ Claude (рабочее пространство vaxo-test, лимит $8)</b>
+          <small class="mut">Нужен только для проверок в тестовом аккаунте test-ultra: они идут через этот ключ и его лимит, а клиенты — через основной. Console → API Keys → «Создать ключ» → рабочее пространство vaxo-test. Вставьте сюда — сайт проверит и сохранит его в зашифрованном виде.</small>
+          <div class="two"><input name="key" type="password" placeholder="sk-ant-…" autocomplete="off" required /><button class="cta">Сохранить</button></div>
+          <small class="mut" data-tkey-msg></small>
+        </form>
         <form class="card keycard" data-gkey hidden>
           <b>🎙 Ключ Google для живых голосов VAXO</b>
           <small class="mut">Ключ уже создан в Google AI Studio (aistudio.google.com/apikey, аккаунт Vaxo) — нажмите там «Копировать» и вставьте сюда. Сайт проверит его у Google и сохранит в зашифрованном виде.</small>
@@ -1476,6 +1482,20 @@ import Base from '../layouts/Base.astro';
       const r: any = await api('/claude-key', { key }).catch(() => null);
       if (r?.ok) { msg.textContent = '✅ Подключено. Клиенты теперь получают ответы Claude.'; f.reset(); setTimeout(() => { f.hidden = true; }, 4000); }
       else msg.textContent = r?.error === 'format' ? 'Это не похоже на ключ: он начинается с sk-ant-.' : 'Anthropic не принял ключ: проверьте, что он скопирован целиком и на счёте есть деньги.';
+    });
+  }
+
+  // Test Claude key (owner 01.12): the owner's test accounts use it, real clients never do.
+  {
+    const f = document.querySelector<HTMLFormElement>('[data-tkey]')!;
+    const msg = document.querySelector<HTMLElement>('[data-tkey-msg]')!;
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const key = String(new FormData(f).get('key') || '').trim();
+      msg.textContent = 'Проверяю ключ у Anthropic…';
+      const r: any = await api('/claude-key', { key, scope: 'test' }).catch(() => null);
+      if (r?.ok) { msg.textContent = '✅ Тестовый ключ сохранён. Проверки в test-ultra пойдут через него.'; f.reset(); }
+      else msg.textContent = r?.error === 'format' ? 'Это не похоже на ключ: он начинается с sk-ant-.' : 'Anthropic не принял ключ.';
     });
   }
 

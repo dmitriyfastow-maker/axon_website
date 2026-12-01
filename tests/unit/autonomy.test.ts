@@ -259,3 +259,13 @@ describe('40% of what was really paid; money held by the MoR is not spendable', 
     expect(r.cashReceived).toBe(50); expect(r.morPending).toBeCloseTo(100 - 0.4 - 3.9, 2);
   });
 });
+
+import { configureRouter, keyFor } from '../../worker/router';
+describe('test key is separate from production', () => {
+  it('only the owner\'s internal test accounts use the test key', () => {
+    configureRouter('sk-ant-prod', { key: 'sk-ant-test', clients: [10] });
+    expect(keyFor(10)).toBe('sk-ant-test'); expect(keyFor(77)).toBe('sk-ant-prod'); expect(keyFor(undefined)).toBe('sk-ant-prod');
+    configureRouter('sk-ant-prod', { key: null, clients: [10] });
+    expect(keyFor(10)).toBe('sk-ant-prod');
+  });
+});

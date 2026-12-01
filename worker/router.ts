@@ -102,7 +102,14 @@ export function pickTier(plan: string, trial: boolean, hard: boolean, s: Spend, 
 }
 
 let apiKey = '';
-export function configureRouter(key?: string) { apiKey = key?.trim() || ''; }
+let testKey = '';
+let testClients = new Set<number>();
+/** key = production key; test = the «vaxo-test» workspace key, used only for the owner's internal test accounts. */
+export function configureRouter(key?: string, test?: { key?: string | null; clients?: number[] }) {
+  apiKey = key?.trim() || '';
+  if (test) { testKey = test.key?.trim() || ''; testClients = new Set(test.clients || []); }
+}
+export const keyFor = (clientId?: number) => (testKey && clientId && testClients.has(clientId) ? testKey : apiKey);
 
 const month = () => new Date().toISOString().slice(0, 7);
 const ipLedger = (ipKey: string) => `freeip_${ipKey}_${month()}`;
@@ -144,7 +151,7 @@ export async function routeFor(db: DB, o: { leadId: number | null; clientId: num
 export async function claudeReply(db: DB, route: Route, system: string, messages: { role: string; content: string }[], onCost?: (usd: number) => void): Promise<string | null> {
   const { tier } = route;
   try {
-    const client = new Anthropic({ apiKey });
+    const client = new Anthropic({ apiKey: keyFor(route.gate?.client) });
     const haiku = tier.model === HAIKU; // Haiku has no server-side fallback
     const app = !!(route as { app?: boolean }).app;
     const acts = (route as { acts?: 'biz' | 'me' }).acts;
