@@ -14,6 +14,57 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'holiday-opening-hours-team-schedule-auto-reply',
+    date: '2026-12-01',
+    t: {
+      en: {
+        title: 'Holiday hours for a small business: schedule, team shifts and an auto-reply in one evening', seo: 'Holiday opening hours for a small business: schedule, shifts and auto-reply',
+        desc: 'Decide your days early, ask the team about their plans, write a clear schedule, put it everywhere customers look, set an auto-reply, plan urgent cases and agree on the first day back.',
+        body: [
+          ['Why it matters', ['Over the holidays customers still write, call and come by. If they do not know when you work, they get annoyed or go to someone else. One evening of preparation saves both the customers and your rest.']],
+          ['1. Decide your days early', ['Look at the calendar and decide which days you are closed, which are short and which are normal. Decide now, not on December 30.']],
+          ['2. Ask the team first', ['Before you write the schedule, ask everyone about their plans and wishes. Share the holiday days fairly and write it down, so there are no arguments later.']],
+          ['3. One clear schedule', ['Write the schedule in one short table: date, hours, who is on duty. Simple words, no abbreviations.']],
+          ['4. Put it where customers look', ['The website, Google Maps profile, social media profiles, the door and the booking page. Update every place on the same day, so the information does not contradict itself.']],
+          ['5. An auto-reply', ['Set a short auto-reply in email and messengers: when you are back, what to do in an urgent case and that every message will be answered. Polite and without promises you cannot keep.']],
+          ['6. A plan for urgent cases', ['Decide who answers if something really urgent happens and how to reach them. Write down two or three typical urgent situations and what to do in each.']],
+          ['7. The first day back', ['Plan the first working day: answer the messages that came in, check orders and bookings, and only then take on new work.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “A small beauty salon, 4 people, closed Dec 31 – Jan 2, short days Dec 24 and Jan 3 — make a holiday schedule with shifts, texts for the website, Google profile and the door, and an auto-reply” — Vax will prepare the table, the texts and a printable notice (Word, PDF). You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'График работы на праздники: расписание, смены и автоответ за один вечер', seo: 'График работы малого бизнеса на праздники: смены, расписание и автоответ',
+        desc: 'Решите дни заранее, спросите команду о планах, сделайте понятное расписание, разместите его везде, где смотрят клиенты, настройте автоответ, продумайте срочные случаи и первый рабочий день.',
+        body: [
+          ['Почему это важно', ['В праздники клиенты всё равно пишут, звонят и приходят. Если они не знают, когда вы работаете, — злятся или уходят к другим. Один вечер подготовки бережёт и клиентов, и ваш отдых.']],
+          ['1. Решите дни заранее', ['Посмотрите на календарь и решите, какие дни выходные, какие короткие, а какие обычные. Решите сейчас, а не 30 декабря.']],
+          ['2. Сначала спросите команду', ['Прежде чем писать график, спросите у всех о планах и пожеланиях. Распределите праздничные дни честно и запишите, чтобы потом не было споров.']],
+          ['3. Одно понятное расписание', ['Сведите всё в одну короткую таблицу: дата, часы, кто дежурит. Простыми словами, без сокращений.']],
+          ['4. Там, где смотрят клиенты', ['Сайт, профиль в Google Картах, шапки соцсетей, дверь и страница записи. Обновите всё в один день, чтобы сведения не противоречили друг другу.']],
+          ['5. Автоответ', ['Настройте короткий автоответ в почте и мессенджерах: когда вернётесь, что делать в срочном случае и что на каждое сообщение ответите. Вежливо и без обещаний, которые не сможете выполнить.']],
+          ['6. План на срочные случаи', ['Решите, кто отвечает, если случится что-то действительно срочное, и как с ним связаться. Запишите две-три типичные срочные ситуации и что делать в каждой.']],
+          ['7. Первый рабочий день', ['Продумайте первый день после праздников: ответить на пришедшие сообщения, проверить заказы и записи и только потом брать новое.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Небольшой салон красоты, 4 человека, выходные 31 декабря – 2 января, короткие дни 24 декабря и 3 января — сделай праздничный график со сменами, тексты для сайта, профиля Google и двери и автоответ» — Vax подготовит таблицу, тексты и объявление для печати (Word, PDF). Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Графік роботи на свята: розклад, зміни й автовідповідь за один вечір', seo: 'Графік роботи малого бізнесу на свята: зміни, розклад і автовідповідь',
+        desc: 'Вирішіть дні заздалегідь, спитайте команду про плани, зробіть зрозумілий розклад, розмістіть його всюди, де дивляться клієнти, налаштуйте автовідповідь, продумайте термінові випадки й перший робочий день.',
+        body: [
+          ['Чому це важливо', ['На свята клієнти все одно пишуть, телефонують і приходять. Якщо вони не знають, коли ви працюєте, — злостяться або йдуть до інших. Один вечір підготовки береже і клієнтів, і ваш відпочинок.']],
+          ['1. Вирішіть дні заздалегідь', ['Подивіться на календар і вирішіть, які дні вихідні, які короткі, а які звичайні. Вирішіть зараз, а не 30 грудня.']],
+          ['2. Спершу спитайте команду', ['Перш ніж писати графік, спитайте в усіх про плани й побажання. Розподіліть святкові дні чесно й запишіть, щоб потім не було суперечок.']],
+          ['3. Один зрозумілий розклад', ['Зведіть усе в одну коротку таблицю: дата, години, хто чергує. Простими словами, без скорочень.']],
+          ['4. Там, де дивляться клієнти', ['Сайт, профіль у Google Картах, шапки соцмереж, двері й сторінка запису. Оновіть усе в один день, щоб відомості не суперечили одне одному.']],
+          ['5. Автовідповідь', ['Налаштуйте коротку автовідповідь у пошті й месенджерах: коли повернетеся, що робити в терміновому випадку і що на кожне повідомлення відповісте. Ввічливо й без обіцянок, які не зможете виконати.']],
+          ['6. План на термінові випадки', ['Вирішіть, хто відповідає, якщо станеться щось справді термінове, і як із ним зв’язатися. Запишіть дві-три типові термінові ситуації й що робити в кожній.']],
+          ['7. Перший робочий день', ['Продумайте перший день після свят: відповісти на повідомлення, перевірити замовлення й записи і лише потім брати нове.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Невеликий салон краси, 4 людини, вихідні 31 грудня – 2 січня, короткі дні 24 грудня і 3 січня — зроби святковий графік зі змінами, тексти для сайту, профілю Google і дверей та автовідповідь» — Vax підготує таблицю, тексти й оголошення для друку (Word, PDF). Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'winter-holidays-with-kids-two-week-plan',
     date: '2026-12-01',
     t: {
