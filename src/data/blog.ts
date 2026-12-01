@@ -14,6 +14,57 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'holiday-promotion-small-business-one-week',
+    date: '2026-12-01',
+    t: {
+      en: {
+        title: 'Holiday promotion for a small business: ready in one week', seo: 'Holiday promotion for small business: plan it in one week',
+        desc: 'Choose one simple offer, set the dates and the limit, check stock and staff, prepare a few posts and a message to regular clients, make it easy to order, and look at the results after the holidays.',
+        body: [
+          ['Why plan it now', ['In December people already look for gifts, bookings and treats. A promotion thought out a week ahead works calmly; one made in a hurry on the 23rd usually means confused clients and a tired team.']],
+          ['1. One simple offer', ['Gift card, a set, a holiday menu, a bonus with a purchase — choose one thing that is clear in one sentence. Several different discounts at once confuse people.']],
+          ['2. Dates and limits', ['Write when it starts, when it ends and how many you can really do. “Until 24 December or while the 50 sets last” is honest and helps people decide.']],
+          ['3. Check stock and people', ['Before announcing, check that you have enough goods, packaging and hands. Better to promise less and deliver everything on time.']],
+          ['4. Prepare the posts in advance', ['Three or four short posts: the announcement, what exactly is inside, a reminder a few days before the end, the last day. Photos of the real product — not stock pictures.']],
+          ['5. Tell your regular clients', ['People who already bought from you respond best. A short personal message to those who agreed to hear from you is often worth more than an ad.']],
+          ['6. Make ordering easy', ['One link or one phone number, a clear price, how to pay and how to receive. Every extra step loses some of the people who wanted to buy.']],
+          ['7. Look at the results', ['After the holidays write down how many you sold, which post brought the most questions and what went wrong. Next year you will start from that, not from zero.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Help me plan a holiday promotion for my business: here is what I sell and my dates — suggest one offer, write the posts and a message for regular clients, and make a checklist for the week” — Vax will prepare the plan, the texts and the checklist, and can update the page on your site. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Праздничная акция для малого бизнеса: готова за неделю', seo: 'Праздничная акция для малого бизнеса: план за неделю',
+        desc: 'Выберите одно простое предложение, задайте сроки и лимит, проверьте запасы и людей, подготовьте несколько постов и сообщение постоянным клиентам, сделайте заказ простым и подведите итоги после праздников.',
+        body: [
+          ['Почему готовить сейчас', ['В декабре люди уже ищут подарки, записи и угощения. Акция, продуманная за неделю, проходит спокойно; сделанная в спешке 23-го — обычно запутанные клиенты и уставшая команда.']],
+          ['1. Одно простое предложение', ['Подарочный сертификат, набор, праздничное меню, бонус к покупке — выберите одно, что понятно в одном предложении. Несколько разных скидок сразу путают людей.']],
+          ['2. Сроки и лимит', ['Напишите, когда начинается, когда заканчивается и сколько вы реально можете сделать. «До 24 декабря или пока есть 50 наборов» — честно и помогает решиться.']],
+          ['3. Проверьте запасы и людей', ['До объявления убедитесь, что хватит товара, упаковки и рук. Лучше пообещать меньше и выполнить всё вовремя.']],
+          ['4. Подготовьте посты заранее', ['Три-четыре коротких поста: объявление, что именно внутри, напоминание за несколько дней до конца, последний день. Фото настоящего товара — не стоковые картинки.']],
+          ['5. Расскажите постоянным клиентам', ['Лучше всех откликаются те, кто уже покупал. Короткое личное сообщение тем, кто согласился получать от вас новости, часто стоит больше рекламы.']],
+          ['6. Сделайте заказ простым', ['Одна ссылка или один номер, понятная цена, как оплатить и как получить. Каждый лишний шаг теряет часть тех, кто хотел купить.']],
+          ['7. Подведите итоги', ['После праздников запишите, сколько продали, какой пост принёс больше всего вопросов и что пошло не так. В следующем году начнёте с этого, а не с нуля.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Помоги спланировать праздничную акцию: вот что я продаю и мои сроки — предложи одно предложение, напиши посты и сообщение постоянным клиентам, сделай чек-лист на неделю» — Vax подготовит план, тексты и чек-лист и может обновить страницу на вашем сайте. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Святкова акція для малого бізнесу: готова за тиждень', seo: 'Святкова акція для малого бізнесу: план за тиждень',
+        desc: 'Оберіть одну просту пропозицію, задайте терміни й ліміт, перевірте запаси й людей, підготуйте кілька постів і повідомлення постійним клієнтам, зробіть замовлення простим і підбийте підсумки після свят.',
+        body: [
+          ['Чому готувати зараз', ['У грудні люди вже шукають подарунки, записи й частування. Акція, продумана за тиждень, минає спокійно; зроблена поспіхом 23-го — зазвичай заплутані клієнти й втомлена команда.']],
+          ['1. Одна проста пропозиція', ['Подарунковий сертифікат, набір, святкове меню, бонус до покупки — оберіть одне, що зрозуміло в одному реченні. Кілька різних знижок одночасно плутають людей.']],
+          ['2. Терміни й ліміт', ['Напишіть, коли починається, коли закінчується і скільки ви реально можете зробити. «До 24 грудня або поки є 50 наборів» — чесно й допомагає наважитися.']],
+          ['3. Перевірте запаси й людей', ['До оголошення переконайтеся, що вистачить товару, пакування й рук. Краще пообіцяти менше й виконати все вчасно.']],
+          ['4. Підготуйте пости заздалегідь', ['Три-чотири короткі пости: оголошення, що саме всередині, нагадування за кілька днів до кінця, останній день. Фото справжнього товару — не стокові картинки.']],
+          ['5. Розкажіть постійним клієнтам', ['Найкраще відгукуються ті, хто вже купував. Коротке особисте повідомлення тим, хто погодився отримувати від вас новини, часто варте більше за рекламу.']],
+          ['6. Зробіть замовлення простим', ['Одне посилання або один номер, зрозуміла ціна, як оплатити й як отримати. Кожен зайвий крок втрачає частину тих, хто хотів купити.']],
+          ['7. Підбийте підсумки', ['Після свят запишіть, скільки продали, який пост приніс найбільше запитань і що пішло не так. Наступного року почнете з цього, а не з нуля.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Допоможи спланувати святкову акцію: ось що я продаю і мої терміни — запропонуй одну пропозицію, напиши пости й повідомлення постійним клієнтам, зроби чек-лист на тиждень» — Vax підготує план, тексти й чек-лист і може оновити сторінку на вашому сайті. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'holiday-gifts-list-and-budget-without-stress',
     date: '2026-12-01',
     t: {
