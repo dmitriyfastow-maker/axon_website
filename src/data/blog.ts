@@ -14,6 +14,57 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'year-end-inventory-count-small-shop',
+    date: '2026-12-01',
+    t: {
+      en: {
+        title: 'Year-end stock count in a small shop: how to do it in one day without chaos', seo: 'Year-end inventory count for a small shop: a simple one-day plan',
+        desc: 'Pick a quiet day, tidy the shelves the day before, split the shop into zones, count in pairs, write everything in one table, compare with your records and decide what to do with slow items.',
+        body: [
+          ['Why it matters', ['A stock count shows what you really have: what sells, what sits on the shelf and what went missing. Without it you order by guesswork and freeze money in goods nobody buys. Done calmly, it takes one day.']],
+          ['1. Pick a quiet day', ['Choose a day with few customers or close for a few hours. Tell regular customers in advance, so nobody comes to a closed door.']],
+          ['2. Tidy up the day before', ['Put goods in their places, gather items from the back room and the counter, and set aside damaged ones. It is much easier to count on tidy shelves.']],
+          ['3. Split the shop into zones', ['Draw a simple plan: shelf, rack, back room. Give each zone a name or number, so nothing is counted twice or forgotten.']],
+          ['4. Count in pairs', ['One person counts, the other writes. Finish a zone completely before moving to the next, and mark it as done.']],
+          ['5. One table for everything', ['Item, zone, quantity, condition. One shared table instead of scraps of paper — then the totals add up by themselves.']],
+          ['6. Compare with your records', ['Put the count next to what your records say should be there. Look into big differences calmly: it is often a mistake in the records, not a loss.']],
+          ['7. Decide about slow items', ['Make a list of goods that have not sold for a long time and decide: a discount, a bundle, return to the supplier or stop ordering. And note what to order more of.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “A small gift shop, front room and back room, 3 people, count on Sunday — make a zone plan, a counting table and a checklist for the day before” — Vax will prepare the table (Excel), the zone plan and a printable checklist (Word, PDF). You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Инвентаризация в конце года в небольшом магазине: за один день и без хаоса', seo: 'Инвентаризация в конце года для небольшого магазина: простой план на один день',
+        desc: 'Выберите спокойный день, накануне наведите порядок на полках, разбейте магазин на зоны, считайте парами, записывайте всё в одну таблицу, сверьте с учётом и решите, что делать с залежавшимся товаром.',
+        body: [
+          ['Почему это важно', ['Инвентаризация показывает, что у вас есть на самом деле: что продаётся, что лежит на полке и что пропало. Без неё вы заказываете наугад и замораживаете деньги в товаре, который никто не берёт. Если спокойно подготовиться, хватит одного дня.']],
+          ['1. Выберите спокойный день', ['Возьмите день, когда мало покупателей, или закройтесь на несколько часов. Заранее предупредите постоянных клиентов, чтобы никто не пришёл к закрытой двери.']],
+          ['2. Накануне наведите порядок', ['Расставьте товар по местам, соберите вещи из подсобки и с кассы, отложите отдельно повреждённое. По аккуратным полкам считать гораздо проще.']],
+          ['3. Разбейте магазин на зоны', ['Нарисуйте простой план: полка, стеллаж, подсобка. Дайте каждой зоне название или номер, чтобы ничего не посчитать дважды и ничего не забыть.']],
+          ['4. Считайте парами', ['Один считает, другой записывает. Закончите зону целиком, прежде чем переходить к следующей, и отметьте её как готовую.']],
+          ['5. Одна таблица на всё', ['Товар, зона, количество, состояние. Одна общая таблица вместо листочков — тогда итоги сложатся сами.']],
+          ['6. Сверьте с учётом', ['Поставьте пересчёт рядом с тем, что должно быть по учёту. Большие расхождения разбирайте спокойно: часто это ошибка в записях, а не потеря.']],
+          ['7. Решите с залежавшимся товаром', ['Составьте список того, что давно не продаётся, и решите: скидка, набор, возврат поставщику или больше не заказывать. И отметьте, чего заказать больше.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Небольшой магазин подарков, торговый зал и подсобка, 3 человека, считаем в воскресенье — сделай план зон, таблицу для пересчёта и чек-лист на день накануне» — Vax подготовит таблицу (Excel), план зон и чек-лист для печати (Word, PDF). Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Інвентаризація наприкінці року в невеликому магазині: за один день і без хаосу', seo: 'Інвентаризація наприкінці року для невеликого магазину: простий план на один день',
+        desc: 'Оберіть спокійний день, напередодні наведіть лад на полицях, поділіть магазин на зони, рахуйте парами, записуйте все в одну таблицю, звірте з обліком і вирішіть, що робити із залежаним товаром.',
+        body: [
+          ['Чому це важливо', ['Інвентаризація показує, що у вас є насправді: що продається, що лежить на полиці і що зникло. Без неї ви замовляєте навмання й заморожуєте гроші в товарі, який ніхто не бере. Якщо спокійно підготуватися, вистачить одного дня.']],
+          ['1. Оберіть спокійний день', ['Візьміть день, коли мало покупців, або зачиніться на кілька годин. Заздалегідь попередьте постійних клієнтів, щоб ніхто не прийшов до зачинених дверей.']],
+          ['2. Напередодні наведіть лад', ['Розставте товар по місцях, зберіть речі з підсобки й каси, відкладіть окремо пошкоджене. По охайних полицях рахувати набагато простіше.']],
+          ['3. Поділіть магазин на зони', ['Намалюйте простий план: полиця, стелаж, підсобка. Дайте кожній зоні назву чи номер, щоб нічого не порахувати двічі й нічого не забути.']],
+          ['4. Рахуйте парами', ['Один рахує, інший записує. Закінчіть зону повністю, перш ніж переходити до наступної, і позначте її як готову.']],
+          ['5. Одна таблиця на все', ['Товар, зона, кількість, стан. Одна спільна таблиця замість папірців — тоді підсумки складуться самі.']],
+          ['6. Звірте з обліком', ['Поставте перерахунок поруч із тим, що має бути за обліком. Великі розбіжності розбирайте спокійно: часто це помилка в записах, а не втрата.']],
+          ['7. Вирішіть із залежаним товаром', ['Складіть список того, що давно не продається, і вирішіть: знижка, набір, повернення постачальнику чи більше не замовляти. І позначте, чого замовити більше.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Невеликий магазин подарунків, торговий зал і підсобка, 3 людини, рахуємо в неділю — зроби план зон, таблицю для перерахунку й чек-лист на день напередодні» — Vax підготує таблицю (Excel), план зон і чек-лист для друку (Word, PDF). Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'holiday-opening-hours-team-schedule-auto-reply',
     date: '2026-12-01',
     t: {
