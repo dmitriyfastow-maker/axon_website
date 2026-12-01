@@ -14,6 +14,57 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'year-end-checklist-small-business-one-weekend',
+    date: '2026-12-01',
+    t: {
+      en: {
+        title: 'Year-end checklist for a small business: close the year in one weekend', seo: 'Year-end checklist for small business: close the year in a weekend',
+        desc: 'Collect income and expenses in one place, chase unpaid invoices, sort documents, check subscriptions, thank clients, write down what worked and set three goals for the new year.',
+        body: [
+          ['Why do it before the holidays', ['In January everyone starts in a rush. If the old year is closed calmly in December, you start the new one knowing your numbers, without lost receipts and forgotten debts.']],
+          ['1. Income and expenses in one place', ['Gather bank statements, receipts and invoices into one folder or one table by month. You do not need perfect accounting — you need to see the full picture.']],
+          ['2. Unpaid invoices', ['Make a list of who still owes you and send a short polite reminder. The earlier you ask, the more likely it is paid before the holidays.']],
+          ['3. Documents in order', ['Contracts, acts, receipts and reports — name the files clearly and put them in folders by year. If something is missing, ask for it now, not in spring.']],
+          ['4. Subscriptions and regular payments', ['Look at what is charged every month. Cancel what you no longer use and note what will renew in January.']],
+          ['5. Thank your clients and partners', ['A short personal message to those you worked with this year is remembered. Only to people who know you — no mass mailings.']],
+          ['6. What worked and what did not', ['Write down three things that brought the most clients or money, and three that took time and gave little. This is the most valuable page of the year.']],
+          ['7. Three goals for the new year', ['Not ten — three, each one measurable, with the first step for January. Put the dates to check them in your calendar.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Help me close the year: here are my income and expenses — make a table by month, a list of unpaid invoices with reminder texts and a checklist for the weekend” — Vax will prepare the table, the texts and the checklist (Excel, Word, PDF). You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Чек-лист конца года для малого бизнеса: закрыть год за выходные', seo: 'Чек-лист конца года для малого бизнеса: закрыть год за выходные',
+        desc: 'Соберите доходы и расходы в одном месте, напомните о неоплаченных счетах, разложите документы, проверьте подписки, поблагодарите клиентов, запишите, что сработало, и поставьте три цели на новый год.',
+        body: [
+          ['Почему до праздников', ['В январе все начинают в спешке. Если старый год спокойно закрыт в декабре, новый вы начинаете, зная свои цифры, без потерянных чеков и забытых долгов.']],
+          ['1. Доходы и расходы в одном месте', ['Соберите выписки, чеки и счета в одну папку или одну таблицу по месяцам. Идеальная бухгалтерия не нужна — нужно видеть всю картину.']],
+          ['2. Неоплаченные счета', ['Составьте список, кто ещё должен, и отправьте короткое вежливое напоминание. Чем раньше спросите, тем вероятнее оплатят до праздников.']],
+          ['3. Документы по порядку', ['Договоры, акты, чеки и отчёты — понятные названия файлов и папки по годам. Если чего-то не хватает, попросите сейчас, а не весной.']],
+          ['4. Подписки и регулярные платежи', ['Посмотрите, что списывается каждый месяц. Отключите то, чем больше не пользуетесь, и отметьте, что продлится в январе.']],
+          ['5. Поблагодарите клиентов и партнёров', ['Короткое личное сообщение тем, с кем работали в этом году, запоминается. Только людям, которые вас знают, — без массовых рассылок.']],
+          ['6. Что сработало, а что нет', ['Запишите три вещи, которые принесли больше всего клиентов или денег, и три, которые отняли время и дали мало. Это самая ценная страница года.']],
+          ['7. Три цели на новый год', ['Не десять — три, каждая измеримая, с первым шагом на январь. Поставьте даты проверки в календарь.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Помоги закрыть год: вот мои доходы и расходы — сделай таблицу по месяцам, список неоплаченных счетов с текстами напоминаний и чек-лист на выходные» — Vax подготовит таблицу, тексты и чек-лист (Excel, Word, PDF). Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Чек-лист кінця року для малого бізнесу: закрити рік за вихідні', seo: 'Чек-лист кінця року для малого бізнесу: закрити рік за вихідні',
+        desc: 'Зберіть доходи й витрати в одному місці, нагадайте про неоплачені рахунки, розкладіть документи, перевірте підписки, подякуйте клієнтам, запишіть, що спрацювало, і поставте три цілі на новий рік.',
+        body: [
+          ['Чому до свят', ['У січні всі починають поспіхом. Якщо старий рік спокійно закритий у грудні, новий ви починаєте, знаючи свої цифри, без загублених чеків і забутих боргів.']],
+          ['1. Доходи й витрати в одному місці', ['Зберіть виписки, чеки й рахунки в одну папку або одну таблицю за місяцями. Ідеальна бухгалтерія не потрібна — потрібно бачити всю картину.']],
+          ['2. Неоплачені рахунки', ['Складіть список, хто ще винен, і надішліть коротке ввічливе нагадування. Що раніше спитаєте, то ймовірніше оплатять до свят.']],
+          ['3. Документи по порядку', ['Договори, акти, чеки й звіти — зрозумілі назви файлів і папки за роками. Якщо чогось бракує, попросіть зараз, а не навесні.']],
+          ['4. Підписки й регулярні платежі', ['Подивіться, що списується щомісяця. Вимкніть те, чим більше не користуєтеся, і позначте, що продовжиться в січні.']],
+          ['5. Подякуйте клієнтам і партнерам', ['Коротке особисте повідомлення тим, з ким працювали цього року, запам’ятовується. Лише людям, які вас знають, — без масових розсилок.']],
+          ['6. Що спрацювало, а що ні', ['Запишіть три речі, які принесли найбільше клієнтів або грошей, і три, які забрали час і дали мало. Це найцінніша сторінка року.']],
+          ['7. Три цілі на новий рік', ['Не десять — три, кожна вимірювана, з першим кроком на січень. Поставте дати перевірки в календар.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Допоможи закрити рік: ось мої доходи й витрати — зроби таблицю за місяцями, список неоплачених рахунків із текстами нагадувань і чек-лист на вихідні» — Vax підготує таблицю, тексти й чек-лист (Excel, Word, PDF). Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'holiday-promotion-small-business-one-week',
     date: '2026-12-01',
     t: {
