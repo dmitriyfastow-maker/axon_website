@@ -6,6 +6,7 @@
 // picks the option that is safest for the customer (full refund) and says so in `basis`.
 import type { DB } from './partner.js';
 import type { Notify } from './deals.js';
+import { addMonths } from './billing.js';
 
 export type ContractKind = 'subscription' | 'digital_content' | 'project';
 export type RefundInput = {
@@ -73,14 +74,18 @@ export function refundQuote(i: RefundInput): RefundQuote {
 
 /** The cabinet's "Withdraw from the contract" button: a preview (GET) and the recorded withdrawal (POST). */
 export async function withdrawal(db: DB, clientId: number, country: string | null, lang: string, commit: boolean, notify?: Notify) {
-  const inv = await db.prepare(`SELECT i.id, i.number, i.amount, i.currency, i.at, i.lead_id, i.token,
+  const pick = (paidCol: string) => db.prepare(`SELECT i.id, i.number, i.amount, i.currency, ${paidCol} AS at, i.lead_id, i.token,
       (SELECT COUNT(*) FROM invoices i2 JOIN leads l2 ON l2.id = i2.lead_id WHERE l2.client_id = ? AND i2.status = 'paid' AND i2.description LIKE 'Vaxo %subscription%' AND i2.id < i.id) AS before
     FROM invoices i JOIN leads l ON l.id = i.lead_id WHERE l.client_id = ? AND i.status = 'paid' AND i.description LIKE 'Vaxo %subscription%' ORDER BY i.id DESC LIMIT 1`)
-    .bind(clientId, clientId).first<{ id: number; number: string; amount: number; currency: string; at: string; lead_id: number; token: string | null; before: number }>().catch(() => null);
+    .bind(clientId, clientId).first<{ id: number; number: string; amount: number; currency: string; at: string; lead_id: number; token: string | null; before: number }>();
+  // the period starts at the moment of payment (invoices.paid_at, migration 0049); older rows fall back to the invoice date
+  const inv = await pick('COALESCE(i.paid_at, i.at)').catch(() => pick('i.at').catch(() => null));
   if (!inv) return { ok: false, error: 'no_contract' };
   const months = Number((await db.prepare('SELECT value FROM settings WHERE key = ?').bind('period_' + inv.lead_id).first<{ value: string }>().catch(() => null))?.value) || 1;
   const q = refundQuote({
-    country, kind: 'subscription', paid: inv.amount, paidAt: inv.at.replace(' ', 'T') + 'Z', periodDays: months * 30,
+    country, kind: 'subscription', paid: inv.amount, paidAt: inv.at.replace(' ', 'T') + 'Z',
+    // terms §4.2: the period is 1/3/6/12 calendar months from the payment (the same boundaries as the AI limit and billing)
+    periodDays: Math.round((addMonths(new Date(inv.at.replace(' ', 'T') + 'Z'), months).getTime() - Date.parse(inv.at.replace(' ', 'T') + 'Z')) / 864e5),
     firstPlanPayment: inv.before === 0, guaranteeUsedBefore: false, immediateStart: await startRequested(db, inv.token), contentAck: false, contentDelivered: false,
   });
   if (!commit) return { ok: true, contract: inv.number, currency: inv.currency, ...q };
