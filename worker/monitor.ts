@@ -148,8 +148,10 @@ export async function monitor(db: DB, notify: (t: string) => Promise<void>, now 
   // 7. background jobs (the hourly cron itself is watched by the local daily check)
   const jobs = (await db.prepare('SELECT job, ok, err, fails FROM job_runs').all<{ job: string; ok: string | null; err: string | null; fails: number }>().catch(() => ({ results: [] }))).results || [];
   for (const j of jobs) {
+    if (j.job === 'monitor') continue; // the monitor is running right now: its own heartbeat is checked from outside (scripts/ai-recon.py)
     const max = JOBS_MAX_MIN[j.job] ?? 26 * 60;
-    if (j.fails >= 3 || (j.job in JOBS_MAX_MIN && stale(j.ok, now, max))) { await raise(db, `job_${j.job}`, j.fails >= 6 ? 'critical' : 'warn', `Background job «${j.job}» is failing (${j.fails}× in a row): ${String(j.err || 'no success yet').slice(0, 120)}`, 'Retried on every cron run; a code fix may be needed'); found.push(`job_${j.job}`); }
+    const old = j.job in JOBS_MAX_MIN && j.ok !== null && stale(j.ok, now, max);
+    if (j.fails >= 3 || old) { await raise(db, `job_${j.job}`, j.fails >= 6 ? 'critical' : 'warn', j.fails >= 3 ? `Background job «${j.job}» failed ${j.fails}× in a row: ${String(j.err || '').slice(0, 120)}` : `Background job «${j.job}» has not succeeded for over ${Math.round(max / 60)} h`, 'Retried on every cron run; a code fix may be needed'); found.push(`job_${j.job}`); }
     else await resolve(db, `job_${j.job}`);
   }
 
