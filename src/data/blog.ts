@@ -14,6 +14,57 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'plan-next-year-in-one-evening',
+    date: '2026-12-01',
+    t: {
+      en: {
+        title: 'How to plan your next year in one evening — and actually stick to it', seo: 'Plan next year in one evening: goals you keep',
+        desc: 'Look back at the year, pick 3 goals at most, turn each into a measurable result, split it into quarters and a first step for January, put review dates in your calendar and keep the plan on one page.',
+        body: [
+          ['Why most yearly plans fail', ['A long list of wishes written on 31 December is usually forgotten by February. A plan works when it is short, measurable and has dates when you look at it again. One calm evening is enough to make such a plan.']],
+          ['1. Look back at this year', ['Write three short lists: what worked, what did not, and what took time but gave nothing. Ten minutes of honest notes show what to keep and what to drop.']],
+          ['2. Choose three goals at most', ['Business, money, health, family, learning — pick no more than three areas that matter most next year. Everything else can wait: three goals reached are better than ten started.']],
+          ['3. Make each goal measurable', ['“Grow the business” becomes “20 regular customers by December”, “get fit” becomes “run 5 km without stopping by June”. Write what exactly will be true and by when.']],
+          ['4. Split the year into quarters', ['For each goal, write one checkpoint per quarter. A big result becomes four smaller ones, and you know in April whether you are on track.']],
+          ['5. Plan the first step for January', ['The hardest part is to start. For each goal, write one concrete action for the first week of January: call, sign up, buy, write the first page.']],
+          ['6. Put review dates in your calendar', ['Add a 30-minute meeting with yourself at the end of every month and a longer one each quarter. Look at the plan, note progress and adjust — changing a plan is normal, forgetting it is not.']],
+          ['7. Keep the plan on one page in sight', ['Goals, quarterly checkpoints and the next step — on one sheet. Pin it on the wall, set it as your phone wallpaper or keep it at the top of your notes.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Help me plan next year: here is what worked and what did not this year; I want three goals — make them measurable, split them by quarters and give me a first step for January” — Vax will make a one-page plan, and you can download it as Word or PDF. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Как спланировать следующий год за один вечер — и не забросить план', seo: 'Как спланировать год за один вечер: цели, которые выполняются',
+        desc: 'Оглянитесь на прошедший год, выберите не больше 3 целей, сделайте каждую измеримой, разбейте на кварталы и первый шаг на январь, поставьте даты проверки в календарь и держите план на одной странице.',
+        body: [
+          ['Почему годовые планы не работают', ['Длинный список желаний, написанный 31 декабря, обычно забывается к февралю. План работает, когда он короткий, измеримый и в нём есть даты, когда вы снова на него смотрите. Чтобы составить такой план, хватит одного спокойного вечера.']],
+          ['1. Оглянитесь на этот год', ['Напишите три коротких списка: что получилось, что нет и что отнимало время, но ничего не дало. Десять минут честных заметок показывают, что оставить, а что бросить.']],
+          ['2. Выберите не больше трёх целей', ['Бизнес, деньги, здоровье, семья, учёба — выберите не больше трёх направлений, самых важных в следующем году. Остальное подождёт: три достигнутые цели лучше десяти начатых.']],
+          ['3. Сделайте каждую цель измеримой', ['«Развить бизнес» превращается в «20 постоянных клиентов к декабрю», «прийти в форму» — в «пробежать 5 км без остановки к июню». Запишите, что именно будет правдой и к какому сроку.']],
+          ['4. Разбейте год на кварталы', ['Для каждой цели запишите одну контрольную точку на квартал. Большой результат становится четырьмя поменьше, и уже в апреле видно, идёте ли вы по плану.']],
+          ['5. Наметьте первый шаг на январь', ['Труднее всего начать. Для каждой цели запишите одно конкретное действие на первую неделю января: позвонить, записаться, купить, написать первую страницу.']],
+          ['6. Поставьте даты проверки в календарь', ['Добавьте 30-минутную встречу с собой в конце каждого месяца и подольше — раз в квартал. Посмотрите план, отметьте прогресс и поправьте — менять план нормально, забывать его — нет.']],
+          ['7. Держите план на одной странице перед глазами', ['Цели, точки по кварталам и следующий шаг — на одном листе. Повесьте на стену, поставьте заставкой на телефон или держите первым в заметках.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Помоги спланировать следующий год: вот что в этом году получилось и что нет; хочу три цели — сделай их измеримыми, разбей по кварталам и дай первый шаг на январь» — Vax составит план на одну страницу, его можно скачать в Word и PDF. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Як спланувати наступний рік за один вечір — і не закинути план', seo: 'Як спланувати рік за один вечір: цілі, які виконуються',
+        desc: 'Озирніться на минулий рік, оберіть не більше 3 цілей, зробіть кожну вимірюваною, розбийте на квартали й перший крок на січень, поставте дати перевірки в календар і тримайте план на одній сторінці.',
+        body: [
+          ['Чому річні плани не працюють', ['Довгий список бажань, написаний 31 грудня, зазвичай забувається до лютого. План працює, коли він короткий, вимірюваний і має дати, коли ви знову на нього дивитеся. Щоб скласти такий план, вистачить одного спокійного вечора.']],
+          ['1. Озирніться на цей рік', ['Напишіть три короткі списки: що вдалося, що ні і що забирало час, але нічого не дало. Десять хвилин чесних нотаток показують, що залишити, а що кинути.']],
+          ['2. Оберіть не більше трьох цілей', ['Бізнес, гроші, здоровʼя, родина, навчання — оберіть не більше трьох напрямів, найважливіших у наступному році. Решта зачекає: три досягнуті цілі кращі за десять розпочатих.']],
+          ['3. Зробіть кожну ціль вимірюваною', ['«Розвинути бізнес» перетворюється на «20 постійних клієнтів до грудня», «прийти у форму» — на «пробігти 5 км без зупинки до червня». Запишіть, що саме буде правдою і до якого терміну.']],
+          ['4. Розбийте рік на квартали', ['Для кожної цілі запишіть одну контрольну точку на квартал. Великий результат стає чотирма меншими, і вже у квітні видно, чи йдете ви за планом.']],
+          ['5. Намітьте перший крок на січень', ['Найважче — почати. Для кожної цілі запишіть одну конкретну дію на перший тиждень січня: зателефонувати, записатися, купити, написати першу сторінку.']],
+          ['6. Поставте дати перевірки в календар', ['Додайте 30-хвилинну зустріч із собою наприкінці кожного місяця і довшу — раз на квартал. Перегляньте план, позначте прогрес і виправте — змінювати план нормально, забувати його — ні.']],
+          ['7. Тримайте план на одній сторінці перед очима', ['Цілі, точки за кварталами й наступний крок — на одному аркуші. Повісьте на стіну, поставте заставкою на телефон або тримайте першим у нотатках.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Допоможи спланувати наступний рік: ось що цього року вдалося і що ні; хочу три цілі — зроби їх вимірюваними, розбий за кварталами й дай перший крок на січень» — Vax складе план на одну сторінку, його можна завантажити у Word і PDF. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'write-step-by-step-instruction-for-team',
     date: '2026-11-30',
     t: {
