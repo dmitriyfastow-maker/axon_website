@@ -13,7 +13,9 @@ import { referralOnPaid, referralOnRefund } from './referrals.js';
 // FOP group 3, 2026 (bip.net.ua/articles/fop-3-grupa/, checked 21.10.2026). Show to the accountant before relying on it.
 export const FOP = { year: 2026, singleTax: 0.05, militaryLevy: 0.01, esvMonth: 1902.34, limitUah: 10_091_049 };
 const PARTS = ['prepay', 'stage', 'final', 'full', 'support', 'micro', 'strategy', 'product', 'other'];
-const METHODS = ['bank', 'card', 'payoneer', 'wise', 'other'];
+const METHODS = ['bank', 'card', 'payoneer', 'wise', 'other', 'creem'];
+/** A sale through a merchant of record (Creem): not FOP income — the FOP's income is the MoR payout, entered as a bank payment. */
+export const isMoR = (r: { method?: string | null }) => r.method === 'creem';
 const CATS = ['partner', 'owner', 'tax', 'esv', 'service', 'ads', 'refund', 'bank', 'other'];
 const CUR = ['UAH', 'USD', 'EUR'];
 
@@ -57,7 +59,7 @@ export async function financeView(db: DB, year: number, full: boolean) {
               FROM expenses e LEFT JOIN payouts po ON po.id = e.payout_id LEFT JOIN partners pr ON pr.id = po.partner_id
               WHERE e.at BETWEEN ? AND ? ORDER BY e.at DESC, e.id DESC`)
     .bind(from, to).all<Record<string, any>>()).results;
-  const ok = (r: Record<string, any>) => r.status === 'ok';
+  const ok = (r: Record<string, any>) => r.status === 'ok' && !isMoR(r);
   const income = pays.filter(ok).reduce((s, r) => s + r.amount_uah, 0);
   const byQ = [0, 0, 0, 0].map((_, q) => pays.filter((r) => ok(r) && Math.floor((Number(r.at.slice(5, 7)) - 1) / 3) === q).reduce((s, r) => s + r.amount_uah, 0));
   const byMonth = Array.from({ length: 12 }, (_, m) => ({

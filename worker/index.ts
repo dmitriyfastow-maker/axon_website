@@ -257,7 +257,7 @@ export default {
       const db = env.LEADS; const { creemWebhook } = await import('./creem.js');
       const { settleInvoice } = await import('./admin.js'); const { addRenewal, clawback } = await import('./payouts.js');
       return creemWebhook(db, env.CREEM_WEBHOOK_SECRET, request, {
-        settle: async (id) => { await settleInvoice(db, env.AI, notify, id, 'card', url.origin); },
+        settle: async (id) => { await settleInvoice(db, env.AI, notify, id, 'creem', url.origin); },
         renewal: async (leadId, usd) => { await addRenewal(db, leadId, usd); },
         clawback: async (leadId, reason) => { await clawback(db, leadId, reason); },
         notify,

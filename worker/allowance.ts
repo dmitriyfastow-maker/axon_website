@@ -117,7 +117,8 @@ export async function paidWindow(db: DB, clientId: number, months: number, now =
   const paid = new Date(r.at.replace(' ', 'T') + (r.at.includes('Z') ? '' : 'Z'));
   if (!Number.isFinite(paid.getTime())) return null;
   let usd: number | undefined;
-  if (r.amount && r.amount > 0) {
+  if (r.amount === 0) usd = 0;
+  else if (r.amount && r.amount > 0) {
     if (!r.cur || r.cur === 'USD') usd = r.amount;
     else {
       const rate = (await db.prepare(`SELECT rate FROM payments WHERE currency = 'USD' ORDER BY id DESC LIMIT 1`).first<{ rate: number }>().catch(() => null))?.rate;
@@ -190,6 +191,10 @@ export async function wsLimits(db: DB, clientId: number, plan: string): Promise<
   // 01.12.2026: the ceiling follows the money REALLY received for the period when the invoice says it (a manual discount
   // or a different amount can only lower it): 40% of (paid ÷ months of the period), never above the list-price ceiling.
   if (plan !== 'start' && win?.usd && win.usd > 0) ownCap = Math.min(ownCap, Math.round((win.usd / months) * 40));
+  if (plan !== 'start' && win && win.usd === 0) {
+    const internal = String((await db.prepare(`SELECT value FROM settings WHERE key = 'internal_client_ids'`).first<{ value: string }>().catch(() => null))?.value || '').split(',').map((x) => x.trim()).includes(String(clientId));
+    if (!internal) ownCap = 0; // nothing paid → no AI money; owner's test accounts keep the list-price volume (platform cost)
+  }
   // 14-day withdrawal (terms §4.2, 30.11.2026): during the first 14 days after the FIRST plan payment half of the month's
   // volume is open, the rest after day 14. Never below the time-proportional share (14 of 30 days = 47%), and it caps what
   // a refund after heavy use can cost (Ultra: $119 → about $62). Renewals are not affected.
@@ -201,7 +206,7 @@ export async function wsLimits(db: DB, clientId: number, plan: string): Promise<
   }
   if (win?.expired) ownCap = 0; // paid period over, no renewal yet: no new AI money, so no new limit (top-ups still count)
   let cap = ownCap + legacyInvites + extra * TOPUP_RATE;
-  if (!(cap > 0)) cap = win?.expired ? 0 : 1;
+  if (!(cap > 0)) cap = win ? 0 : 1; // a paid period with no AI money (expired or $0) opens nothing
   const used = (await db.prepare('SELECT COALESCE(SUM(work), 0) AS n FROM ws_work WHERE client_id = ? AND at >= ?').bind(clientId, start.toISOString().slice(0, 19).replace('T', ' ')).first<{ n: number }>().catch(() => null))?.n ?? 0;
   const m = { pct: cap > 0 ? Math.min(100, Math.round((used / cap) * 100)) : 100, reset: next.toISOString() };
   // P1: the person sees what their volume is made of — the plan itself and the bonuses on top (in % of the plan).

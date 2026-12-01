@@ -240,3 +240,22 @@ describe('Gemini free tier never receives client texts', () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe('40% of what was really paid; money held by the MoR is not spendable', () => {
+  const sub = (db: any, amount: number) => db.raw.exec(`INSERT INTO leads VALUES (1, 7, 'care', 'u@x.com');
+    INSERT INTO invoices (lead_id, status, description, amount, currency, at, paid_at) VALUES (1, 'paid', 'Vaxo subscription', ${amount}, 'USD', datetime('now', '-20 days'), datetime('now', '-20 days'));`);
+  it('a $0 «paid» subscription opens no AI limit for a client', async () => {
+    const db = d1(); sub(db, 0);
+    expect((await wsLimits(db, 7, 'care')).cap).toBe(0);
+  });
+  it('the owner\'s internal test account keeps its volume (platform cost)', async () => {
+    const db = d1(); sub(db, 0); db.raw.exec(`INSERT INTO settings VALUES ('internal_client_ids', '2,7')`);
+    expect((await wsLimits(db, 7, 'care')).cap).toBe(1425);
+  });
+  it('a Creem sale is «in transit», not cash, until the payout', async () => {
+    const db = d1();
+    db.raw.exec(`ALTER TABLE payments ADD COLUMN method TEXT; INSERT INTO payments (at, lead_id, amount, currency, rate, amount_uah, status, method) VALUES (date('now'), 1, 100, 'USD', 41, 4100, 'ok', 'creem'), (date('now'), 2, 50, 'USD', 41, 2050, 'ok', 'card');`);
+    const r = await reserveReport(db);
+    expect(r.cashReceived).toBe(50); expect(r.morPending).toBeCloseTo(100 - 0.4 - 3.9, 2);
+  });
+});
