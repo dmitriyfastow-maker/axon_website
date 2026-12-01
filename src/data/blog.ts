@@ -14,6 +14,57 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'winter-holidays-with-kids-two-week-plan',
+    date: '2026-12-01',
+    t: {
+      en: {
+        title: 'Winter holidays with kids: a simple two-week plan without boredom or chaos', seo: 'Winter holidays with kids: a two-week plan of activities and routine',
+        desc: 'Ask the kids what they want, keep a light daily rhythm, mix home days and outings, prepare a list of ideas for bad weather, limit screens by agreement and leave free days.',
+        body: [
+          ['Why a plan helps', ['Two weeks without school sound like rest, but often turn into “I am bored” on day three and late nights by day five. A light plan keeps the fun and removes the chaos.']],
+          ['1. Ask the kids first', ['Sit down together and write down what everyone wants: a skating rink, a film, baking, visiting grandparents, a craft. Children follow a plan more willingly when their ideas are in it.']],
+          ['2. A light daily rhythm', ['Keep wake-up, meals and bedtime roughly the same as usual, shifted by an hour at most. It makes going back to school much easier.']],
+          ['3. Mix home and outings', ['Alternate: one day out, one day at home. Put the big outings on the calendar first, then fill the rest.']],
+          ['4. A list for bad weather', ['Prepare ten home ideas in advance: board games, a puppet show, a fort from blankets, cooking together, a family quiz. When the weather turns bad, you just pick one.']],
+          ['5. Screens by agreement', ['Agree in advance on how much time for cartoons and games, and when. A clear rule causes fewer arguments than saying “enough” every evening.']],
+          ['6. Small tasks at home', ['Give each child one simple daily job: feed the pet, set the table, water the plants. It brings order and a sense of being useful.']],
+          ['7. Leave free days', ['Do not fill every day. Free time is when kids invent their own games — and parents rest too.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Winter holidays Dec 24 – Jan 7, two kids aged 6 and 10, we live in a city, a small budget — make a plan by day, a list of home ideas for bad weather and a daily routine” — Vax will prepare the plan, the list and a printable calendar (Word, PDF, table). You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Зимние каникулы с детьми: простой план на две недели без скуки и хаоса', seo: 'Зимние каникулы с детьми: план занятий и режима на две недели',
+        desc: 'Спросите детей, чего хотят они, держите лёгкий режим дня, чередуйте дни дома и выходы, заготовьте идеи на плохую погоду, договоритесь об экранах и оставьте свободные дни.',
+        body: [
+          ['Зачем нужен план', ['Две недели без школы звучат как отдых, но часто к третьему дню превращаются в «мне скучно», а к пятому — в поздние отбои. Лёгкий план сохраняет радость и убирает хаос.']],
+          ['1. Сначала спросите детей', ['Сядьте вместе и запишите, чего хочет каждый: каток, кино, испечь печенье, съездить к бабушке, поделка. Дети охотнее следуют плану, в котором есть их идеи.']],
+          ['2. Лёгкий режим дня', ['Подъём, еда и сон — примерно как обычно, сдвиг максимум на час. Так возвращаться в школу будет намного легче.']],
+          ['3. Чередуйте дом и выходы', ['День вне дома, день дома. Сначала поставьте в календарь большие выходы, потом заполняйте остальное.']],
+          ['4. Список на плохую погоду', ['Заранее приготовьте десять домашних идей: настольные игры, кукольный театр, шалаш из пледов, готовка вместе, семейная викторина. Когда испортится погода, просто выберите одну.']],
+          ['5. Экраны по договорённости', ['Заранее договоритесь, сколько времени на мультики и игры и когда. Понятное правило вызывает меньше споров, чем «хватит» каждый вечер.']],
+          ['6. Маленькие обязанности', ['Дайте каждому ребёнку одно простое дело на день: покормить питомца, накрыть стол, полить цветы. Это даёт порядок и чувство, что ты полезен.']],
+          ['7. Оставьте свободные дни', ['Не заполняйте каждый день. Свободное время — это когда дети придумывают свои игры, а родители тоже отдыхают.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Зимние каникулы с 24 декабря по 7 января, двое детей 6 и 10 лет, живём в городе, бюджет небольшой — сделай план по дням, список домашних идей на плохую погоду и режим дня» — Vax подготовит план, список и календарь для печати (Word, PDF, таблица). Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Зимові канікули з дітьми: простий план на два тижні без нудьги й хаосу', seo: 'Зимові канікули з дітьми: план занять і режиму на два тижні',
+        desc: 'Спитайте дітей, чого хочуть вони, тримайте легкий режим дня, чергуйте дні вдома й виходи, заготуйте ідеї на погану погоду, домовтеся про екрани й залиште вільні дні.',
+        body: [
+          ['Навіщо потрібен план', ['Два тижні без школи звучать як відпочинок, але часто до третього дня перетворюються на «мені нудно», а до п’ятого — на пізні відбої. Легкий план зберігає радість і прибирає хаос.']],
+          ['1. Спершу спитайте дітей', ['Сядьте разом і запишіть, чого хоче кожен: ковзанка, кіно, спекти печиво, поїхати до бабусі, саморобка. Діти охочіше дотримуються плану, у якому є їхні ідеї.']],
+          ['2. Легкий режим дня', ['Підйом, їжа і сон — приблизно як завжди, зсув щонайбільше на годину. Так повертатися до школи буде набагато легше.']],
+          ['3. Чергуйте дім і виходи', ['День поза домом, день удома. Спершу поставте в календар великі виходи, потім заповнюйте решту.']],
+          ['4. Список на погану погоду', ['Заздалегідь приготуйте десять домашніх ідей: настільні ігри, ляльковий театр, курінь із пледів, готування разом, сімейна вікторина. Коли зіпсується погода, просто оберіть одну.']],
+          ['5. Екрани за домовленістю', ['Заздалегідь домовтеся, скільки часу на мультики й ігри і коли. Зрозуміле правило викликає менше суперечок, ніж «досить» щовечора.']],
+          ['6. Маленькі обов’язки', ['Дайте кожній дитині одну просту справу на день: погодувати улюбленця, накрити стіл, полити квіти. Це дає порядок і відчуття, що ти корисний.']],
+          ['7. Залиште вільні дні', ['Не заповнюйте кожен день. Вільний час — це коли діти вигадують свої ігри, а батьки теж відпочивають.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Зимові канікули з 24 грудня по 7 січня, двоє дітей 6 і 10 років, живемо в місті, бюджет невеликий — зроби план по днях, список домашніх ідей на погану погоду й режим дня» — Vax підготує план, список і календар для друку (Word, PDF, таблиця). Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'holiday-dinner-for-guests-menu-shopping-timing',
     date: '2026-12-01',
     t: {
