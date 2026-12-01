@@ -14,6 +14,57 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'holiday-gifts-list-and-budget-without-stress',
+    date: '2026-12-01',
+    t: {
+      en: {
+        title: 'Holiday gifts without stress: one list, one budget, done early', seo: 'Holiday gifts list and budget: plan without stress',
+        desc: 'Write down everyone you give gifts to, set one total budget and split it, collect ideas in advance, buy early with delivery in mind, keep receipts and wrap in one evening.',
+        body: [
+          ['Why gifts become stressful', ['Most of the stress comes from doing everything at the last moment: no ideas, no time, the money is gone and delivery will not make it. A simple list made in early December removes almost all of it.']],
+          ['1. Write down everyone', ['Family, friends, colleagues, teachers, neighbours, clients. One list in one place — so nobody is forgotten and nobody gets two gifts.']],
+          ['2. Set one total budget first', ['Decide how much you can spend in total without regret, and only then split it between people. It is easier to keep one number than twenty separate ones.']],
+          ['3. Collect ideas in advance', ['Next to each name, write two or three ideas: what the person talks about, what they need, what they would never buy themselves. A shared experience or a handmade gift often means more than an expensive thing.']],
+          ['4. Buy early and check delivery', ['Order what comes by post first and check delivery dates — in December they get longer. Leave shops near home for the last week.']],
+          ['5. Track what is bought', ['Mark in the list what is already bought, where it is hidden and how much it cost. Keep receipts in one folder — in case something has to be exchanged.']],
+          ['6. Wrap everything in one evening', ['Paper, tape, tags and a good film — one evening for all gifts is faster and calmer than wrapping one at a time late at night.']],
+          ['7. Write a few warm words', ['A short personal card makes even a small gift special. Two sentences about what you appreciate in the person are enough.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Help me plan holiday gifts: here is my list of people, a few words about each and my total budget — suggest ideas, split the budget and make a shopping checklist with dates” — Vax will make the list and the checklist, and you can download them as Word, PDF or a table. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Подарки к праздникам без стресса: один список, один бюджет, всё заранее', seo: 'Список подарков и бюджет на праздники: без стресса',
+        desc: 'Запишите всех, кому дарите, задайте один общий бюджет и разделите его, соберите идеи заранее, покупайте рано с учётом доставки, храните чеки и упакуйте всё за один вечер.',
+        body: [
+          ['Почему подарки превращаются в стресс', ['Почти весь стресс — от того, что всё делается в последний момент: идей нет, времени нет, деньги закончились, доставка не успевает. Простой список, составленный в начале декабря, убирает почти всё это.']],
+          ['1. Запишите всех', ['Семья, друзья, коллеги, учителя, соседи, клиенты. Один список в одном месте — чтобы никого не забыть и никому не подарить дважды.']],
+          ['2. Сначала задайте общий бюджет', ['Решите, сколько всего можете потратить без сожаления, и только потом делите между людьми. Одну цифру держать легче, чем двадцать отдельных.']],
+          ['3. Соберите идеи заранее', ['Рядом с каждым именем запишите две-три идеи: о чём человек говорит, что ему нужно, что он никогда не купит себе сам. Совместное впечатление или подарок своими руками часто значат больше дорогой вещи.']],
+          ['4. Покупайте рано и проверяйте доставку', ['Сначала закажите то, что приходит почтой, и проверьте сроки — в декабре они растут. Магазины рядом с домом оставьте на последнюю неделю.']],
+          ['5. Отмечайте, что куплено', ['Отмечайте в списке, что уже куплено, где спрятано и сколько стоило. Чеки храните в одной папке — на случай обмена.']],
+          ['6. Упакуйте всё за один вечер', ['Бумага, скотч, бирки и хороший фильм — один вечер на все подарки быстрее и спокойнее, чем заворачивать по одному поздно ночью.']],
+          ['7. Напишите пару тёплых слов', ['Короткая личная открытка делает особенным даже небольшой подарок. Хватит двух предложений о том, что вы цените в человеке.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Помоги спланировать подарки к праздникам: вот список людей, пара слов о каждом и общий бюджет — предложи идеи, раздели бюджет и сделай список покупок с датами» — Vax составит список и чек-лист, их можно скачать в Word, PDF или таблицей. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Подарунки до свят без стресу: один список, один бюджет, усе заздалегідь', seo: 'Список подарунків і бюджет на свята: без стресу',
+        desc: 'Запишіть усіх, кому даруєте, задайте один загальний бюджет і розділіть його, зберіть ідеї заздалегідь, купуйте рано з урахуванням доставки, зберігайте чеки й запакуйте все за один вечір.',
+        body: [
+          ['Чому подарунки перетворюються на стрес', ['Майже весь стрес — від того, що все робиться в останній момент: ідей немає, часу немає, гроші скінчилися, доставка не встигає. Простий список, складений на початку грудня, прибирає майже все це.']],
+          ['1. Запишіть усіх', ['Родина, друзі, колеги, вчителі, сусіди, клієнти. Один список в одному місці — щоб нікого не забути й нікому не подарувати двічі.']],
+          ['2. Спочатку задайте загальний бюджет', ['Вирішіть, скільки всього можете витратити без жалю, і лише потім діліть між людьми. Одну цифру тримати легше, ніж двадцять окремих.']],
+          ['3. Зберіть ідеї заздалегідь', ['Поруч із кожним імʼям запишіть дві-три ідеї: про що людина говорить, що їй потрібно, що вона ніколи не купить собі сама. Спільне враження або подарунок власноруч часто важать більше за дорогу річ.']],
+          ['4. Купуйте рано й перевіряйте доставку', ['Спочатку замовте те, що приходить поштою, і перевірте терміни — у грудні вони зростають. Магазини біля дому залиште на останній тиждень.']],
+          ['5. Позначайте, що куплено', ['Позначайте в списку, що вже куплено, де сховано і скільки коштувало. Чеки зберігайте в одній папці — на випадок обміну.']],
+          ['6. Запакуйте все за один вечір', ['Папір, скотч, бирки й гарний фільм — один вечір на всі подарунки швидше й спокійніше, ніж загортати по одному пізно вночі.']],
+          ['7. Напишіть кілька теплих слів', ['Коротка особиста листівка робить особливим навіть невеликий подарунок. Вистачить двох речень про те, що ви цінуєте в людині.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Допоможи спланувати подарунки до свят: ось список людей, кілька слів про кожного й загальний бюджет — запропонуй ідеї, розділи бюджет і зроби список покупок із датами» — Vax складе список і чек-лист, їх можна завантажити у Word, PDF або таблицею. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'plan-next-year-in-one-evening',
     date: '2026-12-01',
     t: {
