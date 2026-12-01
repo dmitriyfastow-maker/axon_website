@@ -194,14 +194,14 @@ export async function handleAdminApi(db: DB, request: Request, token: string | u
   if (path === 'economics' && request.method === 'GET') return json(200, { ok: true, ...(await economics(db)) });
   if (path === 'creem/reconcile' && request.method === 'GET') return json(200, { ok: true, ...(await (await import('./creem.js')).reconcile(db, new URL(request.url).searchParams.get('month') || new Date().toISOString().slice(0, 7))) });
   // VAXO AI Reserve Management: cash, AI spent, provider balances (confirmed vs estimated), open client limits, top-up plan.
-  if (path === 'reserve' && request.method === 'GET') return json(200, { ok: true, ...(await (await import('./reserve.js')).reserveReport(db)) });
+  if (path === 'reserve' && request.method === 'GET') return json(200, { ok: true, ...(await (await import('./reserve.js')).reserveReport(db)), health: await (await import('./monitor.js')).health(db) });
   if ((path === 'reserve/balance' || path === 'reserve/topup') && request.method === 'POST') {
     const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const R = await import('./reserve.js');
     try {
       if (path === 'reserve/balance') await R.confirmBalance(db, String(b.provider), Number(b.usd), typeof b.expires === 'string' ? b.expires : null, typeof b.note === 'string' ? b.note : undefined);
-      else await R.recordTopup(db, String(b.provider), Number(b.usd), typeof b.note === 'string' ? b.note : undefined);
-    } catch { return json(400, { ok: false, error: 'provider_or_amount' }); }
+      else await R.recordTopup(db, String(b.provider), Number(b.usd), typeof b.note === 'string' ? b.note : undefined, b.force === true);
+    } catch (e) { return json(400, { ok: false, error: ['duplicate', 'month_cap'].includes((e as Error).message) ? (e as Error).message : 'provider_or_amount' }); }
     return json(200, { ok: true, ...(await R.reserveReport(db)) });
   }
   if (path === 'economics' && request.method === 'POST') return json(200, { ok: true, settings: await saveEconSettings(db, (await request.json().catch(() => ({}))) as Record<string, unknown>) });

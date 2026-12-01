@@ -16,6 +16,13 @@ const MONTH_DAYS = 30;
 const MAX_PER_RUN = 20;
 /** Decision 50: pay for 1, 3, 6 or 12 months at once, the longer the cheaper. */
 export const PERIODS: Record<number, number> = { 1: 0, 3: 0.1, 6: 0.15, 12: 0.2 };
+/** Terms §4.2: the billing period is 1, 3, 6 or 12 MONTHS. A month ends on the same day of the next month (the
+ *  anniversary); a day that does not exist there (31 → 30 Nov, 29–31 Jan → 28/29 Feb) becomes the last day of that month. */
+export function addMonths(from: Date, n: number): Date {
+  const y = from.getUTCFullYear(), m = from.getUTCMonth() + n, d = from.getUTCDate();
+  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m, Math.min(d, last), from.getUTCHours(), from.getUTCMinutes(), from.getUTCSeconds()));
+}
 export const periodPrice = (price: number, months: number) => Math.round(price * months * (1 - (PERIODS[months] ?? 0)));
 export async function periodOf(db: DB, leadId: number): Promise<number> {
   const v = Number((await db.prepare('SELECT value FROM settings WHERE key = ?').bind(`period_${leadId}`).first<{ value: string }>().catch(() => null))?.value || 1);
@@ -84,8 +91,10 @@ export async function monthlyBilling(db: DB, notify?: Notify) {
       const paidMonths = months > 1 ? months : usd >= PLAN_PRICES[plan] * 9 ? 12 : 1;
       const price = periodPrice(PLAN_PRICES[plan], paidMonths);
       const free = await freeDaysSince(db, l.id, last.at);
-      const end = new Date(`${last.at.slice(0, 10)}T00:00:00Z`);
-      end.setUTCDate(end.getUTCDate() + MONTH_DAYS * paidMonths + free);
+      // 01.12.2026: the paid period ends on its anniversary (terms §4.2: 1/3/6/12 months), no longer after 30 × n days —
+      // a prepaid year was 360 days; the AI limit (allowance.ts paidWindow) uses the same boundaries.
+      const end = addMonths(new Date(`${last.at.slice(0, 10)}T00:00:00Z`), paidMonths);
+      end.setUTCDate(end.getUTCDate() + free);
       const dueOn = new Date(end); dueOn.setUTCDate(dueOn.getUTCDate() - (paidMonths >= 12 ? 7 : LEAD_DAYS));
       if (dueOn.toISOString().slice(0, 10) > today) continue;
       // One invoice per cycle: an open one, or one from the last 20 days, means this month is already handled.

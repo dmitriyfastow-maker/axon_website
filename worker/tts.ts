@@ -31,7 +31,8 @@ function wav(pcm: Uint8Array, rate = 24000): Uint8Array {
   const out = new Uint8Array(44 + pcm.length); out.set(new Uint8Array(h.buffer), 0); out.set(pcm, 44); return out;
 }
 
-export async function speakText(key: string, text: string, voice: string, style: string): Promise<Uint8Array | null> {
+export type Spoken = { wav: Uint8Array; inTok: number | null; outTok: number | null; model: string };
+export async function speakText(key: string, text: string, voice: string, style: string): Promise<Spoken | null> {
   const prompt = `${style}: ${text}`;
   for (const model of MODELS) {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
@@ -41,12 +42,13 @@ export async function speakText(key: string, text: string, voice: string, style:
     if (!r) continue;
     if (r.status === 404) continue;
     if (!r.ok) return null;
-    const d = (await r.json().catch(() => null)) as { candidates?: { content?: { parts?: { inlineData?: { data?: string; mimeType?: string } }[] } }[] } | null;
+    const d = (await r.json().catch(() => null)) as { usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number }; candidates?: { content?: { parts?: { inlineData?: { data?: string; mimeType?: string } }[] } }[] } | null;
     const part = d?.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data)?.inlineData;
     if (!part?.data) return null;
     const rate = Number(/rate=(\d+)/.exec(part.mimeType || '')?.[1]) || 24000;
     const bin = Uint8Array.from(atob(part.data), (c) => c.charCodeAt(0));
-    return wav(bin, rate);
+    const u = d?.usageMetadata;
+    return { wav: wav(bin, rate), inTok: typeof u?.promptTokenCount === 'number' ? u.promptTokenCount : null, outTok: typeof u?.candidatesTokenCount === 'number' ? u.candidatesTokenCount : null, model };
   }
   return null;
 }
@@ -70,9 +72,18 @@ export async function handleTts(db: DB, request: Request, adminToken: string | u
   const voice = VOICES[String(b.voice || 'warm')] || VOICES.warm;
   const tl = /[іїєґ]/i.test(text) ? 'ua' : /[а-яё]/i.test(text) ? 'ru' : 'en';
   const style = ({ ru: 'Скажи тепло, живо и по-дружески, как настоящий человек', ua: 'Скажи тепло, жваво й по-дружньому, як справжня людина', en: 'Say it warmly and naturally, like a real person' } as Record<string, string>)[tl] || 'Say it warmly and naturally';
-  const audio = await speakText(key, text, voice, style);
-  if (!audio) return new Response(null, { status: 502 });
-  // Reserve Management: the voice is paid by VAXO from the prepaid Gemini balance, so every phrase goes to the ledger.
-  await import('./gate.js').then((g) => g.record(db, { provider: 'gemini', op: 'tts', usd: ttsUsd(text.length, audio.length - 44), payer: 'platform' })).catch(() => {});
+  const sp = await speakText(key, text, voice, style);
+  if (!sp) {
+    await import('./monitor.js').then((m) => m.raise(db, 'gemini_tts_down', 'warn', 'Gemini voice did not answer — the browser voice is used instead', 'Checked again on every phrase; key in HQ settings', 'gemini')).catch(() => {});
+    return new Response(null, { status: 502 });
+  }
+  await import('./monitor.js').then((m) => m.resolve(db, 'gemini_tts_down')).catch(() => {});
+  const audio = sp.wav;
+  // Every phrase goes to the ledger at the cost the RESPONSE reports (usageMetadata tokens); without it, from the audio
+  // length. On the free tier (no billing account, ai_balance.mode) the real charge is $0 and the list price is kept in
+  // the op name, so a free phrase is never counted as money spent.
+  const list = sp.inTok !== null && sp.outTok !== null ? (sp.inTok * 0.5 + sp.outTok * 10) / 1e6 : ttsUsd(text.length, audio.length - 44);
+  const free = (await db.prepare(`SELECT mode FROM ai_balance WHERE provider = 'gemini'`).first<{ mode: string | null }>().catch(() => null))?.mode === 'free_tier';
+  await import('./gate.js').then((g) => g.record(db, { provider: 'gemini', op: free ? `tts free list $${list.toFixed(6)}` : 'tts', usd: free ? 0 : list, payer: 'platform' })).catch(() => {});
   return new Response(audio, { headers: { 'Content-Type': 'audio/wav', 'Cache-Control': 'private, max-age=600' } });
 }

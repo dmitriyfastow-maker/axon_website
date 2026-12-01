@@ -72,6 +72,7 @@ const ENV_KEYS = ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID', 'RESEND_API_KEY', 'L
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
+const JOB_NAME = /=>\s*([a-zA-Z]+)\(/;
 export default {
   async fetch(request: Request, env: Env, ctx?: { waitUntil(p: Promise<unknown>): void }): Promise<Response> {
     const url = new URL(request.url);
@@ -391,11 +392,14 @@ export default {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chat, text }),
       }).catch(() => {});
     };
-    // VAXO AI Reserve Management: once a day, tell the owner if a confirmed prepaid AI balance needs a top-up.
-    await import('./reserve.js').then((r) => r.reserveAlert(env.LEADS!, notify)).catch((e) => console.error('[reserve]', e));
+    // VAXO self-monitoring (01.12.2026): every job leaves a heartbeat in job_runs; the monitor checks spending, balances,
+    // expiry, reconciliation, duplicates and the jobs themselves, repairs what is safe and tells the owner the rest.
+    const M = await import('./monitor.js');
+    await M.runJob(env.LEADS!, 'cron', async () => 'tick');
+    await M.runJob(env.LEADS!, 'monitor', () => M.monitor(env.LEADS!, notify));
     // The autopilot's hourly round: deadlines, AI grading, quality control, client summaries, the morning digest.
     for (const job of [() => checkDomains(env.LEADS!, { token: env.CF_SAAS_TOKEN }, notify), () => sweep(env.LEADS!, notify), () => gradePending(env.LEADS!, env.AI, notify), () => qcSweep(env.LEADS!, env.AI, notify), () => summarizeClients(env.LEADS!, env.AI), () => maybeDigest(env.LEADS!, env.AI, notify), () => aiFollowups(env.LEADS!, env.AI, notify), () => learnFromChats(env.LEADS!, env.AI), () => notifyOwnerChat(env.LEADS!, notify), () => monoReceiptSweep(env.LEADS!, env.MONO_ACQ_TOKEN, notify), () => labSweep(env.LEADS!, env.MONO_ACQ_TOKEN, notify), () => matureReferrals(env.LEADS!, notify), () => claudeHealth(env.LEADS!, notify), () => rescueUnanswered(env.LEADS!, env.AI, notify), () => monthlyBilling(env.LEADS!, notify), () => autopaySweep(env.LEADS!, env.MONO_ACQ_TOKEN, notify), () => morningBookings(env.LEADS!, sendMail), () => bizReminders(env.LEADS!, sendMail), () => pruneBots(env.LEADS!), () => import("./admin.js").then((m) => m.archiveOldWork(env.LEADS!)), () => import("./bgtask.js").then((m) => m.sweepBgKeys(env.LEADS!)), () => import("./gate.js").then((m) => m.sweepHolds(env.LEADS!)), () => import("./usage.js").then((m) => m.usageAlerts(env.LEADS!, notify)), () => import("./executor.js").then((m) => m.resumeQueued(env.LEADS!, m.cloudflareWorkflow(env.VAX_TASKS)))]) {
-      await job().catch((e) => console.error('[cron]', e));
+      await M.runJob(env.LEADS!, 'job_' + (JOB_NAME.exec(String(job))?.[1] || 'x'), job as () => Promise<unknown>);
     }
   },  // Letters to hello@vaxogroup.com (Cloudflare Email Routing → this worker) go into the client's project chat.
   async email(message: IncomingEmail, env: Env, ctx?: { waitUntil(p: Promise<unknown>): void }): Promise<void> {

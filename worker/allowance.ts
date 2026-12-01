@@ -2,7 +2,7 @@
 // Trial month (no paid invoice yet) = one third. Counted from the messages table (sender 'ai'), so no new table is needed.
 // Caps are fair-use numbers, far below real cost; the client only ever sees bars and percentages, never units.
 import { activeFriends, PIGGY, PLAN_PRICES, proReward } from './referrals.js';
-import { PERIODS } from './billing.js';
+import { PERIODS, addMonths } from './billing.js';
 import type { DB } from './partner.js';
 
 export const CAPS: Record<string, [number, number]> = { start: [50, 200], lite: [60, 240], personal: [80, 320], care: [150, 700], growth: [400, 2000], pro: [1000, 5000] };
@@ -106,22 +106,32 @@ export function publicLimits(l: Limits) {
   const { cap: _c, base: _b, window: _w, ...rest } = l;
   return rest;
 }
-const PERIOD_DAYS = 30;
-/** The paid period that funds AI right now: the last paid subscription invoice (time of payment), sliced into 30-day
- *  slots for a prepaid plan. expired = all its slots are over and nothing new was paid. */
-export async function paidWindow(db: DB, clientId: number, months: number, now = new Date()): Promise<{ start: string; end: string; expired: boolean } | null> {
-  const q = (col: string) => db.prepare(`SELECT ${col} AS at FROM invoices i JOIN leads l ON l.id = i.lead_id WHERE l.client_id = ? AND i.status = 'paid' AND i.description LIKE 'Vaxo %subscription%' ORDER BY ${col} DESC, i.id DESC LIMIT 1`).bind(clientId).first<{ at: string | null }>();
+/** The paid period that funds AI right now (owner brief 01.12.2026): the last paid subscription invoice, from the moment
+ *  of payment; a prepaid 3/6/12-month plan is split into monthly periods on the payment's anniversaries (billing.ts
+ *  addMonths — the same boundaries as the next invoice). expired = the whole paid period is over and nothing new was paid.
+ *  usd = what was really paid for the whole period (for the 40% ceiling), when known. */
+export async function paidWindow(db: DB, clientId: number, months: number, now = new Date()): Promise<{ start: string; end: string; expired: boolean; usd?: number } | null> {
+  const q = (col: string) => db.prepare(`SELECT ${col} AS at, i.amount AS amount, i.currency AS cur FROM invoices i JOIN leads l ON l.id = i.lead_id WHERE l.client_id = ? AND i.status = 'paid' AND i.description LIKE 'Vaxo %subscription%' ORDER BY ${col} DESC, i.id DESC LIMIT 1`).bind(clientId).first<{ at: string | null; amount?: number; cur?: string }>();
   const r = await q('COALESCE(i.paid_at, i.at)').catch(() => q('i.at').catch(() => null));
   if (!r?.at) return null;
-  const paid = Date.parse(r.at.replace(' ', 'T') + (r.at.includes('Z') ? '' : 'Z'));
-  if (!Number.isFinite(paid)) return null;
-  const slot = Math.floor((now.getTime() - paid) / (PERIOD_DAYS * 864e5));
-  const k = Math.max(0, Math.min(slot, months - 1));
-  const s = paid + k * PERIOD_DAYS * 864e5;
-  const expired = slot >= months;
-  const e = expired ? paid + months * PERIOD_DAYS * 864e5 : s + PERIOD_DAYS * 864e5;
-  return { start: new Date(expired ? e : s).toISOString(), end: new Date(expired ? now.getTime() + 864e5 : e).toISOString(), expired };
+  const paid = new Date(r.at.replace(' ', 'T') + (r.at.includes('Z') ? '' : 'Z'));
+  if (!Number.isFinite(paid.getTime())) return null;
+  let usd: number | undefined;
+  if (r.amount && r.amount > 0) {
+    if (!r.cur || r.cur === 'USD') usd = r.amount;
+    else {
+      const rate = (await db.prepare(`SELECT rate FROM payments WHERE currency = 'USD' ORDER BY id DESC LIMIT 1`).first<{ rate: number }>().catch(() => null))?.rate;
+      const cr = r.cur === 'UAH' ? 1 : (await db.prepare(`SELECT rate FROM payments WHERE currency = ? ORDER BY id DESC LIMIT 1`).bind(r.cur).first<{ rate: number }>().catch(() => null))?.rate;
+      if (rate && cr) usd = (r.amount * cr) / rate;
+    }
+  }
+  const total = addMonths(paid, months);
+  if (now.getTime() >= total.getTime()) return { start: total.toISOString(), end: new Date(now.getTime() + 864e5).toISOString(), expired: true, usd };
+  let k = 0;
+  while (k < months - 1 && addMonths(paid, k + 1).getTime() <= now.getTime()) k++;
+  return { start: addMonths(paid, k).toISOString(), end: addMonths(paid, k + 1).toISOString(), expired: false, usd };
 }
+
 export async function wsLimits(db: DB, clientId: number, plan: string): Promise<Limits> {
   const now = new Date();
   let start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)), next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
@@ -177,6 +187,9 @@ export async function wsLimits(db: DB, clientId: number, plan: string): Promise<
   const own = Math.round(planBase * (1 + (gift ? giftPct : 0) / 100) + cashback);
   const legacyInvites = Math.round(planBase * bankPct / 100 + forFriends + proTop);
   let ownCap = plan === 'start' ? own : ceilingCap(own, PLAN_PRICES[plan] ?? 0, paidShare, 0);
+  // 01.12.2026: the ceiling follows the money REALLY received for the period when the invoice says it (a manual discount
+  // or a different amount can only lower it): 40% of (paid ÷ months of the period), never above the list-price ceiling.
+  if (plan !== 'start' && win?.usd && win.usd > 0) ownCap = Math.min(ownCap, Math.round((win.usd / months) * 40));
   // 14-day withdrawal (terms §4.2, 30.11.2026): during the first 14 days after the FIRST plan payment half of the month's
   // volume is open, the rest after day 14. Never below the time-proportional share (14 of 30 days = 47%), and it caps what
   // a refund after heavy use can cost (Ultra: $119 → about $62). Renewals are not affected.

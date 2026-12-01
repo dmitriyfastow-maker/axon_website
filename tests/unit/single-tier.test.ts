@@ -143,13 +143,13 @@ describe('VAXO AI Reserve Management', () => {
 
   const q = (at: string | null) => ({ prepare: () => ({ bind: () => ({ first: async () => (at ? { at } : null) }) }) }) as never;
   const now = new Date('2026-12-15T12:00:00Z');
-  it('the limit lives 30 days from the payment, not until the 1st', async () => {
+  it('the limit lives one month from the payment, not until the 1st', async () => {
     const w = (await paidWindow(q('2026-11-30 09:00:00'), 7, 1, now))!;
     expect(w.start).toBe('2026-11-30T09:00:00.000Z'); expect(w.end).toBe('2026-12-30T09:00:00.000Z'); expect(w.expired).toBe(false);
   });
-  it('a prepaid 3-month plan opens one 30-day slot after another', async () => {
+  it('a prepaid 3-month plan opens one monthly period after another (anniversaries)', async () => {
     const w = (await paidWindow(q('2026-10-20 00:00:00'), 7, 3, now))!;
-    expect(w.start).toBe('2026-12-19T00:00:00.000Z'.replace('12-19', '11-19')); expect(w.expired).toBe(false);
+    expect(w.start).toBe('2026-11-20T00:00:00.000Z'); expect(w.expired).toBe(false);
   });
   it('after the paid period without a renewal: expired, nothing new opens', async () => {
     const w = (await paidWindow(q('2026-11-01 00:00:00'), 7, 1, now))!;
