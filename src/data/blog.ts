@@ -14,6 +14,57 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'year-end-thank-you-customers-team',
+    date: '2026-12-02',
+    t: {
+      en: {
+        title: 'How to thank customers and your team at the end of the year: warm, short and personal', seo: 'Year-end thank-you message to customers and team: a simple plan',
+        desc: 'Make a list of who to thank, write a few personal lines instead of a template, mention one real thing, keep it short, choose the right channel, send before the holidays and thank your team in person.',
+        body: [
+          ['Why it matters', ['A short, sincere thank-you at the end of the year is remembered better than any advertising. Customers feel noticed, the team feels valued. It takes one evening if you prepare.']],
+          ['1. Make a list', ['Regular customers, people who recommended you, partners, suppliers and your team. Split them into groups: some get a personal message, others a shared one.']],
+          ['2. Personal lines, not a template', ['Start with the person’s name and write one or two sentences only for them. A copied mass message reads like spam even when it is kind.']],
+          ['3. Mention one real thing', ['A project you did together, a question they asked, a recommendation they gave. One true detail shows you remember the person.']],
+          ['4. Keep it short', ['Three to five sentences: thank you, what you remember, a wish for the new year. No sales offer in the same message — the thank-you should stay a thank-you.']],
+          ['5. Choose the channel', ['Where you usually talk to this person: a messenger, a card in the order, a call. Only people who already know you — a thank-you is not a reason to write to strangers.']],
+          ['6. Send before the holidays', ['A week or two before the main holidays, when people still read messages. Mark in your list who already got one, so nobody gets two.']],
+          ['7. Thank your team in person', ['Name what each person did well this year, specifically. A few honest words in person or in a short note are worth more than a general “thanks, everyone”.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “A small bakery, 40 regular customers, 2 suppliers, a team of 4 — make a list with groups, personal thank-you texts and a card design for printing” — Vax will prepare the list (Excel), the texts and a printable card (Word, PDF). You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Как поблагодарить клиентов и команду в конце года: тепло, коротко и лично', seo: 'Благодарность клиентам и команде в конце года: простой план',
+        desc: 'Составьте список, кого поблагодарить, напишите пару личных строк вместо шаблона, вспомните одну настоящую деталь, пишите коротко, выберите правильный канал, отправьте до праздников и лично поблагодарите команду.',
+        body: [
+          ['Почему это важно', ['Короткое искреннее «спасибо» в конце года запоминается лучше любой рекламы. Клиенты чувствуют, что их заметили, команда — что её ценят. Если подготовиться, хватит одного вечера.']],
+          ['1. Составьте список', ['Постоянные клиенты, те, кто вас рекомендовал, партнёры, поставщики и команда. Разделите на группы: одним — личное сообщение, другим — общее.']],
+          ['2. Личные строки, а не шаблон', ['Начните с имени и напишите одно-два предложения только для этого человека. Скопированная рассылка читается как спам, даже если она добрая.']],
+          ['3. Вспомните одну настоящую деталь', ['Общий проект, вопрос, который человек задал, рекомендация, которую он дал. Одна правдивая деталь показывает, что вы его помните.']],
+          ['4. Пишите коротко', ['Три–пять предложений: спасибо, что вы помните, пожелание на новый год. Без продажи в том же сообщении — благодарность должна остаться благодарностью.']],
+          ['5. Выберите канал', ['Там, где вы обычно общаетесь с этим человеком: мессенджер, открытка в заказе, звонок. Только тем, кто вас уже знает, — благодарность не повод писать незнакомым.']],
+          ['6. Отправьте до праздников', ['За одну–две недели до главных праздников, пока люди ещё читают сообщения. Отмечайте в списке, кому уже отправили, чтобы никто не получил два раза.']],
+          ['7. Лично поблагодарите команду', ['Назовите, что каждый сделал хорошо в этом году, конкретно. Несколько честных слов лично или в короткой записке стоят больше общего «всем спасибо».']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Небольшая пекарня, 40 постоянных клиентов, 2 поставщика, команда из 4 человек — сделай список по группам, личные тексты благодарности и открытку для печати» — Vax подготовит список (Excel), тексты и открытку для печати (Word, PDF). Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Як подякувати клієнтам і команді наприкінці року: тепло, коротко й особисто', seo: 'Подяка клієнтам і команді наприкінці року: простий план',
+        desc: 'Складіть список, кому подякувати, напишіть кілька особистих рядків замість шаблону, згадайте одну справжню деталь, пишіть коротко, оберіть правильний канал, надішліть до свят і особисто подякуйте команді.',
+        body: [
+          ['Чому це важливо', ['Коротке щире «дякую» наприкінці року запам’ятовується краще за будь-яку рекламу. Клієнти відчувають, що їх помітили, команда — що її цінують. Якщо підготуватися, вистачить одного вечора.']],
+          ['1. Складіть список', ['Постійні клієнти, ті, хто вас рекомендував, партнери, постачальники й команда. Поділіть на групи: одним — особисте повідомлення, іншим — спільне.']],
+          ['2. Особисті рядки, а не шаблон', ['Почніть з імені й напишіть одне-два речення лише для цієї людини. Скопійована розсилка читається як спам, навіть якщо вона добра.']],
+          ['3. Згадайте одну справжню деталь', ['Спільний проєкт, запитання, яке людина поставила, рекомендація, яку вона дала. Одна правдива деталь показує, що ви її пам’ятаєте.']],
+          ['4. Пишіть коротко', ['Три–п’ять речень: дякую, що ви пам’ятаєте, побажання на новий рік. Без продажу в тому ж повідомленні — подяка має залишитися подякою.']],
+          ['5. Оберіть канал', ['Там, де ви зазвичай спілкуєтеся з цією людиною: месенджер, листівка в замовленні, дзвінок. Лише тим, хто вас уже знає, — подяка не привід писати незнайомим.']],
+          ['6. Надішліть до свят', ['За один–два тижні до головних свят, поки люди ще читають повідомлення. Позначайте в списку, кому вже надіслали, щоб ніхто не отримав двічі.']],
+          ['7. Особисто подякуйте команді', ['Назвіть, що кожен зробив добре цього року, конкретно. Кілька чесних слів особисто чи в короткій записці варті більше за загальне «всім дякую».']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Невелика пекарня, 40 постійних клієнтів, 2 постачальники, команда з 4 людей — зроби список за групами, особисті тексти подяки й листівку для друку» — Vax підготує список (Excel), тексти й листівку для друку (Word, PDF). Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'year-end-inventory-count-small-shop',
     date: '2026-12-01',
     t: {
