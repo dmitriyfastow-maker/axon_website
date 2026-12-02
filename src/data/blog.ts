@@ -14,6 +14,54 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'slow-january-small-business-fill-quiet-days',
+    date: '2026-12-02',
+    t: {
+      en: {
+        title: 'Slow January: how a small business can fill the quiet weeks after the holidays', seo: 'Slow January for a small business: a simple plan for quiet weeks',
+        desc: 'Look at last January’s numbers, prepare an offer for regular customers in December, plan the work you never have time for, schedule content ahead, check prices and costs, and rest on purpose.',
+        body: [
+          ['Why plan it now', ['After the holidays many small businesses get fewer orders for two or three weeks. If you plan in December, the quiet time turns into useful time instead of worry.']],
+          ['1. Look at last January', ['Open last year’s orders or sales by week. Find which days were empty and which services still sold. This shows how deep the dip really is, not how it feels.']],
+          ['2. Give regular customers a reason to come back', ['Prepare one simple offer only for people who already know you: a January booking with a small extra, a gift card that works in January, a “first visit of the year” slot. Tell them in December, in the channel where you already talk.']],
+          ['3. Make a list of postponed work', ['Updating the price list and photos, fixing the website, cleaning the customer list, training, repairs. Put each task on a specific quiet day — then the empty day already has work.']],
+          ['4. Prepare content ahead', ['Write 8–12 posts in December: tips, answers to common questions, behind the scenes. Schedule them for January, so you stay visible without effort.']],
+          ['5. Check prices and costs', ['January is a good moment to review subscriptions you do not use, supplier prices and your own prices. Change prices calmly and tell customers in advance.']],
+          ['6. Rest on purpose', ['Pick a few days for real rest and mark them in the calendar and in your auto-reply. A planned break is better than a tired one in February.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Hair salon, last January we had 40% fewer bookings — make a January plan: offer for regular clients, task list by day, 10 posts and a short message for clients” — Vax will prepare the plan (Excel), texts and posts. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Тихий январь: как малому бизнесу заполнить спокойные недели после праздников', seo: 'Тихий январь в малом бизнесе: простой план на спокойные недели',
+        desc: 'Посмотрите цифры прошлого января, подготовьте предложение для постоянных клиентов ещё в декабре, распишите отложенную работу, заранее запланируйте контент, проверьте цены и расходы и отдохните осознанно.',
+        body: [
+          ['Почему планировать сейчас', ['После праздников у многих небольших бизнесов две-три недели меньше заказов. Если подготовиться в декабре, тихое время станет полезным, а не тревожным.']],
+          ['1. Посмотрите на прошлый январь', ['Откройте заказы или продажи прошлого года по неделям. Найдите, какие дни были пустыми, а какие услуги продавались и тогда. Так видно, насколько на самом деле глубокий спад, а не как он ощущается.']],
+          ['2. Дайте постоянным клиентам повод вернуться', ['Подготовьте одно простое предложение только для тех, кто вас уже знает: запись на январь с небольшим бонусом, подарочный сертификат на январь, «первый визит в году». Скажите об этом в декабре — там, где вы и так общаетесь.']],
+          ['3. Выпишите отложенную работу', ['Обновить прайс и фото, поправить сайт, почистить список клиентов, обучение, ремонт. Поставьте каждую задачу на конкретный тихий день — тогда у пустого дня уже есть дело.']],
+          ['4. Подготовьте контент заранее', ['Напишите в декабре 8–12 постов: советы, ответы на частые вопросы, закулисье. Запланируйте их на январь — так вас видно без лишних усилий.']],
+          ['5. Проверьте цены и расходы', ['Январь — хорошее время пересмотреть подписки, которыми не пользуетесь, цены поставщиков и свои цены. Меняйте цены спокойно и предупреждайте клиентов заранее.']],
+          ['6. Отдохните осознанно', ['Выберите несколько дней настоящего отдыха и отметьте их в календаре и в автоответе. Запланированный отдых лучше, чем усталость в феврале.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Салон красоты, в прошлом январе записей было на 40% меньше — сделай план на январь: предложение для постоянных клиентов, задачи по дням, 10 постов и короткое сообщение клиентам» — Vax подготовит план (Excel), тексты и посты. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Тихий січень: як малому бізнесу заповнити спокійні тижні після свят', seo: 'Тихий січень у малому бізнесі: простий план на спокійні тижні',
+        desc: 'Перегляньте цифри минулого січня, підготуйте пропозицію для постійних клієнтів ще в грудні, розпишіть відкладену роботу, заздалегідь заплануйте контент, перевірте ціни й витрати та відпочиньте свідомо.',
+        body: [
+          ['Чому планувати зараз', ['Після свят у багатьох невеликих бізнесів два-три тижні менше замовлень. Якщо підготуватися в грудні, тихий час стане корисним, а не тривожним.']],
+          ['1. Подивіться на минулий січень', ['Відкрийте замовлення чи продажі минулого року по тижнях. Знайдіть, які дні були порожніми, а які послуги продавалися й тоді. Так видно, наскільки насправді глибокий спад, а не як він відчувається.']],
+          ['2. Дайте постійним клієнтам привід повернутися', ['Підготуйте одну просту пропозицію лише для тих, хто вас уже знає: запис на січень з невеликим бонусом, подарунковий сертифікат на січень, «перший візит року». Скажіть про це в грудні — там, де ви й так спілкуєтеся.']],
+          ['3. Випишіть відкладену роботу', ['Оновити прайс і фото, виправити сайт, почистити список клієнтів, навчання, ремонт. Поставте кожне завдання на конкретний тихий день — тоді порожній день уже має справу.']],
+          ['4. Підготуйте контент заздалегідь', ['Напишіть у грудні 8–12 дописів: поради, відповіді на часті запитання, закулісся. Заплануйте їх на січень — так вас видно без зайвих зусиль.']],
+          ['5. Перевірте ціни й витрати', ['Січень — добрий час переглянути підписки, якими не користуєтеся, ціни постачальників і свої ціни. Змінюйте ціни спокійно й попереджайте клієнтів заздалегідь.']],
+          ['6. Відпочиньте свідомо', ['Оберіть кілька днів справжнього відпочинку й позначте їх у календарі та в автовідповіді. Запланований відпочинок кращий за втому в лютому.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Салон краси, минулого січня записів було на 40% менше — зроби план на січень: пропозицію для постійних клієнтів, завдання по днях, 10 дописів і коротке повідомлення клієнтам» — Vax підготує план (Excel), тексти й дописи. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'year-end-thank-you-customers-team',
     date: '2026-12-02',
     t: {
