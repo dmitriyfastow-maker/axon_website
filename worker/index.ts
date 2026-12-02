@@ -64,6 +64,7 @@ import { gradePending, pruneBots, maybeDigest, qcSweep, summarizeClients, trackE
 interface Env extends LeadEnv, CabinetEnv {
   CREEM_WEBHOOK_SECRET?: string;
   PADDLE_WEBHOOK_SECRET?: string;
+  CREEM_API_KEY?: string;
   VAX_TASKS?: { create(o: { id?: string; params: unknown }): Promise<unknown> };
   BROWSER?: unknown;
   ASSETS: { fetch(request: Request): Promise<Response> };
@@ -418,6 +419,8 @@ export default {
     const M = await import('./monitor.js');
     let jobNo = 0;
     await M.runJob(env.LEADS!, 'cron', async () => 'tick');
+    // Creem Affiliate Hub has no webhooks: hourly poll of the documented API (off until CREEM_API_KEY is set)
+    if (env.CREEM_API_KEY) await M.runJob(env.LEADS!, 'creem_aff', async () => (await import('./creemaff.js')).syncCreemAffiliates(env.LEADS!, env.CREEM_API_KEY!));
     const anthropicKey = async () => { const v = (await env.LEADS!.prepare("SELECT value FROM settings WHERE key = 'anthropic_key'").first<{ value: string }>().catch(() => null))?.value; return v && env.ADMIN_TOKEN ? await (await import('./sitepay.js')).open(env.ADMIN_TOKEN, v).catch(() => null) : null; };
     await M.runJob(env.LEADS!, 'monitor', () => M.monitor(env.LEADS!, notify, new Date(), { anthropic: anthropicKey, cfToken: env.CF_SAAS_TOKEN }));
     // The autopilot's hourly round: deadlines, AI grading, quality control, client summaries, the morning digest.
