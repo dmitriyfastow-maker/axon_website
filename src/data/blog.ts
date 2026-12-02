@@ -132,7 +132,7 @@ export const POSTS: Post[] = [
         ],
       },
       ru: {
-        title: 'Инвентаризация в конце года в небольшом магазине: за один день и без хаоса', seo: 'Инвентаризация в конце года для небольшого магазина: простой план на один день',
+        title: 'Инвентаризация в конце года в небольшом магазине: за один день и без хаоса', seo: 'Инвентаризация в магазине в конце года: план на один день',
         desc: 'Выберите спокойный день, накануне наведите порядок на полках, разбейте магазин на зоны, считайте парами, записывайте всё в одну таблицу, сверьте с учётом и решите, что делать с залежавшимся товаром.',
         body: [
           ['Почему это важно', ['Инвентаризация показывает, что у вас есть на самом деле: что продаётся, что лежит на полке и что пропало. Без неё вы заказываете наугад и замораживаете деньги в товаре, который никто не берёт. Если спокойно подготовиться, хватит одного дня.']],
@@ -147,7 +147,7 @@ export const POSTS: Post[] = [
         ],
       },
       ua: {
-        title: 'Інвентаризація наприкінці року в невеликому магазині: за один день і без хаосу', seo: 'Інвентаризація наприкінці року для невеликого магазину: простий план на один день',
+        title: 'Інвентаризація наприкінці року в невеликому магазині: за один день і без хаосу', seo: 'Інвентаризація в магазині наприкінці року: план на один день',
         desc: 'Оберіть спокійний день, напередодні наведіть лад на полицях, поділіть магазин на зони, рахуйте парами, записуйте все в одну таблицю, звірте з обліком і вирішіть, що робити із залежаним товаром.',
         body: [
           ['Чому це важливо', ['Інвентаризація показує, що у вас є насправді: що продається, що лежить на полиці і що зникло. Без неї ви замовляєте навмання й заморожуєте гроші в товарі, який ніхто не бере. Якщо спокійно підготуватися, вистачить одного дня.']],
@@ -168,7 +168,7 @@ export const POSTS: Post[] = [
     date: '2026-12-01',
     t: {
       en: {
-        title: 'Holiday hours for a small business: schedule, team shifts and an auto-reply in one evening', seo: 'Holiday opening hours for a small business: schedule, shifts and auto-reply',
+        title: 'Holiday hours for a small business: schedule, team shifts and an auto-reply in one evening', seo: 'Holiday opening hours: shifts and auto-reply for small business',
         desc: 'Decide your days early, ask the team about their plans, write a clear schedule, put it everywhere customers look, set an auto-reply, plan urgent cases and agree on the first day back.',
         body: [
           ['Why it matters', ['Over the holidays customers still write, call and come by. If they do not know when you work, they get annoyed or go to someone else. One evening of preparation saves both the customers and your rest.']],
@@ -183,7 +183,7 @@ export const POSTS: Post[] = [
         ],
       },
       ru: {
-        title: 'График работы на праздники: расписание, смены и автоответ за один вечер', seo: 'График работы малого бизнеса на праздники: смены, расписание и автоответ',
+        title: 'График работы на праздники: расписание, смены и автоответ за один вечер', seo: 'График на праздники: смены и автоответ для малого бизнеса',
         desc: 'Решите дни заранее, спросите команду о планах, сделайте понятное расписание, разместите его везде, где смотрят клиенты, настройте автоответ, продумайте срочные случаи и первый рабочий день.',
         body: [
           ['Почему это важно', ['В праздники клиенты всё равно пишут, звонят и приходят. Если они не знают, когда вы работаете, — злятся или уходят к другим. Один вечер подготовки бережёт и клиентов, и ваш отдых.']],
@@ -198,7 +198,7 @@ export const POSTS: Post[] = [
         ],
       },
       ua: {
-        title: 'Графік роботи на свята: розклад, зміни й автовідповідь за один вечір', seo: 'Графік роботи малого бізнесу на свята: зміни, розклад і автовідповідь',
+        title: 'Графік роботи на свята: розклад, зміни й автовідповідь за один вечір', seo: 'Графік на свята: зміни й автовідповідь для малого бізнесу',
         desc: 'Вирішіть дні заздалегідь, спитайте команду про плани, зробіть зрозумілий розклад, розмістіть його всюди, де дивляться клієнти, налаштуйте автовідповідь, продумайте термінові випадки й перший робочий день.',
         body: [
           ['Чому це важливо', ['На свята клієнти все одно пишуть, телефонують і приходять. Якщо вони не знають, коли ви працюєте, — злостяться або йдуть до інших. Один вечір підготовки береже і клієнтів, і ваш відпочинок.']],
@@ -219,7 +219,7 @@ export const POSTS: Post[] = [
     date: '2026-12-01',
     t: {
       en: {
-        title: 'Winter holidays with kids: a simple two-week plan without boredom or chaos', seo: 'Winter holidays with kids: a two-week plan of activities and routine',
+        title: 'Winter holidays with kids: a simple two-week plan without boredom or chaos', seo: 'Winter holidays with kids: a simple two-week plan',
         desc: 'Ask the kids what they want, keep a light daily rhythm, mix home days and outings, prepare a list of ideas for bad weather, limit screens by agreement and leave free days.',
         body: [
           ['Why a plan helps', ['Two weeks without school sound like rest, but often turn into “I am bored” on day three and late nights by day five. A light plan keeps the fun and removes the chaos.']],
@@ -321,7 +321,7 @@ export const POSTS: Post[] = [
     date: '2026-12-01',
     t: {
       en: {
-        title: 'Year-end checklist for a small business: close the year in one weekend', seo: 'Year-end checklist for small business: close the year in a weekend',
+        title: 'Year-end checklist for a small business: close the year in one weekend', seo: 'Year-end checklist: close the small business year in a weekend',
         desc: 'Collect income and expenses in one place, chase unpaid invoices, sort documents, check subscriptions, thank clients, write down what worked and set three goals for the new year.',
         body: [
           ['Why do it before the holidays', ['In January everyone starts in a rush. If the old year is closed calmly in December, you start the new one knowing your numbers, without lost receipts and forgotten debts.']],

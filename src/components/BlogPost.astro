@@ -13,6 +13,8 @@ const pre = lang === 'en' ? '' : `/${lang}`;
 const alts = { en: `/blog/${post.slug}/`, ru: `/ru/blog/${post.slug}/`, ua: `/ua/blog/${post.slug}/` };
 const U = BLOG_UI[lang];
 const P = post.t[lang];
+// Search snippet: Google cuts ~160 chars mid-word; cut at a word/comma boundary instead (page and JSON-LD keep the full text).
+const metaDesc = (() => { const d = P.desc; if (d.length <= 160) return d; const c = d.slice(0, 157); const i = Math.max(c.lastIndexOf(', '), c.lastIndexOf(' ')); return c.slice(0, i > 100 ? i : 157).replace(/[,;:\s]+$/, '') + '…'; })();
 const ask = `${pre}/app/#q=${encodeURIComponent(U.ask.replace('{t}', P.title))}`;
 const S = 'https://vaxogroup.com';
 const url = `${S}${alts[lang]}`;
@@ -27,7 +29,7 @@ const ld = [
 ];
 ---
 
-<Base lang={lang} title={(() => { const t = P.seo ?? P.title; return t.length > 52 ? t : `${t} — Vaxo`; })()} description={P.desc} path={alts[lang]} alts={alts}>
+<Base lang={lang} title={(() => { const t = P.seo ?? P.title; return t.length > 52 ? t : `${t} — Vaxo`; })()} description={metaDesc} path={alts[lang]} alts={alts}>
   {ld.map((x) => <script type="application/ld+json" set:html={JSON.stringify(x)} />)}
   <Header lang={lang} t={t} home={home} alts={alts} />
   <main class="article">
