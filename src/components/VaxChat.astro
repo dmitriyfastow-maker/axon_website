@@ -44,7 +44,15 @@ const L = {
     $('[data-vc-x]').onclick = () => open(false);
     // The hint shows once per visit, a few seconds after the page opens.
     let seen = false; try { seen = sessionStorage.getItem('vc_tip') === '1'; } catch { /* */ }
-    tip.hidden = true; if (!seen) setTimeout(() => { if (panel.hidden) tip.hidden = false; }, 2500);
+    // 02.12 (audit issue 8): on a phone the first screen of the home page is the input and the trust line — the floating
+    // Vax and its hint covered them. There the hint never shows and Vax appears only after the visitor scrolls.
+    const phoneHome = innerWidth <= 760 && /^\/(ru\/|ua\/)?$/.test(location.pathname);
+    if (phoneHome) {
+      root.classList.add('vc-late');
+      const show = () => { if (scrollY > 280) { root.classList.remove('vc-late'); removeEventListener('scroll', show); } };
+      addEventListener('scroll', show, { passive: true });
+    }
+    tip.hidden = true; if (!seen && !phoneHome) setTimeout(() => { if (panel.hidden) tip.hidden = false; }, 2500);
     const ask = async (q: string) => {
       q = q.trim(); if (!q) return;
       root.querySelector('.vc-sug')?.remove();
@@ -89,6 +97,7 @@ const L = {
   .vc-fab img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .vc-tip { position: absolute; right: 70px; bottom: 12px; white-space: nowrap; border: 0; cursor: pointer; background: var(--ink); color: var(--bg); font: 600 14px/1 var(--font, system-ui); padding: 11px 14px; border-radius: 999px 999px 4px 999px; box-shadow: 0 10px 28px rgba(0,0,0,.25); animation: vcIn .4s ease; }
   .vc-tip[hidden] { display: none; }
+  .vc.vc-late { visibility: hidden; pointer-events: none; }
   @keyframes vcIn { from { opacity: 0; transform: translateX(8px); } to { opacity: 1; transform: none; } }
   .vc-panel { width: min(360px, calc(100vw - 24px)); height: min(480px, calc(100vh - 120px)); display: flex; flex-direction: column; border-radius: 20px; overflow: hidden; background: var(--surf, #fff); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0,0,0,.3); animation: vcIn .25s ease; }
   .vc-panel[hidden] { display: none; }

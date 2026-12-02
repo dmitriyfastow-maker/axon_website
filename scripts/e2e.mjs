@@ -20,12 +20,14 @@ ok('free plan says the model is weaker', /Базовая модель ИИ/.test
 ok('footer socials without Discord', /Мы в соцсетях/.test(home) && !/discord\.com\/invite/.test(home));
 const partners = await (await get('/ru/partners/')).text();
 ok('partners: no agency leftovers', !/тёплый клиент|Офферы партнёров|Кастом: приложение/.test(partners));
-ok('partners: USDT payouts in FAQ', /USDT/.test(partners));
+// owner 30.11: our USDT payouts are paused until the law is confirmed — the page must say so, not offer them
+ok('partners: USDT payouts paused', !/USDT/.test(partners) || /пауз|пока нет|Пока нет|not for now/i.test(partners));
 
 // 2. Guest workspace + endpoints
 ok('ws state as guest', (await get('/api/ws')).status === 200);
 // 20.11: guests get a few live phrases a day on the home page, so no 401 any more — only check it does not crash.
-ok('tts for guests answers', (await get('/api/tts', { method: 'POST', body: '{}' })).status < 500);
+// 01.12: 501 = no paid Gemini tier yet → the browser speaks (client texts never go to the free tier); only a crash fails
+{ const st = (await get('/api/tts', { method: 'POST', body: '{}' })).status; ok('tts for guests answers', st < 500 || st === 501, String(st)); }
 const g = await get('/api/me/google?for=partner&lang=ru&agree=1');
 ok('partner Google sign-in redirects to Google', g.status === 302 && /accounts\.google\.com/.test(g.headers.get('location') || ''));
 ok('unknown share link is 404', (await get('/c/000000000000000000000000')).status === 404);
