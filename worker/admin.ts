@@ -31,10 +31,10 @@ import { decideReferral } from './referrals.js';
 
 /** An invoice was paid (by hand in the HQ, or by card through the mono webhook): record it through Finance (taxes,
  * cashback) and let Vax thank the client. Returns 400 when the invoice is not open (already paid or cancelled). */
-export async function settleInvoice(db: DB, ai: AiBinding | undefined, notify: Notify, id: number, method: 'bank' | 'card' | 'creem', base: string): Promise<Response> {
+export async function settleInvoice(db: DB, ai: AiBinding | undefined, notify: Notify, id: number, method: 'bank' | 'card' | 'creem' | 'paddle', base: string): Promise<Response> {
   const inv = await invoiceForPayment(db, id);
   if (!inv) return json(400, { ok: false });
-  const fake = new Request(base, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amount: inv.amount, currency: inv.currency, lead_id: inv.lead_id, part: inv.part, method, note: `Invoice ${inv.number}${method === 'card' ? ' (card, mono)' : method === 'creem' ? ' (Creem MoR: FOP income = the Creem payout)' : ''}` }) });
+  const fake = new Request(base, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amount: inv.amount, currency: inv.currency, lead_id: inv.lead_id, part: inv.part, method, note: `Invoice ${inv.number}${method === 'card' ? ' (card, mono)' : method === 'creem' || method === 'paddle' ? ` (${method === 'creem' ? 'Creem' : 'Paddle'} MoR: FOP income = the MoR payout)` : ''}` }) });
   const got = { id: 0 };
   const res = await handleFinanceAdmin(db, fake, 'payment', notify, (lid) => { got.id = lid; });
   if (got.id) await aiReply(db, ai, got.id, notify, { nudge: PAID_NUDGE }).catch(() => false);

@@ -484,6 +484,13 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
     }
   }
 
+  // Creem gen-AI rules (02.12.2026): image/video generation must run through the Creem Moderation API and Customer
+  // Credits before a Creem store review. Setting `media_gen_off` = '1' switches pictures off with a clear message until
+  // that integration exists (the owner flips it before the review). Text, code and sites are not affected.
+  if (WANTS_IMAGE.test(said) && (await db.prepare(`SELECT value FROM settings WHERE key = 'media_gen_off'`).first<{ value: string }>().catch(() => null))?.value === '1') {
+    const off = ({ ru: 'Создание картинок сейчас временно выключено — включим в ближайшее время. Тексты, документы, сайты и код работают как обычно.', ua: 'Створення зображень зараз тимчасово вимкнено — увімкнемо найближчим часом. Тексти, документи, сайти й код працюють як звичайно.' } as Record<string, string>)[lang] || 'Image creation is switched off for now and will be back soon. Text, documents, websites and code work as usual.';
+    return out(200, { ok: true, chat, uid, id: await save(off, {}), reply: off });
+  }
   if (WANTS_IMAGE.test(said)) {
     // Signed-in people count per account and get their plan's daily cap; guests count per network, 5 a day.
     const imgPlan = leadIds.length ? ((await allowance(db, leadIds).catch(() => null))?.plan ?? 'start') : 'start';

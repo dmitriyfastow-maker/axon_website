@@ -103,10 +103,10 @@ export async function reserveReport(db: DB, now = new Date()) {
     SELECT COALESCE(SUM(MAX(0, a.g - COALESCE(sp.u, 0))), 0) AS b FROM allot a LEFT JOIN sp ON sp.client_id = a.client_id AND sp.per = a.month
     WHERE a.end IS NOT NULL AND a.end <= ? AND substr(a.end, 1, 7) = ?`).bind(now.toISOString(), m).first<{ b: number }>().catch(() => null))?.b ?? 0;
   const rate = (await db.prepare(`SELECT rate FROM payments WHERE currency = 'USD' ORDER BY id DESC LIMIT 1`).first<{ rate: number }>().catch(() => null))?.rate || 41.5;
-  const cash = (await db.prepare(`SELECT COALESCE(SUM(CASE WHEN currency = 'USD' THEN amount ELSE amount_uah / ? END), 0) AS c FROM payments WHERE status = 'ok' AND COALESCE(method, '') != 'creem' AND substr(at, 1, 7) = ?`).bind(rate, m).first<{ c: number }>().catch(() => null))?.c ?? 0;
+  const cash = (await db.prepare(`SELECT COALESCE(SUM(CASE WHEN currency = 'USD' THEN amount ELSE amount_uah / ? END), 0) AS c FROM payments WHERE status = 'ok' AND COALESCE(method, '') NOT IN ('creem', 'paddle') AND substr(at, 1, 7) = ?`).bind(rate, m).first<{ c: number }>().catch(() => null))?.c ?? 0;
   // Creem sales: the money is Creem's until its payout (fee 3.9% + $0.40, payout delay `creem_payout_days`, default 14).
   const morDays = Number((await db.prepare(`SELECT value FROM settings WHERE key = 'creem_payout_days'`).first<{ value: string }>().catch(() => null))?.value) || 14;
-  const mor = (await db.prepare(`SELECT COALESCE(SUM(CASE WHEN currency = 'USD' THEN amount ELSE amount_uah / ? END), 0) AS c, COUNT(*) AS n FROM payments WHERE status = 'ok' AND method = 'creem' AND at >= date('now', ?)`).bind(rate, `-${morDays} days`).first<{ c: number; n: number }>().catch(() => null)) ?? { c: 0, n: 0 };
+  const mor = (await db.prepare(`SELECT COALESCE(SUM(CASE WHEN currency = 'USD' THEN amount ELSE amount_uah / ? END), 0) AS c, COUNT(*) AS n FROM payments WHERE status = 'ok' AND method IN ('creem', 'paddle') AND at >= date('now', ?)`).bind(rate, `-${morDays} days`).first<{ c: number; n: number }>().catch(() => null)) ?? { c: 0, n: 0 };
   const morNet = Math.max(0, mor.c - mor.n * 0.4 - mor.c * 0.039);
   const providers = [];
   for (const [id, p] of Object.entries(PROVIDERS)) {

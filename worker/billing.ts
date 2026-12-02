@@ -85,7 +85,7 @@ export async function monthlyBilling(db: DB, notify?: Notify) {
       if (!plan || !(PLAN_PRICES[plan] > 0)) continue;
       const last = await db.prepare(`SELECT at, amount, currency, amount_uah, method FROM payments WHERE lead_id = ? AND status = 'ok' ORDER BY at DESC LIMIT 1`).bind(l.id).first<{ at: string; amount: number; currency: string; amount_uah: number; method: string | null }>();
       if (!last) continue;
-      if (last.method === 'creem') continue; // Creem (MoR) charges its own renewals // the first payment comes from the deal itself (after the free first month)
+      if (last.method === 'creem' || last.method === 'paddle') continue; // a MoR charges its own renewals // the first payment comes from the deal itself (after the free first month)
       const months = await periodOf(db, l.id);
       const usd = last.currency === 'USD' ? last.amount : (last.amount_uah || 0) / rate;
       // Old yearly deals without a stored period: 9+ months paid at once means a year.

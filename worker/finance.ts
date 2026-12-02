@@ -13,9 +13,9 @@ import { referralOnPaid, referralOnRefund } from './referrals.js';
 // FOP group 3, 2026 (bip.net.ua/articles/fop-3-grupa/, checked 21.10.2026). Show to the accountant before relying on it.
 export const FOP = { year: 2026, singleTax: 0.05, militaryLevy: 0.01, esvMonth: 1902.34, limitUah: 10_091_049 };
 const PARTS = ['prepay', 'stage', 'final', 'full', 'support', 'micro', 'strategy', 'product', 'other'];
-const METHODS = ['bank', 'card', 'payoneer', 'wise', 'other', 'creem'];
+const METHODS = ['bank', 'card', 'payoneer', 'wise', 'other', 'creem', 'paddle'];
 /** A sale through a merchant of record (Creem): not FOP income — the FOP's income is the MoR payout, entered as a bank payment. */
-export const isMoR = (r: { method?: string | null }) => r.method === 'creem';
+export const isMoR = (r: { method?: string | null }) => r.method === 'creem' || r.method === 'paddle';
 const CATS = ['partner', 'owner', 'tax', 'esv', 'service', 'ads', 'refund', 'bank', 'other'];
 const CUR = ['UAH', 'USD', 'EUR'];
 

@@ -63,6 +63,7 @@ import { gradePending, pruneBots, maybeDigest, qcSweep, summarizeClients, trackE
 
 interface Env extends LeadEnv, CabinetEnv {
   CREEM_WEBHOOK_SECRET?: string;
+  PADDLE_WEBHOOK_SECRET?: string;
   VAX_TASKS?: { create(o: { id?: string; params: unknown }): Promise<unknown> };
   BROWSER?: unknown;
   ASSETS: { fetch(request: Request): Promise<Response> };
@@ -266,6 +267,18 @@ export default {
       const { settleInvoice } = await import('./admin.js'); const { addRenewal, clawback } = await import('./payouts.js');
       return creemWebhook(db, env.CREEM_WEBHOOK_SECRET, request, {
         settle: async (id) => { await settleInvoice(db, env.AI, notify, id, 'creem', url.origin); },
+        renewal: async (leadId, usd) => { await addRenewal(db, leadId, usd); },
+        clawback: async (leadId, reason) => { await clawback(db, leadId, reason); },
+        notify,
+      });
+    }
+    // Back-up MoR (owner 02.12): Paddle webhooks through the same ledger actions; 503 until PADDLE_WEBHOOK_SECRET is set.
+    if (url.pathname === '/api/paddle/webhook') {
+      if (!env.LEADS) return json(503, { ok: false });
+      const db = env.LEADS; const { paddleWebhook } = await import('./paddle.js');
+      const { settleInvoice } = await import('./admin.js'); const { addRenewal, clawback } = await import('./payouts.js');
+      return paddleWebhook(db, env.PADDLE_WEBHOOK_SECRET, request, {
+        settle: async (id) => { await settleInvoice(db, env.AI, notify, id, 'paddle', url.origin); },
         renewal: async (leadId, usd) => { await addRenewal(db, leadId, usd); },
         clawback: async (leadId, reason) => { await clawback(db, leadId, reason); },
         notify,
