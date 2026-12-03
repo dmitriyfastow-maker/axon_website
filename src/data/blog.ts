@@ -14,6 +14,51 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'monthly-money-check-small-business-30-minutes',
+    date: '2026-12-03',
+    t: {
+      en: {
+        title: 'A 30-minute monthly money check for a small business', seo: 'Monthly money check for small business: income, costs, profit in 30 minutes',
+        desc: 'Once a month write down what came in, what went out and what is still owed to you — a simple table that shows if the business really earns and where money leaks.',
+        body: [
+          ['Why once a month', ['Many owners only look at the bank balance. But the balance mixes taxes, prepayments and money you owe. A short check on the same day each month shows what the business really earns — and catches problems while they are small.']],
+          ['1. What came in', ['Add up all payments from customers for the month: card, cash, transfers. Write down separately money customers still owe you and when they promised to pay.']],
+          ['2. What went out', ['List all costs in a few simple groups: rent, materials or goods, people, ads, subscriptions and services, taxes. Look at bank statements so nothing is forgotten — small subscriptions add up.']],
+          ['3. What is left', ['Income minus costs is what the business earned this month. Put money for taxes aside right away so the rest is really yours. Compare with last month: up, down, why?']],
+          ['4. Find one leak', ['Look for one thing to fix: a subscription nobody uses, a supplier who got more expensive, a customer who always pays late, a product that sells but barely earns. One fix a month is enough.']],
+          ['5. The same day every month', ['Put a reminder in your calendar, for example the 3rd of each month. Keep one simple table with a row per month — after a few months you will see the seasons and trends of your business.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Make me a simple monthly table for my café: income, cost groups, profit, unpaid invoices, and a reminder list” — Vax will build it and can help write polite payment reminders. For tax questions, check your country’s rules. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Проверка денег бизнеса за 30 минут в месяц', seo: 'Ежемесячная проверка денег малого бизнеса: доходы, расходы, прибыль за 30 минут',
+        desc: 'Раз в месяц запишите, что пришло, что ушло и что вам ещё должны, — простая таблица покажет, зарабатывает ли бизнес на самом деле и где утекают деньги.',
+        body: [
+          ['Почему раз в месяц', ['Многие владельцы смотрят только на остаток в банке. Но в остатке смешаны налоги, предоплаты и чужие деньги. Короткая проверка в один и тот же день месяца показывает, сколько бизнес на самом деле зарабатывает, — и ловит проблемы, пока они маленькие.']],
+          ['1. Что пришло', ['Сложите все оплаты клиентов за месяц: карта, наличные, переводы. Отдельно запишите, кто из клиентов ещё должен и когда обещал заплатить.']],
+          ['2. Что ушло', ['Разложите расходы на несколько простых групп: аренда, материалы или товар, люди, реклама, подписки и сервисы, налоги. Сверьтесь с выпиской банка, чтобы ничего не забыть, — мелкие подписки складываются в заметную сумму.']],
+          ['3. Что осталось', ['Доходы минус расходы — столько бизнес заработал за месяц. Сразу отложите деньги на налоги, чтобы остаток был действительно вашим. Сравните с прошлым месяцем: больше, меньше, почему?']],
+          ['4. Найдите одну утечку', ['Ищите одну вещь, которую стоит исправить: подписка, которой никто не пользуется; поставщик, который подорожал; клиент, который всегда платит с опозданием; товар, который продаётся, но почти ничего не приносит. Одного исправления в месяц достаточно.']],
+          ['5. Один и тот же день', ['Поставьте напоминание в календарь, например на 3-е число. Ведите одну простую таблицу, строка — месяц. Через несколько месяцев станут видны сезоны и тенденции вашего бизнеса.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Сделай простую таблицу на месяц для моего кафе: доходы, группы расходов, прибыль, неоплаченные счета и список напоминаний» — Vax соберёт её и поможет написать вежливые напоминания об оплате. По налогам сверяйтесь с правилами своей страны. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Перевірка грошей бізнесу за 30 хвилин на місяць', seo: 'Щомісячна перевірка грошей малого бізнесу: доходи, витрати, прибуток за 30 хвилин',
+        desc: 'Раз на місяць запишіть, що надійшло, що пішло і що вам ще винні, — проста таблиця покаже, чи бізнес справді заробляє і де витікають гроші.',
+        body: [
+          ['Чому раз на місяць', ['Багато власників дивляться лише на залишок у банку. Але в залишку змішані податки, передоплати й чужі гроші. Коротка перевірка в той самий день місяця показує, скільки бізнес насправді заробляє, — і ловить проблеми, поки вони малі.']],
+          ['1. Що надійшло', ['Складіть усі оплати клієнтів за місяць: картка, готівка, перекази. Окремо запишіть, хто з клієнтів ще винен і коли обіцяв заплатити.']],
+          ['2. Що пішло', ['Розкладіть витрати на кілька простих груп: оренда, матеріали чи товар, люди, реклама, підписки й сервіси, податки. Звіртеся з випискою банку, щоб нічого не забути, — дрібні підписки складаються в помітну суму.']],
+          ['3. Що залишилось', ['Доходи мінус витрати — стільки бізнес заробив за місяць. Одразу відкладіть гроші на податки, щоб залишок був справді вашим. Порівняйте з минулим місяцем: більше, менше, чому?']],
+          ['4. Знайдіть один витік', ['Шукайте одну річ, яку варто виправити: підписка, якою ніхто не користується; постачальник, що подорожчав; клієнт, який завжди платить із запізненням; товар, що продається, але майже нічого не приносить. Одного виправлення на місяць достатньо.']],
+          ['5. Той самий день', ['Поставте нагадування в календар, наприклад на 3-тє число. Ведіть одну просту таблицю, рядок — місяць. За кілька місяців стануть видні сезони й тенденції вашого бізнесу.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Зроби просту таблицю на місяць для мого кафе: доходи, групи витрат, прибуток, неоплачені рахунки і список нагадувань» — Vax збере її і допоможе написати ввічливі нагадування про оплату. Щодо податків звіряйтеся з правилами своєї країни. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'business-on-maps-profile-simple-guide',
     date: '2026-12-03',
     t: {
