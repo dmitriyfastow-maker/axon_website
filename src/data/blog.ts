@@ -14,6 +14,51 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'business-on-maps-profile-simple-guide',
+    date: '2026-12-03',
+    t: {
+      en: {
+        title: 'Your business on maps: a profile that brings people to your door', seo: 'Business profile on maps: a simple guide for small business',
+        desc: 'Claim your free listing, fill in every field the same way everywhere, add real photos, ask for reviews and reply to each one — the simplest way to be found by people nearby.',
+        body: [
+          ['Why it matters', ['When someone nearby searches for “bakery” or “nail salon”, the map with businesses is often the first thing they see — before any website. A complete, up-to-date profile there is free and often brings more visits than ads.']],
+          ['1. Claim your free listing', ['Search for your business on the map services people use in your country. If it is already there, claim it; if not, add it. Usually the service checks that you really own the business — by a code, a call or a short video.']],
+          ['2. The same details everywhere', ['Name, address, phone, hours and website must match exactly on the map, your website, social profiles and directories. Choose the main category that describes what you do best. Mark holiday hours in advance so nobody comes to a closed door.']],
+          ['3. Real photos', ['Add the entrance from the street, the inside, your team and your best products or work. Real photos taken with a phone are fine — they show people what to expect and make the place easy to find.']],
+          ['4. Ask for reviews and answer each one', ['After a good visit, send a short message with a direct link to leave a review. Reply to every review in a day or two: thank people by name, and to a bad one answer calmly with a fix. Never buy or write reviews yourself — it breaks the rules and loses trust.']],
+          ['5. Keep it alive', ['Once a month: check hours and prices, add a few new photos, post news or an offer if the service allows it, and answer questions people left on the profile.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “I have a small café: write a profile description, a list of photos to take, a review request message and replies to my last reviews” — Vax will prepare it all and can build a website with the same details. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Ваш бизнес на картах: профиль, который приводит людей к двери', seo: 'Профиль бизнеса на картах: простая инструкция для малого бизнеса',
+        desc: 'Подтвердите бесплатную карточку, заполните все поля одинаково везде, добавьте настоящие фото, просите отзывы и отвечайте на каждый — самый простой способ, чтобы вас нашли люди рядом.',
+        body: [
+          ['Почему это важно', ['Когда человек рядом ищет «пекарня» или «маникюр», карта с компаниями часто первое, что он видит, — раньше любого сайта. Полная и свежая карточка там бесплатна и нередко приводит больше людей, чем реклама.']],
+          ['1. Подтвердите бесплатную карточку', ['Найдите свой бизнес в картах, которыми пользуются в вашей стране. Если он уже есть — заявите права, если нет — добавьте. Обычно сервис проверяет, что бизнес ваш: кодом, звонком или коротким видео.']],
+          ['2. Одинаковые данные везде', ['Название, адрес, телефон, часы работы и сайт должны совпадать точь-в-точь на карте, сайте, в соцсетях и каталогах. Выберите главную категорию — то, что вы делаете лучше всего. Праздничный график отметьте заранее, чтобы никто не пришёл к закрытой двери.']],
+          ['3. Настоящие фото', ['Добавьте вход с улицы, зал внутри, команду и лучшие товары или работы. Обычных фото с телефона достаточно — они показывают, чего ждать, и помогают найти место.']],
+          ['4. Просите отзывы и отвечайте на каждый', ['После удачного визита отправьте короткое сообщение с прямой ссылкой на отзыв. Отвечайте на каждый отзыв за день-два: благодарите по имени, на плохой — спокойно и с решением. Никогда не покупайте и не пишите отзывы сами — это против правил и подрывает доверие.']],
+          ['5. Поддерживайте карточку живой', ['Раз в месяц: проверьте часы и цены, добавьте пару новых фото, опубликуйте новость или акцию, если сервис это позволяет, и ответьте на вопросы, которые оставили в карточке.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «У меня маленькое кафе: напиши описание для карточки, список фото, которые снять, сообщение с просьбой об отзыве и ответы на последние отзывы» — Vax подготовит всё это и может сделать сайт с теми же данными. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Ваш бізнес на мапах: профіль, що приводить людей до дверей', seo: 'Профіль бізнесу на мапах: проста інструкція для малого бізнесу',
+        desc: 'Підтвердьте безкоштовну картку, заповніть усі поля однаково всюди, додайте справжні фото, просіть відгуки й відповідайте на кожен — найпростіший спосіб, щоб вас знайшли люди поруч.',
+        body: [
+          ['Чому це важливо', ['Коли людина поруч шукає «пекарня» чи «манікюр», мапа з компаніями часто перше, що вона бачить, — раніше за будь-який сайт. Повна й свіжа картка там безкоштовна і нерідко приводить більше людей, ніж реклама.']],
+          ['1. Підтвердьте безкоштовну картку', ['Знайдіть свій бізнес у мапах, якими користуються у вашій країні. Якщо він уже є — заявіть права, якщо ні — додайте. Зазвичай сервіс перевіряє, що бізнес ваш: кодом, дзвінком або коротким відео.']],
+          ['2. Однакові дані всюди', ['Назва, адреса, телефон, години роботи й сайт мають збігатися до літери на мапі, сайті, у соцмережах і каталогах. Оберіть головну категорію — те, що ви робите найкраще. Святковий графік позначте заздалегідь, щоб ніхто не прийшов до зачинених дверей.']],
+          ['3. Справжні фото', ['Додайте вхід з вулиці, зал усередині, команду й найкращі товари чи роботи. Звичайних фото з телефона достатньо — вони показують, чого чекати, і допомагають знайти місце.']],
+          ['4. Просіть відгуки й відповідайте на кожен', ['Після вдалого візиту надішліть коротке повідомлення з прямим посиланням на відгук. Відповідайте на кожен відгук за день-два: дякуйте на ім’я, на поганий — спокійно і з рішенням. Ніколи не купуйте й не пишіть відгуки самі — це проти правил і підриває довіру.']],
+          ['5. Підтримуйте картку живою', ['Раз на місяць: перевірте години й ціни, додайте кілька нових фото, опублікуйте новину чи акцію, якщо сервіс це дозволяє, і відповідайте на запитання, залишені в картці.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «У мене маленьке кафе: напиши опис для картки, список фото, які зняти, повідомлення з проханням про відгук і відповіді на останні відгуки» — Vax підготує все це і може зробити сайт з тими самими даними. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'saved-replies-common-customer-questions',
     date: '2026-12-03',
     t: {
