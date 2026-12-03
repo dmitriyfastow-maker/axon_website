@@ -14,6 +14,51 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'ask-customers-for-reviews-simple-way',
+    date: '2026-12-03',
+    t: {
+      en: {
+        title: 'How to ask customers for reviews: a simple habit that takes two minutes a day', seo: 'How to ask customers for reviews: a simple two-minute habit',
+        desc: 'Ask at the right moment, send one short message with a direct link, make it easy to answer, thank every reviewer and reply to every review — calmly, even to the critical ones.',
+        body: [
+          ['Why reviews matter', ['Before choosing a café, a salon or a repair service, most people read a few reviews. Happy customers rarely write on their own — not because they are unhappy, but because nobody asked. A short, polite request is often all it takes.']],
+          ['1. Ask at the right moment', ['The best time is right after a good experience: the customer thanked you, picked up a finished order, or came back again. Ask the same day or the next day, while the impression is fresh.']],
+          ['2. One short message with a direct link', ['For example: “Thank you for coming today! If you liked it, could you leave a short review? It helps us a lot: [link].” One link straight to the review page, not to your home page. Copy it from your map or directory profile.']],
+          ['3. Make it easy', ['Put a small card or a code at the counter, add the link to your receipt or to the message after the order. Do not ask for a long text — “even one sentence is great” lowers the barrier.']],
+          ['4. Be honest', ['Ask every customer, not only the ones you expect to praise you. Do not write reviews yourself and do not offer rewards for good ratings: platforms often forbid this, and readers notice. Check the rules of the platform you use.']],
+          ['5. Thank and reply to every review', ['A short thank-you under every good review, and a calm answer to a critical one: thank them, explain what you will fix, offer to talk privately. A good reply to a bad review often builds more trust than ten silent good ones.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “I run a small salon: write three short review requests for messages, a text for a counter card, and replies to good and critical reviews in our tone” — Vax will prepare all of it. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Как просить клиентов об отзывах: простая привычка на две минуты в день', seo: 'Как просить клиентов об отзывах: простая привычка на 2 минуты',
+        desc: 'Просите в нужный момент, одним коротким сообщением с прямой ссылкой, сделайте ответ лёгким, благодарите каждого и отвечайте на каждый отзыв — спокойно, даже на критику.',
+        body: [
+          ['Почему отзывы важны', ['Прежде чем выбрать кофейню, салон или мастера, большинство людей читает несколько отзывов. Довольные клиенты сами пишут редко — не потому, что недовольны, а потому, что их никто не попросил. Часто достаточно короткой вежливой просьбы.']],
+          ['1. Просите в нужный момент', ['Лучшее время — сразу после хорошего опыта: клиент поблагодарил, забрал готовый заказ или пришёл снова. Просите в тот же или на следующий день, пока впечатление свежее.']],
+          ['2. Одно короткое сообщение с прямой ссылкой', ['Например: «Спасибо, что пришли сегодня! Если понравилось — оставите короткий отзыв? Нам это очень помогает: [ссылка]». Одна ссылка сразу на страницу отзыва, а не на главную. Скопируйте её из своего профиля на карте или в каталоге.']],
+          ['3. Сделайте это лёгким', ['Небольшая карточка или код у кассы, ссылка в чеке или в сообщении после заказа. Не просите длинный текст — фраза «даже одно предложение — уже здорово» снимает барьер.']],
+          ['4. Будьте честны', ['Просите всех клиентов, а не только тех, кто точно похвалит. Не пишите отзывы сами и не давайте награду за хорошую оценку: площадки это часто запрещают, а читатели замечают. Проверьте правила площадки, которой пользуетесь.']],
+          ['5. Благодарите и отвечайте на каждый отзыв', ['Короткое «спасибо» под каждым хорошим отзывом и спокойный ответ на критику: поблагодарите, скажите, что исправите, предложите поговорить лично. Хороший ответ на плохой отзыв часто вызывает больше доверия, чем десять хороших без ответа.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «У меня небольшой салон: напиши три коротких просьбы об отзыве для сообщений, текст для карточки у кассы и ответы на хорошие и критические отзывы в нашем тоне» — Vax подготовит всё это. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Як просити клієнтів про відгуки: проста звичка на дві хвилини на день', seo: 'Як просити клієнтів про відгуки: проста звичка на 2 хвилини',
+        desc: 'Просіть у слушний момент, одним коротким повідомленням із прямим посиланням, зробіть відповідь легкою, дякуйте кожному й відповідайте на кожен відгук — спокійно, навіть на критику.',
+        body: [
+          ['Чому відгуки важливі', ['Перш ніж обрати кав’ярню, салон чи майстра, більшість людей читає кілька відгуків. Задоволені клієнти самі пишуть рідко — не тому, що незадоволені, а тому, що їх ніхто не попросив. Часто достатньо короткого ввічливого прохання.']],
+          ['1. Просіть у слушний момент', ['Найкращий час — одразу після гарного досвіду: клієнт подякував, забрав готове замовлення або прийшов знову. Просіть того ж або наступного дня, поки враження свіже.']],
+          ['2. Одне коротке повідомлення з прямим посиланням', ['Наприклад: «Дякуємо, що завітали сьогодні! Якщо сподобалося — залишите короткий відгук? Нам це дуже допомагає: [посилання]». Одне посилання одразу на сторінку відгуку, а не на головну. Скопіюйте його зі свого профілю на карті чи в каталозі.']],
+          ['3. Зробіть це легким', ['Невелика картка або код біля каси, посилання в чеку чи в повідомленні після замовлення. Не просіть довгий текст — фраза «навіть одне речення — вже чудово» знімає бар’єр.']],
+          ['4. Будьте чесні', ['Просіть усіх клієнтів, а не лише тих, хто точно похвалить. Не пишіть відгуки самі й не давайте винагороду за гарну оцінку: майданчики це часто забороняють, а читачі помічають. Перевірте правила майданчика, яким користуєтеся.']],
+          ['5. Дякуйте й відповідайте на кожен відгук', ['Коротке «дякуємо» під кожним гарним відгуком і спокійна відповідь на критику: подякуйте, скажіть, що виправите, запропонуйте поговорити особисто. Гарна відповідь на поганий відгук часто викликає більше довіри, ніж десять гарних без відповіді.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «У мене невеликий салон: напиши три короткі прохання про відгук для повідомлень, текст для картки біля каси й відповіді на гарні та критичні відгуки в нашому тоні» — Vax підготує все це. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'simple-loyalty-card-small-business',
     date: '2026-12-03',
     t: {
