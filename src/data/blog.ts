@@ -14,6 +14,51 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'product-photos-with-phone-simple-guide',
+    date: '2026-12-03',
+    t: {
+      en: {
+        title: 'Product photos with your phone: a simple setup that looks professional', seo: 'Product photos with your phone: a simple guide for small business',
+        desc: 'Window light, a plain background, a clean lens, the same angle every time and one detail shot — good product photos need no studio, only a small routine.',
+        body: [
+          ['Why photos matter', ['On a website, in a marketplace or in a social post, people see the photo before they read a word. Clear, bright, consistent photos make even a small shop look trustworthy. A modern phone is enough.']],
+          ['1. Light from a window', ['Shoot in the daytime next to a window, with the product side-on to the light. Turn off ceiling lights so colours do not mix. If one side is too dark, put a white sheet of paper or card opposite the window to bounce the light back.']],
+          ['2. A plain background', ['A large sheet of white paper bent from the wall to the table gives a clean background without a visible corner. For a warmer look, use a wooden board or a linen cloth — but keep it the same for the whole catalogue.']],
+          ['3. Clean lens, no zoom, steady hands', ['Wipe the lens first — a fingerprint makes everything blurry. Step closer instead of zooming. Lean your elbows on the table or use a stack of books as a stand; tap the product on the screen to focus.']],
+          ['4. The same set of shots', ['For each product: front, side or back, one detail (texture, label, stitching), and one shot in use or next to something familiar for scale. The same angles for every item make the catalogue look tidy.']],
+          ['5. Light editing only', ['Crop straight, raise brightness a little, keep colours true to life. Customers should get exactly what they saw — honest photos mean fewer returns and better reviews.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “I sell handmade candles: make a shot list for 20 products, write short descriptions for each photo and a checklist for the photo day” — Vax will prepare it all, and can build a catalogue page for your photos. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Фото товара на телефон: простая схема, которая выглядит профессионально', seo: 'Фото товара на телефон: простая инструкция для малого бизнеса',
+        desc: 'Свет из окна, однотонный фон, чистый объектив, одинаковый ракурс и один крупный план — для хороших фото товара не нужна студия, нужна маленькая привычка.',
+        body: [
+          ['Почему фото важны', ['На сайте, на маркетплейсе или в соцсетях человек видит фото раньше, чем читает текст. Чёткие, светлые и одинаковые фото делают даже маленький магазин надёжным на вид. Современного телефона хватает.']],
+          ['1. Свет из окна', ['Снимайте днём у окна, товар ставьте боком к свету. Выключите верхний свет, чтобы цвета не смешивались. Если одна сторона слишком тёмная — поставьте напротив окна белый лист бумаги или картона, он отразит свет.']],
+          ['2. Однотонный фон', ['Большой лист белой бумаги, изогнутый от стены к столу, даёт чистый фон без видимого угла. Для тёплого вида подойдёт деревянная доска или льняная ткань — но держите один фон на весь каталог.']],
+          ['3. Чистый объектив, без зума, без тряски', ['Сначала протрите объектив — отпечаток пальца размывает всё фото. Подойдите ближе вместо зума. Обопритесь локтями о стол или поставьте телефон на стопку книг; нажмите на товар на экране, чтобы навести резкость.']],
+          ['4. Один и тот же набор кадров', ['Для каждого товара: спереди, сбоку или сзади, одна деталь (фактура, этикетка, шов) и один кадр в использовании или рядом с привычным предметом для масштаба. Одинаковые ракурсы делают каталог аккуратным.']],
+          ['5. Лёгкая обработка', ['Ровно обрежьте, чуть добавьте яркости, цвета оставьте настоящими. Клиент должен получить ровно то, что видел, — честные фото дают меньше возвратов и лучшие отзывы.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Я продаю свечи ручной работы: составь список кадров для 20 товаров, короткие описания к каждому фото и чек-лист на день съёмки» — Vax подготовит всё это и может собрать страницу-каталог под ваши фото. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Фото товару на телефон: проста схема, яка виглядає професійно', seo: 'Фото товару на телефон: проста інструкція для малого бізнесу',
+        desc: 'Світло з вікна, однотонне тло, чистий об’єктив, однаковий ракурс і один крупний план — для гарних фото товару не потрібна студія, потрібна маленька звичка.',
+        body: [
+          ['Чому фото важливі', ['На сайті, маркетплейсі чи в соцмережах людина бачить фото раніше, ніж читає текст. Чіткі, світлі й однакові фото роблять навіть маленьку крамницю надійною на вигляд. Сучасного телефона достатньо.']],
+          ['1. Світло з вікна', ['Знімайте вдень біля вікна, товар ставте боком до світла. Вимкніть верхнє світло, щоб кольори не змішувалися. Якщо один бік надто темний — поставте навпроти вікна білий аркуш паперу чи картону, він відіб’є світло.']],
+          ['2. Однотонне тло', ['Великий аркуш білого паперу, вигнутий від стіни до столу, дає чисте тло без помітного кута. Для теплого вигляду підійде дерев’яна дошка або лляна тканина — але тримайте одне тло на весь каталог.']],
+          ['3. Чистий об’єктив, без зуму, без трясіння', ['Спершу протріть об’єктив — відбиток пальця розмиває все фото. Підійдіть ближче замість зуму. Обіпріться ліктями на стіл або поставте телефон на стос книжок; торкніться товару на екрані, щоб навести різкість.']],
+          ['4. Той самий набір кадрів', ['Для кожного товару: спереду, збоку чи ззаду, одна деталь (фактура, етикетка, шов) і один кадр у використанні або поруч зі звичним предметом для масштабу. Однакові ракурси роблять каталог охайним.']],
+          ['5. Легка обробка', ['Рівно обріжте, трохи додайте яскравості, кольори залиште справжніми. Клієнт має отримати саме те, що бачив, — чесні фото дають менше повернень і кращі відгуки.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Я продаю свічки ручної роботи: склади список кадрів для 20 товарів, короткі описи до кожного фото й чек-лист на день зйомки» — Vax підготує все це й може зібрати сторінку-каталог під ваші фото. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'ask-customers-for-reviews-simple-way',
     date: '2026-12-03',
     t: {
