@@ -14,6 +14,51 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'gift-vouchers-small-business-holidays',
+    date: '2026-12-03',
+    t: {
+      en: {
+        title: 'Gift vouchers for a small business before the holidays: simple setup in one day', seo: 'Gift vouchers for small business: simple setup before the holidays',
+        desc: 'Choose two or three voucher amounts or one popular service, design a simple voucher with a number and expiry date, keep a list of sold vouchers, tell customers where to buy, and make redeeming easy for your team.',
+        body: [
+          ['Why vouchers work before the holidays', ['Many people want to give something useful but do not know what exactly. A voucher from a café, salon, studio or shop solves that: the giver buys in a minute, and the person receiving it chooses later.']],
+          ['1. Choose what to sell', ['Keep it simple: two or three fixed amounts, or one popular service (“a haircut”, “a dinner for two”, “a one-hour lesson”). Too many options slow the buyer down.']],
+          ['2. Make a clear voucher', ['On the voucher: your name, what it gives, a unique number, the expiry date and how to book or redeem. It can be a printed card or a PDF the buyer sends by message. Check your local rules on how long vouchers must stay valid.']],
+          ['3. Keep one list of sold vouchers', ['One table: number, amount or service, date sold, expiry date, used or not. This protects you from double use and shows how many are still open.']],
+          ['4. Tell customers where to buy', ['A short post, a note at the counter, a line in your messages and on your website: “Gift vouchers available — ask us or order here.” Remind people a week before the holidays, when they are looking for last-minute gifts.']],
+          ['5. Make redeeming easy', ['Write two or three lines for the team: how to check the number in the list, how to mark it as used, what to do if the amount is only partly used. The person with the voucher should feel welcome, not checked.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “I run a small café: make a gift voucher design with number and expiry date, a table for sold vouchers (Excel), a short post announcing them and instructions for staff” — Vax will prepare all of it. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Подарочные сертификаты для малого бизнеса перед праздниками: просто и за один день', seo: 'Подарочные сертификаты для малого бизнеса: как запустить перед праздниками',
+        desc: 'Выберите два-три номинала или одну популярную услугу, сделайте понятный сертификат с номером и сроком, ведите один список проданных, расскажите клиентам, где купить, и сделайте погашение простым для команды.',
+        body: [
+          ['Почему сертификаты работают перед праздниками', ['Многие хотят подарить что-то полезное, но не знают, что именно. Сертификат кафе, салона, студии или магазина решает это: дарящий покупает за минуту, а получатель выбирает сам позже.']],
+          ['1. Решите, что продавать', ['Проще всего: два-три фиксированных номинала или одна популярная услуга («стрижка», «ужин на двоих», «часовое занятие»). Слишком много вариантов тормозят покупателя.']],
+          ['2. Сделайте понятный сертификат', ['На сертификате: ваше название, что он даёт, уникальный номер, срок действия и как записаться или им воспользоваться. Это может быть печатная карточка или PDF, который покупатель перешлёт в мессенджере. Проверьте местные правила о том, сколько сертификат должен действовать.']],
+          ['3. Ведите один список проданных', ['Одна таблица: номер, номинал или услуга, дата продажи, срок, использован или нет. Это защищает от повторного использования и показывает, сколько ещё «открытых».']],
+          ['4. Расскажите клиентам, где купить', ['Короткий пост, табличка у кассы, строчка в сообщениях и на сайте: «Есть подарочные сертификаты — спросите нас или закажите здесь». Напомните за неделю до праздников, когда люди ищут подарки в последний момент.']],
+          ['5. Сделайте погашение простым', ['Две-три строчки для команды: как проверить номер в списке, как отметить использованным, что делать, если сумма использована частично. Человек с сертификатом должен чувствовать, что ему рады, а не проверяют.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «У меня небольшое кафе: сделай дизайн подарочного сертификата с номером и сроком, таблицу проданных (Excel), короткий пост-анонс и инструкцию для персонала» — Vax подготовит всё это. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Подарункові сертифікати для малого бізнесу перед святами: просто й за один день', seo: 'Подарункові сертифікати для малого бізнесу: як запустити перед святами',
+        desc: 'Оберіть два-три номінали або одну популярну послугу, зробіть зрозумілий сертифікат із номером і терміном, ведіть один список проданих, розкажіть клієнтам, де купити, і зробіть погашення простим для команди.',
+        body: [
+          ['Чому сертифікати працюють перед святами', ['Багато хто хоче подарувати щось корисне, але не знає, що саме. Сертифікат кав’ярні, салону, студії чи магазину вирішує це: той, хто дарує, купує за хвилину, а отримувач обирає сам пізніше.']],
+          ['1. Вирішіть, що продавати', ['Найпростіше: два-три фіксовані номінали або одна популярна послуга («стрижка», «вечеря на двох», «годинне заняття»). Забагато варіантів гальмують покупця.']],
+          ['2. Зробіть зрозумілий сертифікат', ['На сертифікаті: ваша назва, що він дає, унікальний номер, термін дії і як записатися або ним скористатися. Це може бути друкована картка або PDF, який покупець перешле в месенджері. Перевірте місцеві правила щодо того, скільки сертифікат має діяти.']],
+          ['3. Ведіть один список проданих', ['Одна таблиця: номер, номінал або послуга, дата продажу, термін, використаний чи ні. Це захищає від повторного використання й показує, скільки ще «відкритих».']],
+          ['4. Розкажіть клієнтам, де купити', ['Короткий пост, табличка біля каси, рядок у повідомленнях і на сайті: «Є подарункові сертифікати — запитайте нас або замовте тут». Нагадайте за тиждень до свят, коли люди шукають подарунки в останню мить.']],
+          ['5. Зробіть погашення простим', ['Два-три рядки для команди: як перевірити номер у списку, як позначити використаним, що робити, якщо суму використано частково. Людина із сертифікатом має відчувати, що їй раді, а не перевіряють.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «У мене невелика кав’ярня: зроби дизайн подарункового сертифіката з номером і терміном, таблицю проданих (Excel), короткий пост-анонс та інструкцію для персоналу» — Vax підготує все це. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'new-year-goals-that-last-simple-plan',
     date: '2026-12-03',
     t: {
