@@ -671,16 +671,21 @@ const ico = {
     const groups = [...S.projects.map((p) => [p.name, S.chats.filter((c) => c.project === p.id)] as [string, Chat[]]), [T.noProj, S.chats.filter((c) => !c.project || !known.has(c.project))] as [string, Chat[]]];
     for (const [name, chats] of groups) {
       if (!chats.length && name === T.noProj) continue;
-      const col = el('div', 'mcol'); col.append(el('h3', '', name), el('small', '', `${chats.length} · ${objs.filter((o) => chats.some((c) => c.id === o.chat)).length}`));
+      const col = el('div', 'mcol'); col.append(el('h3', '', name), el('small', '', `${chats.length} · ${new Set(objs.filter((o) => chats.some((c) => c.id === o.chat)).map((o) => o.chat + '|' + o.kind + '|' + (o.url || o.title || o.id))).size}`));
       for (const c of chats) {
         const card = el('div', 'mcard');
         card.append(btn('mct', c.title, () => { dlg.close(); openChat(c.id); }));
         const chips = el('div', 'chips2');
-        for (const o of objs.filter((x) => x.chat === c.id).slice(0, 8)) {
+        // Every edit of a site saves a new version in the chat: show each thing once, its latest version.
+        const seen = new Set<string>(), mine = objs.filter((x) => x.chat === c.id).reverse().filter((o) => { const k = o.kind + '|' + (o.url || o.title || o.id); if (seen.has(k)) return false; seen.add(k); return true; }).reverse();
+        for (const o of mine.slice(0, 8)) {
+          const g = el('span', 'cg');
           const ch = btn('chip ' + o.kind, '', () => { dlg.close(); openObject(o); }); ch.innerHTML = ico(o.kind, 12); ch.append(el('span', '', o.title || T.matTabs[o.kind]));
-          chips.append(ch);
-          if (o.url) { const a = el('a', 'chip go', '↗') as HTMLAnchorElement; a.href = o.url; a.target = '_blank'; a.rel = 'noopener'; a.title = o.url; chips.append(a); }
+          g.append(ch);
+          if (o.url) { const a = el('a', 'chip go', '↗') as HTMLAnchorElement; a.href = o.url; a.target = '_blank'; a.rel = 'noopener'; a.title = o.url; g.append(a); }
+          chips.append(g);
         }
+        if (mine.length > 8) chips.append(el('small', 'hint', `+${mine.length - 8}`));
         if (chips.childElementCount) card.append(chips);
         col.append(card);
       }
@@ -1544,7 +1549,7 @@ const ico = {
     const S2 = site as R;
     const setField = (k: string, v: string) => {
       const [f, i, sub] = k.split('.');
-      if (f === 'faq') { const a = [...(S2.faq || [])]; a[+i] = { ...(a[+i] || {}), [sub]: v }; S2.faq = a; }
+      if (f === 'faq' || f === 'menu') { const a = [...(S2[f] || [])]; a[+i] = { ...(a[+i] || {}), [sub]: v }; S2[f] = a; }
       else if (i !== undefined) { const a = [...(S2[f] || [])]; a[+i] = v; S2[f] = a; }
       else S2[f] = v;
       const field = (edits.querySelector(`[name="${f}"]`) as HTMLInputElement | null);
@@ -2299,7 +2304,7 @@ const ico = {
     if (!ME.signedIn) await loadMe();
     const tabs = ['plan', 'earn', 'memory', 'actions', ...((ME.projects || []).length ? ['projects'] : []), 'account'];
     if (!tabs.includes(tab)) tab = 'plan';
-    prof.classList.toggle('wide', tab === 'eye'); // the eye needs room for the radar and the bars side by side
+    prof.classList.toggle('wide', tab === 'eye' || tab === 'memory'); // the eye needs room for the radar and the bars side by side
     $('[data-ptabs]').replaceChildren(...tabs.map((k) => { const b = btn(k === tab ? 'on' : '', T.pTabs[k], () => openProf(k)); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k === tab)); return b; }));
     // 20.11: «Earn with Vaxo» opens here in the middle, like Memory and Plan, not on the canvas.
     if (tab === 'earn') { const holder = el('p', 'hint', '…'); $('[data-pbody]').replaceChildren(holder); partnerPanel(true).then((n) => { if (n) holder.replaceWith(n); }); return; }
@@ -2307,6 +2312,18 @@ const ico = {
   }
 
   /* VAX Core-2: everything VAX changed for you — who, what, when, before → after — and one-tap undo. */
+  // The action log stores technical words (field names, lead statuses): show them in the person's language.
+  function humanAct(t: string): string {
+    const i = lang === 'ru' ? 0 : lang === 'ua' || lang === 'uk' ? 1 : 2;
+    const W: Record<string, string[]> = { new: ['новая', 'нова', 'new'], won: ['в работе', 'в роботі', 'in progress'], lost: ['отказ', 'відмова', 'lost'], contacted: ['на связи', "на зв'язку", 'contacted'], archived: ['в архиве', 'в архіві', 'archived'], color: ['цвет', 'колір', 'color'], services: ['услуги', 'послуги', 'services'], title: ['название', 'назва', 'title'], tagline: ['слоган', 'слоган', 'tagline'], about: ['о нас', 'про нас', 'about'], photo: ['фото', 'фото', 'photo'], faq: ['вопросы', 'питання', 'FAQ'], menu: ['меню', 'меню', 'menu'], hours: ['часы работы', 'години роботи', 'hours'], booking: ['запись', 'запис', 'booking'], reviews: ['отзывы', 'відгуки', 'reviews'], cta: ['кнопка', 'кнопка', 'button'], phone: ['телефон', 'телефон', 'phone'], address: ['адрес', 'адреса', 'address'], theme: ['оформление', 'оформлення', 'theme'], font: ['шрифт', 'шрифт', 'font'], hero: ['первый экран', 'перший екран', 'hero'] };
+    return t.replace(/(:\s*)([a-z_]+(?:,\s*[a-z_]+)*)\s*$/i, (m, pre, list) => pre + String(list).split(/,\s*/).map((w) => W[w.toLowerCase()]?.[i] ?? w).join(', '))
+      .replace(/\b(new|won|lost|contacted|archived)\s*→\s*(new|won|lost|contacted|archived)\b/g, (m, a, b) => `${W[a][i]} → ${W[b][i]}`);
+  }
+  function actWhen(at: string): string {
+    const d = new Date(at.includes('T') || at.endsWith('Z') ? at : at.replace(' ', 'T') + 'Z');
+    if (isNaN(+d)) return at.slice(5, 16);
+    return d.toLocaleString(lang === 'ua' ? 'uk' : lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  }
   function actionsTab() {
     const AT = (({ ru: { h: 'Что VAX менял', p: 'Каждое изменение сайта, отзывов, партнёрских ссылок и настроек. Любое можно отменить — вернётся прежнее состояние.', none: 'Изменений пока не было.', undo: '↶ Отменить', undone: 'отменено', who: { person: 'вы', vax: 'VAX', background: 'VAX в фоне', staff: 'сотрудник' }, err: 'Не получилось отменить', used: 'Эта ссылка уже привела заявки — её история сохраняется, удалить нельзя.' }, ua: { h: 'Що VAX змінював', p: 'Кожна зміна сайту, відгуків, партнерських посилань і налаштувань. Будь-яку можна скасувати — повернеться попередній стан.', none: 'Змін поки не було.', undo: '↶ Скасувати', undone: 'скасовано', who: { person: 'ви', vax: 'VAX', background: 'VAX у фоні', staff: 'співробітник' }, err: 'Не вдалося скасувати', used: 'Це посилання вже привело заявки — його історія зберігається, видалити не можна.' } } as R)[lang]) || { h: 'What VAX changed', p: 'Every change to your site, reviews, partner links and settings. Any of them can be undone — the previous state comes back.', none: 'No changes yet.', undo: '↶ Undo', undone: 'undone', who: { person: 'you', vax: 'VAX', background: 'VAX in the background', staff: 'staff' }, err: 'Could not undo', used: 'This link already brought requests — its history stays, it cannot be removed.' };
     const box = el('div', 'pf'), list = el('div', 'acts');
@@ -2316,7 +2333,7 @@ const ico = {
       const acts = (d?.actions || []) as R[];
       list.replaceChildren(...(acts.length ? acts.map((a) => {
         const row = el('div', 'act' + (a.undone ? ' undone' : ''));
-        row.append(el('b', '', a.label), el('small', '', `${String(a.at).slice(5, 16).replace('T', ' ')} · ${(AT.who as R)[a.actor] || a.actor}${a.undone ? ' · ' + AT.undone : ''}`));
+        row.append(el('b', '', humanAct(String(a.label || ''))), el('small', '', `${actWhen(String(a.at))} · ${(AT.who as R)[a.actor] || a.actor}${a.undone ? ' · ' + AT.undone : ''}`));
         if (a.undoable) row.append(btn('sec sm', AT.undo, async () => { const r = await postJ(`/api/ws/actions/${a.id}/undo`, {}); if (!r.d?.ok) toast(r.d?.error === 'used' ? AT.used : AT.err); draw(); if (S.proj?.biz) useProject(S.proj.id); }));
         return row;
       }) : [el('p', 'hint', AT.none)]));
@@ -2453,20 +2470,49 @@ const ico = {
       btn('sec', '↘ ' + T.mem2.imp, () => { $<HTMLDialogElement>('[data-profile]').close(); (window as any).__vxImport?.(); }),
     );
     f.prepend(acts);
+    // 03.12 v2 (owner: «красиво, но бесполезно»): the summary of what Vax knows comes first — gaps to fill in one tap,
+    // facts with their source, edit and a task from each, Vax's findings, a quick «tell me» by text or voice; the living
+    // graph is an exploring mode. The four short notes stay below (rule «улучшать, а не удалять»).
+    const wrap = el('div', 'memwrap');
+    import('../scripts/memview').then(({ mountMemory }) => mountMemory(wrap, {
+      lang, me: (ME.me?.name || S.email.split('@')[0] || '').slice(0, 24) || undefined,
+      notes: f,
+      load: async (rebuild) => { const r = await fetch(`/api/ws/mind?lang=${lang}${rebuild ? '&rebuild=1' : ''}`).catch(() => null); const d = await r?.json().catch(() => null); return d?.ok ? d : null; },
+      save: async (b) => { const { d } = await postJ('/api/ws/mind', b); return d?.ok ? (d.node ?? true) : null; },
+      say: async (text) => { const { d } = await postJ('/api/ws/mind', { op: 'say', text, lang }); return d?.ok ? d.nodes : null; },
+      mic: (b, field) => attachMic(b, field, () => lang),
+      graphHost: () => prof,
+      openChat: (id) => { prof.close(); openChat(id); },
+      task: async (q, chat, project) => {
+        prof.close();
+        if (chat && S.chats.some((c) => c.id === chat)) { await openChat(chat); ask(q); return; }
+        if (project) { S.pendingProject = project; fresh(); await useProject(project); ask(q); return; }
+        fresh(); ask(q);
+      },
+    })).catch(() => wrap.replaceChildren(el('p', 'hint', T.err), f));
     f.onsubmit = async (e) => {
       e.preventDefault();
       S.memory = Object.fromEntries(new FormData(f)) as unknown as Mem;
       await post('/api/ws/memory', { ...S.memory, mode: S.mode });
       flash(b, T.saved, T.save);
     };
-    return f;
+    return wrap;
+  }
+  // Order codes from the intake (any, shop, lab…) are internal: show the person a human name for the work.
+  function projTitle(p: R): string {
+    const ru = lang === 'ru', uk = lang === 'ua' || lang === 'uk';
+    const W: Record<string, string[]> = { any: ['Ваша задача', 'Ваше завдання', 'Your task'], task: ['Ваша задача', 'Ваше завдання', 'Your task'], single: ['Разовая работа', 'Разова робота', 'One-off job'], shop: ['Интернет-магазин', 'Інтернет-магазин', 'Online store'], lab: ['Эксперимент в лаборатории', 'Експеримент у лабораторії', 'Lab experiment'], brand: ['Бренд и айдентика', 'Бренд і айдентика', 'Brand identity'], 'gift-chat': ['Подарок из чата', 'Подарунок із чату', 'Chat gift'], care: ['Поддержка и сопровождение', 'Підтримка і супровід', 'Care & support'] };
+    const raw = String(p.what || '').trim(), w = W[raw.toLowerCase()];
+    const base = w ? w[ru ? 0 : uk ? 1 : 2] : raw;
+    const who = String(p.name || '').trim();
+    return base ? (w && who && !/^(test|тест)/i.test(who) ? `${base} — ${who}` : base) : who || `#${p.id}`;
   }
   function projectsTab() {
     const box = el('div', 'pf');
     for (const p of ME.projects as R[]) {
       const won = p.status === 'won', key = won ? (p.stage || 'work') : p.status, pct = won ? (p.stage === 'delivered' ? 100 : (p.progress ?? 0)) : 0;
       const c = el('section', 'blk');
-      c.append(el('small', '', `#${p.id}`), el('h3', '', p.what || p.name || `#${p.id}`), el('p', 'hint', [CT.next[key] && `${CT.nextStep}: ${CT.next[key]}`, `${CT.progress} ${pct}%`].filter(Boolean).join(' · ')));
+      c.append(el('small', '', `#${p.id}`), el('h3', '', projTitle(p)), el('p', 'hint', [CT.next[key] && `${CT.nextStep}: ${CT.next[key]}`, `${CT.progress} ${pct}%`].filter(Boolean).join(' · ')));
       const bar = el('div', 'meter'); const fill = el('i'); fill.style.width = pct + '%'; bar.append(fill); c.append(bar);
       if (p.room) { const a = el('a', 'sec', CT.chat + ' →') as HTMLAnchorElement; a.href = `/room/?t=${p.room}`; c.append(a); }
       box.append(c);
@@ -2893,6 +2939,12 @@ const ico = {
   .wsp .pri { border: 0; border-radius: 10px; background: var(--ink); color: var(--bg); padding: 11px 14px; font-weight: 700; font-size: 15px; cursor: pointer; }
   .wsp .pri.sm { margin-top: 8px; padding: 8px 12px; font-size: 14px; }
   .wsp .pri:disabled { opacity: .6; }
+  .wsp .memwrap { display: flex; flex-direction: column; gap: 10px; }
+  .wsp .memh { margin: 0; font-size: 20px; }
+  .wsp .memwrap > .hint { margin: 0; }
+  .wsp .memnotes { border: 1px solid var(--line, rgba(127,127,127,.25)); border-radius: 14px; padding: 10px 14px; }
+  .wsp .memnotes > summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+  .wsp .memnotes[open] > summary { margin-bottom: 10px; }
   .wsp .sec { border: 1px solid var(--line); background: none; border-radius: 8px; padding: 7px 11px; font-size: 13px; cursor: pointer; }
   .wsp .lnk { background: none; border: 0; padding: 0; color: var(--mut); font-size: 13px; text-align: left; cursor: pointer; text-decoration: underline; }
   .wsp .mid { background: var(--bg); display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -3146,6 +3198,8 @@ const ico = {
   .wsp .mcard { display: grid; gap: 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
   .wsp .mct { background: none; border: 0; padding: 0; text-align: left; font: 600 14px var(--font); color: var(--ink); cursor: pointer; }
   .wsp .chips2 { display: flex; flex-wrap: wrap; gap: 5px; }
+  .wsp .chips2 .cg { display: inline-flex; gap: 3px; max-width: 100%; min-width: 0; }
+  .wsp .chips2 .cg > .chip:first-child { min-width: 0; }
   .wsp .chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; border: 1px solid var(--line); background: var(--surf); border-radius: 999px; padding: 4px 9px; font-size: 12px; color: var(--ink); cursor: pointer; text-decoration: none; }
   .wsp .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 170px; }
   .wsp .chip.site { border-color: color-mix(in srgb, #2fbf71 50%, var(--line)); }

@@ -421,6 +421,14 @@ export function packNote(note: string, amount: unknown, next: unknown): string |
   return NOTE_MARK + JSON.stringify({ t: note || '', ...(amt !== null ? { a: amt } : {}), ...(n ? { n } : {}) });
 }
 
+/** 03.12: a request someone typed to try the form («тест», test@…, example.com, 123) is not a client: no morning reminders. */
+export const isTestLead = (r: { name?: string | null; contact?: string | null; note?: string | null }) => {
+  const t = (s?: string | null) => String(s ?? '').trim().toLowerCase();
+  const name = t(r.name), contact = t(r.contact), note = t(unpackNote(r.note ?? null).note);
+  const word = /^(тест\S*|test\S*|testing|проверка|перевірка|qa|asdf\S*|qwerty|йцук\S*|123\d*|\.+|-+)$/;
+  return word.test(name) || word.test(contact) || /(^|[^a-z])(test|тест)[^@\s]*@|@(example|test)\.(com|org|net)$|^\+?0{5,}$/.test(contact) || /^(тест|test)(\s|$)/.test(note);
+};
+
 /** Morning reminder for client businesses (15.11): at 9:00 Kyiv time the owner gets the requests whose next step is
  *  today or late, and new requests nobody touched for a day; each manager gets only theirs and the unassigned ones.
  *  The cron fires once an hour, so the 9 o'clock window happens once a day. Days with nothing due send nothing. */
@@ -433,6 +441,7 @@ export async function bizReminders(db: DB, send: (to: string, subj: string, text
     .all<{ id: number; biz_id: number; at: string; name: string | null; contact: string | null; status: string | null; note: string | null; assignee: string | null }>().catch(() => ({ results: [] }))).results;
   const byBiz = new Map<number, { line: string; who: string | null; late: boolean }[]>();
   for (const r of rows) {
+    if (isTestLead(r)) continue;
     const n = unpackNote(r.note);
     const due = n.next && n.next <= today, stale = (r.status ?? 'new') === 'new' && r.at < dayAgo;
     if (!due && !stale) continue;

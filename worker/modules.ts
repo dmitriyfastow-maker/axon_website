@@ -22,7 +22,9 @@ const TONES: Record<string, [string, string, string, string]> = { // page, text,
 };
 
 export type Site = { lang: string; tone: string; title: string; sub: string; about: string; services: string[]; cta: string; ask?: string; img?: string;
-  style?: string; color?: string; hero?: string; kicker?: string; accent?: string; details?: string[]; steps?: string[]; faq?: { q: string; a: string }[]; imgs?: string[]; promise?: string; book?: Book };
+  style?: string; color?: string; hero?: string; kicker?: string; accent?: string; details?: string[]; steps?: string[]; faq?: { q: string; a: string }[]; imgs?: string[]; promise?: string; book?: Book;
+  /** 03.12: what the person said themselves — a menu or price list, opening hours, address, phone. Never invented. */
+  menu?: { n: string; p: string; d?: string }[]; hours?: string; address?: string; phone?: string };
 
 const WORDS: Record<string, { name: string; contact: string; msg: string; send: string; done: string; made: string; fill: string; first: string }> = {
   en: { name: 'Your name', contact: 'Phone or email', msg: 'What do you need?', send: 'Send', done: 'Thank you! Your request has been sent.', made: 'Made on Vaxo', fill: 'Leave a request', first: 'Partner 1' },
@@ -37,6 +39,17 @@ export function slugOf(name: string): string {
 }
 
 const ID = /^[a-f0-9]{24}$/;
+/** 03.12: menu / price list, hours, address, phone — only what the person gave. */
+export function cleanInfo(x: Record<string, unknown>): Pick<Site, 'menu' | 'hours' | 'address' | 'phone'> {
+  const menu = (Array.isArray(x.menu) ? x.menu : []).map((m: any) => ({ n: cut(String(m?.n ?? m?.name ?? ''), 80), p: cut(String(m?.p ?? m?.price ?? ''), 30), d: cut(String(m?.d ?? ''), 140) || undefined })).filter((m) => m.n).slice(0, 30);
+  const o: Pick<Site, 'menu' | 'hours' | 'address' | 'phone'> = {};
+  if (menu.length) o.menu = menu;
+  if (cut(x.hours, 120)) o.hours = cut(x.hours, 120);
+  if (cut(x.address, 160)) o.address = cut(x.address, 160);
+  if (/^[+\d][\d\s()-]{5,22}$/.test(cut(x.phone, 24))) o.phone = cut(x.phone, 24);
+  return o;
+}
+
 export function cleanSite(x: Record<string, unknown>, lang: string): Site {
   const lines = (v: unknown) => (Array.isArray(v) ? v : String(v ?? '').split('\n'));
   // Services may come as "Name — description" lines from the Canvas editor, or as two lists from the model.
@@ -60,6 +73,7 @@ export function cleanSite(x: Record<string, unknown>, lang: string): Site {
     ask: cut(x.ask, 80) || undefined,
     img: imgs[0], imgs: imgs.length ? imgs : undefined,
     book: cleanBook(x.book),
+    ...cleanInfo(x),
   };
 }
 
@@ -157,6 +171,29 @@ export async function deployModule(db: DB, ai: AiBinding | undefined, clientId: 
 
 const LANG_NAME: Record<string, string> = { en: 'English', ru: 'Russian', ua: 'Ukrainian' };
 
+/** 03.12: hours, days and priced items exactly as the person wrote them («ежедневно 8–20», «капучино 65 грн»). */
+export function facts(text: string): { open?: { days: number[]; from: string; to: string }; hours?: string; menu: { n: string; p: string }[] } {
+  const w = text.split(/\nNotes about the person|\nFACTS THE OWNER GAVE/)[0];
+  const o: ReturnType<typeof facts> = { menu: [] };
+  const hm = w.match(/(?:работа\S*|час\S*|открыт\S*|с|з|відкрит\S*|працю\S*|open\S*|hours|daily|ежедневно|щодня|каждый день|без выходных)[^\d\n]{0,25}(\d{1,2})(?:[:.](\d{2}))?\s*(?:–|-|—|до|to)\s*(\d{1,2})(?:[:.](\d{2}))?/i);
+  if (hm) {
+    const f = Number(hm[1]), t = Number(hm[3]);
+    if (f < 24 && t <= 24 && t > f) {
+      const p2 = (n: number, m?: string) => `${String(n === 24 ? 23 : n).padStart(2, '0')}:${n === 24 ? '59' : (m || '00')}`;
+      const days = /ежедневн|каждый день|без выходных|щодня|кожного дня|daily|every day|7 days/i.test(w) ? [1, 2, 3, 4, 5, 6, 7] : /(пн|понед\S*)\s*[–-]\s*(пт|пятн\S*|пʼятн\S*)|будн|mon\S*\s*[–-]\s*fri/i.test(w) ? [1, 2, 3, 4, 5] : /(пн|понед\S*)\s*[–-]\s*(сб|субб\S*)|mon\S*\s*[–-]\s*sat/i.test(w) ? [1, 2, 3, 4, 5, 6] : [];
+      const d = days.length ? days : [1, 2, 3, 4, 5, 6], en = !/[а-яіїєґ]/i.test(w), ua = /[іїєґ]/i.test(w);
+      o.open = { days: d, from: p2(f, hm[2]), to: p2(t, hm[4]) };
+      const span = d.length === 7 ? (en ? 'Daily' : ua ? 'Щодня' : 'Ежедневно') : d.length === 5 ? (en ? 'Mon–Fri' : 'Пн–Пт') : (en ? 'Mon–Sat' : 'Пн–Сб');
+      o.hours = days.length ? `${span} ${o.open.from}–${o.open.to}` : `${o.open.from}–${o.open.to}`;
+    }
+  }
+  for (const m of w.matchAll(/([A-Za-zА-Яа-яЁёІіЇїЄєҐґ][A-Za-zА-Яа-яЁёІіЇїЄєҐґ' -]{1,38}?)\s*(?:[—–:-]\s*)?(\d+(?:[.,]\d{1,2})?)\s*(грн|₴|uah|\$|usd|€|eur|руб|₽|zł|pln)/gi)) {
+    const n = m[1].replace(/^(и|та|and|меню с ценами|ціни|цены|prices)\s+/i, '').trim();
+    if (n && !/^(бюджет|budget|аренд|оренд|зарплат)/i.test(n) && o.menu.length < 30) o.menu.push({ n: n[0].toUpperCase() + n.slice(1), p: `${m[2]} ${m[3]}` });
+  }
+  return o;
+}
+
 /** The text of a one-page site from what is known: a wish in the workspace, or the notes Vax keeps. Never invents facts. */
 /** The text of a site from what is known: a wish in the workspace, or the notes Vax keeps. Rich, but never invents facts.
  *  Also chooses the style for the niche and writes three photo prompts (pictures are drawn by worker/images.ts). */
@@ -167,18 +204,27 @@ Rules: never invent prices, addresses, phone numbers, opening hours, years, awar
 Choose "style" for the niche: editorial (restaurants, coffee, bars, beauty, premium services), clinic (medicine, dental, law, finance, consulting, education), bold (barbers, fitness, sports, tech, auto, events), soft (bakeries, florists, kids, family, crafts, pets), nature (gardening, landscaping, cleaning, eco, farms, wellness, yoga).
 ${known}
 Return ONLY JSON:
-{"style":"...","color":"#hex brand colour that fits THIS business and its mood (not a default; two businesses of one niche get different colours)","hero":"full|split|center — the first-screen layout that suits it","title":"business name or a 2-5 word headline","accent":"one word from the title to highlight","kicker":"3-6 words above the title","sub":"one line: what the visitor gets, max 18 words","about":"3 sentences about the business and its approach","services":["4-6 offers, 1-4 words each"],"details":["one sentence describing each offer, same order"],"steps":["3 steps, 3-7 words each: 1 the visitor leaves a request, 2 what THE BUSINESS does next (we prepare / we call / we agree), 3 what the visitor gets"],"faq":[{"q":"a question a visitor would ask","a":"an honest answer without invented facts; if a fact is unknown, say it is agreed in the request"}],"promise":"one strong sentence for a photo banner, max 12 words","cta":"form title, 1-4 words, fits the wish (order, booking, pre-order...)","ask":"hint in the message box, max 8 words","photos":["3 English prompts for realistic photos for this site: 1 the place or product wide shot, 2 the process or people at work from behind or the side, 3 a beautiful detail close-up. No text, no logos, no faces looking at the camera"],"booking":false}
+{"style":"...","color":"#hex brand colour that fits THIS business and its mood (not a default; two businesses of one niche get different colours)","hero":"full|split|center — the first-screen layout that suits it","title":"business name or a 2-5 word headline","accent":"one word from the title to highlight","kicker":"3-6 words above the title","sub":"one line: what the visitor gets, max 18 words","about":"3 sentences about the business and its approach","services":["4-6 offers, 1-4 words each"],"details":["one sentence describing each offer, same order"],"steps":["3 steps, 3-7 words each: 1 the visitor leaves a request, 2 what THE BUSINESS does next (we prepare / we call / we agree), 3 what the visitor gets"],"faq":[{"q":"a question a visitor would ask","a":"an honest answer without invented facts; if a fact is unknown, say it is agreed in the request"}],"promise":"one strong sentence for a photo banner, max 12 words","cta":"form title, 1-4 words, fits the wish (order, booking, pre-order...)","ask":"hint in the message box, max 8 words","photos":["3 English prompts for realistic photos for this site: 1 the place or product wide shot, 2 the process or people at work from behind or the side, 3 a beautiful detail close-up. No text, no logos, no faces looking at the camera"],"booking":false,"hours":"","address":"","phone":"","open":null,"menu":[]}
 BOOKING: set "booking":true when people come or meet at a set time (barbers, beauty, nails, massage, clinics, dental, fitness and yoga classes, tutors, coaches, consultations, lawyers, auto service, photo studios, car wash, pet grooming); then step 1 is "pick a free time online" and the cta is about booking. For shops, delivery, restaurants without tables, production and B2B set false.
 When booking is true also give "slot": usual minutes per visit (15,20,30,45,60,90,120), "qs": [{"q":"question","o":["option","option"]}] — 2 short questions a visitor answers with one tap that help the business prepare (each with 2-4 short options, never asking for contacts, health secrets or money), and "bonus_idea": one small welcome gift for a first visit that such a business often gives (the owner decides whether to use it).
-Give exactly 3 faq items. If the business involves sex, drugs, weapons, gambling or anything illegal, return {"block":true}.`, 1600).catch(() => '') : '';
+FACTS THE PERSON GAVE (use them exactly, never invent missing ones): "hours": opening hours as they wrote them (e.g. "Пн–Вс 8:00–20:00"), "address", "phone" — each "" when not given; "open": {"days":[1,2,3,4,5,6,7],"from":"08:00","to":"20:00"} only when they gave the hours (1 = Monday), else null; "menu": [{"n":"item","p":"price exactly as written or \"\"","d":"one short line or \"\""}] — when they listed products, services or prices, or asked for a menu / price list (then 6-10 typical items of THIS business with "p":"" so the owner fills prices in; never invent a price). When a menu is asked for, a FAQ answer must not claim prices are on the site unless prices were given.
+Give exactly 3 faq items. If the business involves sex, drugs, weapons, gambling or anything illegal, return {"block":true}.`, 2400).catch(() => '') : '';
   const j = parse<Record<string, unknown>>(t) ?? {};
   if (j.block) return cleanSite({ title: name }, lang);
+  // 03.12: what the person wrote themselves wins over the writer: opening hours, days, prices.
+  const said = facts(known);
+  if (said.open) j.open = said.open;
+  if (said.hours && !cut(j.hours, 120)) j.hours = said.hours;
+  if (said.menu.length) j.menu = [...said.menu, ...(Array.isArray(j.menu) ? j.menu : []).filter((m: any) => !said.menu.some((x) => x.n.toLowerCase() === String(m?.n || '').toLowerCase()))];
   const photos = (Array.isArray(j.photos) ? j.photos : []).map((p) => cut(String(p), 300)).filter(Boolean).slice(0, 3);
   // Hours are never invented: the default week is Mon–Sat 10–20 and the owner sets theirs in the project's Booking tab.
   // If the writer gave no usable questions, one that helps every business: where the client came from.
   const QS: Record<string, { q: string; o: string[] }> = { ru: { q: 'Как вы о нас узнали?', o: ['Instagram', 'Google', 'Друзья', 'Другое'] }, ua: { q: 'Як ви про нас дізналися?', o: ['Instagram', 'Google', 'Друзі', 'Інше'] }, en: { q: 'How did you hear about us?', o: ['Instagram', 'Google', 'Friends', 'Other'] } };
   const qs = cleanBook({ qs: j.qs })?.qs ?? [];
-  const book = j.booking === true ? { on: true, days: [1, 2, 3, 4, 5, 6], from: '10:00', to: '20:00', step: Number(j.slot) || 60, cap: 1, qs: qs.length ? qs : [QS[lang] ?? QS.en], idea: j.bonus_idea } : undefined;
+  const op = (j.open && typeof j.open === 'object' ? j.open : {}) as Record<string, unknown>, HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+  const oDays = Array.isArray(op.days) ? [...new Set(op.days.map(Number).filter((d) => d >= 1 && d <= 7))] : [];
+  const oFrom = HHMM.test(String(op.from)) ? String(op.from) : '10:00', oTo = HHMM.test(String(op.to)) && String(op.to) > oFrom ? String(op.to) : '20:00';
+  const book = j.booking === true ? { on: true, days: oDays.length ? oDays : [1, 2, 3, 4, 5, 6], from: oFrom, to: oTo, step: Number(j.slot) || 60, cap: 1, qs: qs.length ? qs : [QS[lang] ?? QS.en], idea: j.bonus_idea } : undefined;
   return { ...cleanSite({ title: name, ...j, book }, lang), photos };
 }
 
