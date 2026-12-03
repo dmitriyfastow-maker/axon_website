@@ -42,6 +42,8 @@ export interface VaxHead {
   /** the analyser of the playing TTS audio, or null when it stops */
   setAnalyser(an: AnalyserNode | null): void;
   react(kind: 'joy' | 'nod'): void;
+  /** an emotion of the answer (the same names as the particle raccoon) for ms milliseconds, 0 = until the next one */
+  emote(e: string, ms?: number): void;
   start(): void;
   stop(): void;
   destroy(): void;
@@ -63,6 +65,8 @@ export function createVaxHead(cv: HTMLCanvasElement, base = '/mascot/rig/'): Vax
   const squint = new S(0, 8), joyL = new S(0, 7), earL = new S(0, 9), earR = new S(0, 9), wide = new S(1, 6);
   const mOpen = new S(0, 28), mWide = new S(0.3, 18), mRound = new S(0, 18), smile = new S(1, 6), mSide = new S(0, 5);
   let nodV = 0, nodX = 0; // a spring for nods
+  // 03.12: emotions (Dmitry: livelier, brighter, more varied faces): joy, delight, love, surprise, thought, sadness, a wink
+  let emo = 'neutral', emoUntil = 0, winkT = -1; const blush = new S(0, 5);
   let blinkAt = 0, blinkT = -1, dbl = false, sacAt = 0, earAt = 0, prevOpen = 0, ringE = 0;
   const ph = Array.from({ length: 6 }, () => Math.random() * 100);
   const noise = (t: number, i: number) => Math.sin(t * 0.37 + ph[i]) * 0.6 + Math.sin(t * 0.83 + ph[i] * 1.7) * 0.3 + Math.sin(t * 1.9 + ph[i] * 2.3) * 0.1;
@@ -90,7 +94,10 @@ export function createVaxHead(cv: HTMLCanvasElement, base = '/mascot/rig/'): Vax
     ig.addColorStop(0, '#e9b06a'); ig.addColorStop(0.45, '#b8732f'); ig.addColorStop(0.85, '#6a3a16'); ig.addColorStop(1, '#2b170a');
     cx.fillStyle = ig; ell(ix, iy, ir, ir); cx.fill();
     cx.fillStyle = '#120a06'; const pr = 11.5 * pup.v; ell(ix, iy, pr, pr); cx.fill();
-    cx.fillStyle = 'rgba(255,255,255,.95)'; ell(ix + 8, iy - 9, 6.2, 5.6); cx.fill();
+    cx.fillStyle = 'rgba(255,255,255,.95)';
+    if (emo === 'love') { const hx = ix + 7, hy = iy - 8, k = 0.55; cx.beginPath(); cx.moveTo(hx, hy + 6 * k * 2); cx.bezierCurveTo(hx - 14 * k, hy, hx - 7 * k, hy - 9 * k, hx, hy - 3 * k); cx.bezierCurveTo(hx + 7 * k, hy - 9 * k, hx + 14 * k, hy, hx, hy + 6 * k * 2); cx.fill(); }
+    else { ell(ix + 8, iy - 9, 6.2, 5.6); cx.fill(); }
+    if (emo === 'excited') { ell(ix - 7, iy - 4, 3.4, 3.4); cx.fill(); }
     cx.fillStyle = 'rgba(255,255,255,.7)'; ell(ix - 8, iy + 9, 2.6, 2.6); cx.fill();
     // the lid's soft shadow on the eyeball
     const sh = cx.createLinearGradient(0, y - ry, 0, y - ry * 0.35); sh.addColorStop(0, 'rgba(70,45,30,.42)'); sh.addColorStop(1, 'rgba(70,45,30,0)');
@@ -98,7 +105,8 @@ export function createVaxHead(cv: HTMLCanvasElement, base = '/mascot/rig/'): Vax
     // eyelids: blink + squint from above, a happy cheek-lid from below; a little tilt for thinking
     const bl = blinkT >= 0 ? (blinkT < 0.07 ? blinkT / 0.07 : blinkT < 0.1 ? 1 : Math.max(0, 1 - (blinkT - 0.1) / 0.11)) : 0;
     // eyes stay big and open (approved cute Vax: no half-closed, «sly» lids — rejected 22.10); lids only blink
-    const up = clamp(Math.max(bl, squint.v)), tilt = 0 * side;
+    const wk = side > 0 && winkT >= 0 ? (winkT < 0.08 ? winkT / 0.08 : winkT < 0.45 ? 1 : Math.max(0, 1 - (winkT - 0.45) / 0.12)) : 0;
+    const up = clamp(Math.max(bl, squint.v, wk)), tilt = 0 * side;
     if (up > 0.01) {
       const ly = y - ry + ry * 2.08 * up;
       cx.fillStyle = '#3c291d'; cx.beginPath(); cx.moveTo(x - rx - 2, y - ry - 4); cx.lineTo(x + rx + 2, y - ry - 4);
@@ -119,12 +127,12 @@ export function createVaxHead(cv: HTMLCanvasElement, base = '/mascot/rig/'): Vax
     const mx = M.cx + dx + mSide.v, hw = ((M.r - M.l) / 2) * (1 + 0.07 * w - 0.34 * r) * (0.86 + 0.14 * s);
     const L = mx - hw, R = mx + hw, cy0 = M.y + dy - 3 * s * o;
     const depth = M.d * (0.35 + 0.65 * s) * (1 - 0.3 * o - 0.25 * r);
-    const J = o * 58 * (1 + r * 0.2);
+    const J = o * 34 * (1 + r * 0.2); // 03.12: 58 px made the lower jaw slide off the face («he spreads»)
     const up = (t: number) => cy0 + depth * (1 - Math.abs(2 * t - 1) ** M.p) - r * 6 * (1 - Math.abs(2 * t - 1) ** 2);
     const lowP = 1.5 - r * 0.6;
     const lowY = (t: number) => up(t) + J * (1 - Math.abs(2 * t - 1) ** lowP);
     // the lower jaw (real fur of the approved frame) drops with the mouth
-    layer('chin', dx + mSide.v * 0.5, J * 0.92);
+    layer('chin', dx * 0.6 + mSide.v * 0.5, J * 0.85);
     const N = 18;
     if (o > 0.03) {
       cx.beginPath();
@@ -207,22 +215,29 @@ export function createVaxHead(cv: HTMLCanvasElement, base = '/mascot/rig/'): Vax
 
     // the head: calm noise in every state, a pose per state
     const n0 = noise(tt, 0), n1 = noise(tt, 1), n2 = noise(tt, 2);
-    const amp = mode === 'paused' ? 1 : mode === 'talk' ? 1.3 : 0.7;
+    const amp = mode === 'paused' ? 1 : mode === 'talk' ? 0.9 : 0.7;
     if (mode !== 'talk' || T.nod < -0.8) rot.t = (mode === 'listen' || mode === 'hear' ? 5 : mode === 'think' ? -5 : 0) + n0 * 2.2 * amp;
-    yaw.t = (mode === 'think' ? 0.25 : 0) + n1 * 0.22 * amp + (mode === 'talk' ? gx.v * 0.25 : gx.v * 0.12);
+    yaw.t = (mode === 'think' ? 0.25 : 0) + n1 * 0.22 * amp + (mode === 'talk' ? gx.v * 0.12 : gx.v * 0.1);
     pitch.t = (mode === 'think' ? -0.35 : 0) + n2 * 0.15 * amp;
     // hearing: small «I see» nods with the user's voice
     if (mode === 'hear' && level > 0.35 && T.nod <= 0) { nodV += 0.9; T.nod = 0.6; }
     nodV += (-nodX * 60 - nodV * 9) * dt; nodX += nodV * dt;
     squint.t = 0;
-    joyL.t = T.joy > 0 ? 0.3 : 0;
-    wide.t = mode === 'listen' || mode === 'hear' || mode === 'think' ? 1.06 : 1;
-    pup.t = mode === 'listen' || mode === 'hear' ? 1.12 : T.joy > 0 ? 1.15 : 1;
-    smile.t = mode === 'think' ? 0.75 : 1; mSide.t = mode === 'think' ? 4 : 0;
+    if (emoUntil && performance.now() > emoUntil) { emo = 'neutral'; emoUntil = 0; }
+    if (winkT >= 0) { winkT += dt; if (winkT > 0.6) winkT = -1; }
+    const E = emo;
+    joyL.t = T.joy > 0 || E === 'happy' || E === 'excited' ? 0.3 : 0;
+    blush.t = E === 'love' ? 1 : E === 'happy' || E === 'excited' ? 0.55 : 0;
+    wide.t = E === 'surprised' ? 1.16 : E === 'excited' ? 1.1 : mode === 'listen' || mode === 'hear' || mode === 'think' ? 1.06 : 1;
+    pup.t = E === 'surprised' ? 0.8 : E === 'love' || E === 'sad' ? 1.3 : E === 'excited' ? 1.25 : mode === 'listen' || mode === 'hear' ? 1.12 : T.joy > 0 ? 1.15 : 1;
+    smile.t = E === 'sad' ? 0.55 : E === 'happy' || E === 'excited' || E === 'love' ? 1.15 : mode === 'think' || E === 'thinking' ? 0.75 : 1; mSide.t = mode === 'think' || E === 'thinking' ? 4 : 0;
+    if (E === 'sad') { earL.t += 9; earR.t -= 9; } else if (E === 'surprised' || E === 'excited') { earL.t -= 6; earR.t += 6; }
+    if (E === 'thinking' && mode !== 'talk') gy.t = Math.min(gy.t, -0.4);
+    if (E === 'surprised' && mode !== 'talk') mOpen.v = Math.max(mOpen.v, 0.25);
     
     hy.t = T.joy > 0 ? -12 * Math.sin(clamp(T.joy / 1.4) * Math.PI) : 0;
     ringE += ((mode === 'talk' ? 0.4 + mOpen.v : mode === 'hear' ? 0.3 + level : mode === 'listen' ? 0.25 : 0.05) - ringE) * (1 - Math.exp(-8 * dt));
-    for (const s of [rot, yaw, pitch, hy, gx, gy, pup, squint, joyL, earL, earR, wide, mWide, mRound, smile, mSide]) s.step(dt);
+    for (const s of [rot, yaw, pitch, hy, gx, gy, pup, squint, joyL, earL, earR, wide, mWide, mRound, smile, mSide, blush]) s.step(dt);
   }
 
   function draw(now: number) {
@@ -251,10 +266,11 @@ export function createVaxHead(cv: HTMLCanvasElement, base = '/mascot/rig/'): Vax
       const L = rig.layers[kk]; cx.save(); cx.translate(L.px! - Y * 4, L.py! - P * 3); cx.rotate((s.v * Math.PI) / 180); cx.translate(-L.px!, -L.py!); layer(kk); cx.restore(); void sg;
     }
     layer('head');
-    const ex = Y * 6, ey = P * 6;
+    const ex = Y * 3, ey = P * 3.5; // 03.12: smaller parallax — the features no longer slide off the face
     rig.eyes.forEach((e, i) => eye(e, i ? 1 : -1, ex, ey, tt));
-    mouth(Y * 9, P * 8);
-    layer('nose', Y * 11, P * 9);
+    if (blush.v > 0.02) for (const e of rig.eyes) { const bx = e.x + ex * 0.8 + (e.x < 366 ? -10 : 10), by = e.y + 70 + ey; const g = cx.createRadialGradient(bx, by, 2, bx, by, 46); g.addColorStop(0, `rgba(255,120,140,${0.42 * blush.v})`); g.addColorStop(1, 'rgba(255,120,140,0)'); cx.fillStyle = g; ell(bx, by, 48, 30); cx.fill(); }
+    mouth(Y * 4, P * 4);
+    layer('nose', Y * 5, P * 4.5);
     cx.restore();
   }
 
@@ -264,6 +280,12 @@ export function createVaxHead(cv: HTMLCanvasElement, base = '/mascot/rig/'): Vax
   return {
     setMode(m) { if (prevMode === 'think' && m === 'talk') T.joy = 1.4; prevMode = mode = m; sacAt = 0; },
     setLevel(x) { level = clamp(x); },
+    emote(e, ms = 0) {
+      emo = e; emoUntil = ms ? performance.now() + ms : 0;
+      if (e === 'happy' || e === 'excited' || e === 'love') T.joy = e === 'excited' ? 1.4 : 0.9;
+      if (e === 'surprised') { nodV -= 2.2; }
+      if (e === 'wink') winkT = 0;
+    },
     setAnalyser(a) { an = a; if (a) { a.smoothingTimeConstant = 0.45; a.minDecibels = -88; a.maxDecibels = -22; } },
     react(kind) { if (kind === 'joy') T.joy = 1.4; else nodV += 1.4; },
     start() { if (on) return; on = true; fit(); last = 0; if (!raf) raf = requestAnimationFrame(draw); },

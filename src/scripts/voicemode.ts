@@ -4,6 +4,8 @@
 // carries a photo). Speech → text: /api/stt (Whisper). Text → speech: /api/tts (live Google voices), else the browser.
 import { speak, stopSpeak, canSpeak, speakable } from './voice';
 import { createVaxHead } from './vaxhead';
+import { createVaxParticles, EMOTIONS, type Emotion } from './vaxparticles';
+import { createSpeaker, makeCtx, takePhrases, type Speaker } from './voiceplay';
 
 type Reply = { text: string; made?: string } | null;
 // What the voice screen shows about the chat it was opened from (20.11, Dmitry: the same information as the normal screen,
@@ -24,9 +26,9 @@ export type Hud = {
 };
 type Ask = (q: string) => Promise<Reply>;
 const T: Record<string, Record<string, string>> = {
-  ru: { lmA: '🎙 Слушаю всегда', lmT: '👆 Слушаю по нажатию', lmTip: 'Нажмите на ядро или енота и говорите', far: 'Слышу разговор вдалеке — жду вас у микрофона', typeP: 'Напишите или скажите задачу…', again: '↻ Повтори', shorter: 'Короче', more: 'Подробнее', nextQ: 'Что дальше?', shorterQ: 'Скажи то же самое короче, в 2 предложениях', moreQ: 'Расскажи подробнее и сделай результат на холсте', nextQ2: 'Что мне сделать дальше? Предложи следующий шаг и сделай его, если я соглашусь', rest: 'Остальное — на холсте.', cmdH: 'Голосовые команды', cmds: '«Покажи город»|«Открой чат …»|«Перейди в проект …»|«Новый разговор»|«Повтори»|«Короче» / «Подробнее»|«Включи енота» / «Включи ядро»|«Говори деловым голосом»|«Включи камеру»|«Пауза» · «Закрой голосовой режим»', ok: 'Готово.', noFind: 'Не нашёл такой чат или проект.', opened: 'Открыл.', bye: 'До связи.', coreH: 'Ядро VAXO', board: 'Холст', talkH: 'Разговор', emptyB: 'Холст этого разговора', emptyP: 'Скажите задачу — результат появится здесь, как в обычном режиме.', clockL: 'ru-RU', wake: '«VAXO» — я рядом', listen: 'Слушаю', hear: 'Слышу', think: 'Думаю', talk: 'Говорю', paused: 'Пауза', hint: 'Скажите задачу — например: «VAXO, подготовь поездку по Европе на неделю»', tap: 'Нажмите на ядро, чтобы перебить или поставить на паузу', side: 'VAXO делает сейчас', idle: 'Здесь появится, что я делаю', cam: 'Камера', camOff: 'Камера выкл.', face: 'Лицо', core: 'Ядро', vax: 'Енот Vax', live: 'Живой Vax', voice: 'Голос', end: 'Завершить', mic: 'Разрешите микрофон: значок у адреса сайта → Микрофон → Разрешить.', camErr: 'Камера недоступна — разрешите её у адреса сайта.', none: 'Не расслышал — повторите, пожалуйста.', s1: 'Понимаю задачу', s2: 'Работаю', s3: 'Готово', canvas: 'Результат — на холсте', v_warm: 'Тёплый', v_calm: 'Деловой', v_bright: 'Энергичный', v_soft: 'Мягкий' },
-  ua: { lmA: '🎙 Слухаю завжди', lmT: '👆 Слухаю за натисканням', lmTip: 'Натисніть на ядро чи єнота й говоріть', far: 'Чую розмову вдалині — чекаю вас біля мікрофона', typeP: 'Напишіть або скажіть завдання…', again: '↻ Повтори', shorter: 'Коротше', more: 'Детальніше', nextQ: 'Що далі?', shorterQ: 'Скажи те саме коротше, у 2 реченнях', moreQ: 'Розкажи детальніше й зроби результат на полотні', nextQ2: 'Що мені зробити далі? Запропонуй наступний крок і зроби його, якщо я погоджуся', rest: 'Решта — на полотні.', cmdH: 'Голосові команди', cmds: '«Покажи місто»|«Відкрий чат …»|«Перейди в проєкт …»|«Нова розмова»|«Повтори»|«Коротше» / «Детальніше»|«Увімкни єнота» / «Увімкни ядро»|«Говори діловим голосом»|«Увімкни камеру»|«Пауза» · «Закрий голосовий режим»', ok: 'Готово.', noFind: 'Не знайшов такий чат чи проєкт.', opened: 'Відкрив.', bye: 'На звʼязку.', coreH: 'Ядро VAXO', board: 'Полотно', talkH: 'Розмова', emptyB: 'Полотно цієї розмови', emptyP: 'Скажіть завдання — результат зʼявиться тут, як у звичайному режимі.', clockL: 'uk-UA', wake: '«VAXO» — я поруч', listen: 'Слухаю', hear: 'Чую', think: 'Думаю', talk: 'Говорю', paused: 'Пауза', hint: 'Скажіть завдання — наприклад: «VAXO, підготуй поїздку Європою на тиждень»', tap: 'Натисніть на ядро, щоб перебити або поставити на паузу', side: 'VAXO робить зараз', idle: 'Тут з’явиться, що я роблю', cam: 'Камера', camOff: 'Камера вимк.', face: 'Обличчя', core: 'Ядро', vax: 'Єнот Vax', live: 'Живий Vax', voice: 'Голос', end: 'Завершити', mic: 'Дозвольте мікрофон: значок біля адреси сайту → Мікрофон → Дозволити.', camErr: 'Камера недоступна — дозвольте її біля адреси сайту.', none: 'Не розчув — повторіть, будь ласка.', s1: 'Розумію завдання', s2: 'Працюю', s3: 'Готово', canvas: 'Результат — на полотні', v_warm: 'Теплий', v_calm: 'Діловий', v_bright: 'Енергійний', v_soft: 'М’який' },
-  en: { lmA: '🎙 Always listening', lmT: '👆 Listen on tap', lmTip: 'Tap the core or the raccoon and speak', far: 'I hear talk far away — waiting for you at the mic', typeP: 'Type or say a task…', again: '↻ Repeat', shorter: 'Shorter', more: 'More detail', nextQ: 'What next?', shorterQ: 'Say the same shorter, in 2 sentences', moreQ: 'Tell me more and make the result on the canvas', nextQ2: 'What should I do next? Suggest the next step and do it if I agree', rest: 'The rest is on the canvas.', cmdH: 'Voice commands', cmds: '“Show the city”|“Open chat …”|“Go to project …”|“New chat”|“Repeat”|“Shorter” / “More detail”|“Show the raccoon” / “Show the core”|“Use the business voice”|“Turn on the camera”|“Pause” · “Close voice mode”', ok: 'Done.', noFind: 'I did not find that chat or project.', opened: 'Opened.', bye: 'Talk soon.', coreH: 'VAXO core', board: 'Canvas', talkH: 'Conversation', emptyB: 'This chat’s canvas', emptyP: 'Say a task — the result appears here, just like in the normal view.', clockL: 'en-GB', wake: '«VAXO» — I am here', listen: 'Listening', hear: 'Hearing', think: 'Thinking', talk: 'Speaking', paused: 'Paused', hint: 'Say a task — e.g. “VAXO, plan me a week in Europe”', tap: 'Tap the core to interrupt or pause', side: 'VAXO is doing now', idle: 'What I am doing shows here', cam: 'Camera', camOff: 'Camera off', face: 'Face', core: 'Core', vax: 'Vax the raccoon', live: 'Live Vax', voice: 'Voice', end: 'End', mic: 'Allow the microphone: the icon next to the address → Microphone → Allow.', camErr: 'Camera unavailable — allow it next to the address.', none: 'I did not catch that — please repeat.', s1: 'Understanding the task', s2: 'Working', s3: 'Done', canvas: 'The result is on the Canvas', v_warm: 'Warm', v_calm: 'Business', v_bright: 'Energetic', v_soft: 'Soft' },
+  ru: { lmA: '🎙 Слушаю всегда', lmT: '👆 Слушаю по нажатию', lmTip: 'Нажмите на ядро или енота и говорите', far: 'Слышу разговор вдалеке — жду вас у микрофона', typeP: 'Напишите или скажите задачу…', again: '↻ Повтори', shorter: 'Короче', more: 'Подробнее', nextQ: 'Что дальше?', shorterQ: 'Скажи то же самое короче, в 2 предложениях', moreQ: 'Расскажи подробнее и сделай результат на холсте', nextQ2: 'Что мне сделать дальше? Предложи следующий шаг и сделай его, если я соглашусь', rest: 'Остальное — на холсте.', cmdH: 'Голосовые команды', cmds: '«Покажи город»|«Открой чат …»|«Перейди в проект …»|«Новый разговор»|«Повтори»|«Короче» / «Подробнее»|«Включи енота» / «Включи ядро»|«Говори деловым голосом»|«Включи камеру»|«Пауза» · «Закрой голосовой режим»', ok: 'Готово.', noFind: 'Не нашёл такой чат или проект.', opened: 'Открыл.', bye: 'До связи.', coreH: 'Ядро VAXO', board: 'Холст', talkH: 'Разговор', emptyB: 'Холст этого разговора', emptyP: 'Скажите задачу — результат появится здесь, как в обычном режиме.', clockL: 'ru-RU', wake: '«VAXO» — я рядом', listen: 'Слушаю', hear: 'Слышу', think: 'Думаю', talk: 'Говорю', paused: 'Пауза', hint: 'Скажите задачу — например: «VAXO, подготовь поездку по Европе на неделю»', tap: 'Нажмите на ядро, чтобы перебить или поставить на паузу', side: 'VAXO делает сейчас', idle: 'Здесь появится, что я делаю', cam: 'Камера', camOff: 'Камера выкл.', face: 'Лицо', core: 'Ядро', vax: 'Енот Vax', live: 'Живой Vax', voice: 'Голос', end: 'Завершить', mic: 'Разрешите микрофон: значок у адреса сайта → Микрофон → Разрешить.', camErr: 'Камера недоступна — разрешите её у адреса сайта.', none: 'Не расслышал — повторите, пожалуйста.', s1: 'Понимаю задачу', s2: 'Работаю', s3: 'Готово', canvas: 'Результат — на холсте', v_vax: 'Vax', v_friendly: 'Дружелюбный', v_lively: 'Живой', v_calm: 'Деловой', v_warm: 'Тёплый ♀', v_soft: 'Мягкий ♀', fb: '🤖 Запасной голос браузера: живой голос сейчас недоступен', ackW: 'Принял, делаю.' },
+  ua: { lmA: '🎙 Слухаю завжди', lmT: '👆 Слухаю за натисканням', lmTip: 'Натисніть на ядро чи єнота й говоріть', far: 'Чую розмову вдалині — чекаю вас біля мікрофона', typeP: 'Напишіть або скажіть завдання…', again: '↻ Повтори', shorter: 'Коротше', more: 'Детальніше', nextQ: 'Що далі?', shorterQ: 'Скажи те саме коротше, у 2 реченнях', moreQ: 'Розкажи детальніше й зроби результат на полотні', nextQ2: 'Що мені зробити далі? Запропонуй наступний крок і зроби його, якщо я погоджуся', rest: 'Решта — на полотні.', cmdH: 'Голосові команди', cmds: '«Покажи місто»|«Відкрий чат …»|«Перейди в проєкт …»|«Нова розмова»|«Повтори»|«Коротше» / «Детальніше»|«Увімкни єнота» / «Увімкни ядро»|«Говори діловим голосом»|«Увімкни камеру»|«Пауза» · «Закрий голосовий режим»', ok: 'Готово.', noFind: 'Не знайшов такий чат чи проєкт.', opened: 'Відкрив.', bye: 'На звʼязку.', coreH: 'Ядро VAXO', board: 'Полотно', talkH: 'Розмова', emptyB: 'Полотно цієї розмови', emptyP: 'Скажіть завдання — результат зʼявиться тут, як у звичайному режимі.', clockL: 'uk-UA', wake: '«VAXO» — я поруч', listen: 'Слухаю', hear: 'Чую', think: 'Думаю', talk: 'Говорю', paused: 'Пауза', hint: 'Скажіть завдання — наприклад: «VAXO, підготуй поїздку Європою на тиждень»', tap: 'Натисніть на ядро, щоб перебити або поставити на паузу', side: 'VAXO робить зараз', idle: 'Тут з’явиться, що я роблю', cam: 'Камера', camOff: 'Камера вимк.', face: 'Обличчя', core: 'Ядро', vax: 'Єнот Vax', live: 'Живий Vax', voice: 'Голос', end: 'Завершити', mic: 'Дозвольте мікрофон: значок біля адреси сайту → Мікрофон → Дозволити.', camErr: 'Камера недоступна — дозвольте її біля адреси сайту.', none: 'Не розчув — повторіть, будь ласка.', s1: 'Розумію завдання', s2: 'Працюю', s3: 'Готово', canvas: 'Результат — на полотні', v_vax: 'Vax', v_friendly: 'Дружній', v_lively: 'Жвавий', v_calm: 'Діловий', v_warm: 'Теплий ♀', v_soft: 'М’який ♀', fb: '🤖 Запасний голос браузера: живий голос зараз недоступний', ackW: 'Прийняв, роблю.' },
+  en: { lmA: '🎙 Always listening', lmT: '👆 Listen on tap', lmTip: 'Tap the core or the raccoon and speak', far: 'I hear talk far away — waiting for you at the mic', typeP: 'Type or say a task…', again: '↻ Repeat', shorter: 'Shorter', more: 'More detail', nextQ: 'What next?', shorterQ: 'Say the same shorter, in 2 sentences', moreQ: 'Tell me more and make the result on the canvas', nextQ2: 'What should I do next? Suggest the next step and do it if I agree', rest: 'The rest is on the canvas.', cmdH: 'Voice commands', cmds: '“Show the city”|“Open chat …”|“Go to project …”|“New chat”|“Repeat”|“Shorter” / “More detail”|“Show the raccoon” / “Show the core”|“Use the business voice”|“Turn on the camera”|“Pause” · “Close voice mode”', ok: 'Done.', noFind: 'I did not find that chat or project.', opened: 'Opened.', bye: 'Talk soon.', coreH: 'VAXO core', board: 'Canvas', talkH: 'Conversation', emptyB: 'This chat’s canvas', emptyP: 'Say a task — the result appears here, just like in the normal view.', clockL: 'en-GB', wake: '«VAXO» — I am here', listen: 'Listening', hear: 'Hearing', think: 'Thinking', talk: 'Speaking', paused: 'Paused', hint: 'Say a task — e.g. “VAXO, plan me a week in Europe”', tap: 'Tap the core to interrupt or pause', side: 'VAXO is doing now', idle: 'What I am doing shows here', cam: 'Camera', camOff: 'Camera off', face: 'Face', core: 'Core', vax: 'Vax the raccoon', live: 'Live Vax', voice: 'Voice', end: 'End', mic: 'Allow the microphone: the icon next to the address → Microphone → Allow.', camErr: 'Camera unavailable — allow it next to the address.', none: 'I did not catch that — please repeat.', s1: 'Understanding the task', s2: 'Working', s3: 'Done', canvas: 'The result is on the Canvas', v_vax: 'Vax', v_friendly: 'Friendly', v_lively: 'Lively', v_calm: 'Business', v_warm: 'Warm ♀', v_soft: 'Soft ♀', fb: '🤖 Backup browser voice: the live voice is unavailable right now', ackW: 'On it.' },
 };
 const WORK: [RegExp, Record<string, string>][] = [
   [/сайт|лендинг|site|сторінк/i, { ru: 'Собираю сайт', ua: 'Збираю сайт', en: 'Building the site' }],
@@ -132,19 +134,23 @@ const CSS = `
 .vxm .v-nav button:hover{border-color:var(--cy)}
 @media (max-width:980px){.vxm .v-crumb small,.vxm .v-hud{display:none}.vxm .v-top{gap:8px}.vxm .v-pan{overflow:visible;max-width:100%;flex:none}.vxm .v-pan::after{display:none}.vxm .v-core .v-stage{flex:none;height:40vh;min-height:0}.vxm .v-holo{min-height:50vh;flex:none}.vxm .v-board .v-kpis{grid-template-columns:1fr 1fr}.vxm .v-in{padding:0 10px 10px;grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:max-content;overflow:auto;height:100%}.vxm .v-core,.vxm .v-board,.vxm .v-side{grid-row:auto;grid-column:1}.vxm .v-pan{min-height:auto}.vxm .v-clock,.vxm .v-wake{display:none}.vxm .v-stage{min-height:36vh}.vxm canvas{width:min(80vw,44vh)}}
 @media (prefers-reduced-motion:reduce){.vxm *{animation:none!important}}
+/* 03.12: «Енот Vax» = the glowing-particle raccoon (vaxparticles.ts); «Живой Vax» = the rigged cartoon head */
+.vxm[data-face="vax"] .v-lf{display:block}.vxm[data-face="vax"] .v-hv,.vxm[data-face="vax"] .v-halo,.vxm[data-face="vax"] .v-spark,.vxm[data-face="vax"] .v-head,.vxm[data-face="live"] .v-pc{display:none}
+.vxm[data-face="vax"] .v-stage>canvas{opacity:0}.vxm[data-face="vax"] .v-lf canvas{opacity:1}.vxm .v-lf{width:min(84%,52vh)}@media (max-width:980px){.vxm .v-lf{width:min(80%,36vh)}}
+.vxm .v-tip.v-fb{color:#f5a524}
 `;
 
-export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happy.webp', opts: { first?: string; onClose?: () => void; hud?: Hud; mount?: HTMLElement; openResult?: () => void } = {}): void {
+export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happy.webp', opts: { first?: string; onClose?: () => void; hud?: Hud; mount?: HTMLElement; openResult?: () => void; chat?: () => number; spoken?: (chat: number, q: string, a: string) => void } = {}): void {
   const t = T[lang] || T.en;
   if (!document.getElementById('vxm-css')) { const st = document.createElement('style'); st.id = 'vxm-css'; st.textContent = CSS; document.head.append(st); }
   const store = { get: (k: string) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private */ } } };
-  const d = document.createElement('dialog'); d.className = 'vxm'; d.dataset.face = store.get('vx_face') || 'live';
-  const voices = ['warm', 'calm', 'bright', 'soft'];
+  const d = document.createElement('dialog'); d.className = 'vxm'; d.dataset.face = store.get('vx_face') || 'vax';
+  const voices = ['vax', 'friendly', 'lively', 'calm', 'warm', 'soft'];
   d.dataset.theme = (document.documentElement.getAttribute('data-theme') || 'light') === 'dark' ? 'dark' : 'light';
   d.innerHTML = `<div class="v-bg"></div><div class="v-in">
     <header class="v-top"><b class="v-logo">VAXO<i>.</i></b><div class="v-crumb"><small class="v-cr"></small><b class="v-ttl"></b></div><div class="v-wake"><i></i>${t.wake}</div><span class="v-clock"></span><span class="v-st"></span><button type="button" class="v-x" aria-label="${t.end}">×</button></header>
     <section class="v-pan v-core"><h3>${t.coreH}<em class="v-fname"></em></h3>
-      <div class="v-stage"><p class="v-tip">${t.hint}</p><video class="v-cam" playsinline muted hidden></video><div class="v-hud"></div><canvas width="900" height="900" aria-label="VAXO"></canvas><div class="v-face"><canvas class="v-hv" width="640" height="760" aria-label="Vax"></canvas><img class="v-pose" src="${vaxImg}" alt=""><div class="v-lf"><canvas class="v-head" aria-label="Vax"></canvas></div><div class="v-halo"></div><div class="v-spark"></div></div></div>
+      <div class="v-stage"><p class="v-tip">${t.hint}</p><video class="v-cam" playsinline muted hidden></video><div class="v-hud"></div><canvas width="900" height="900" aria-label="VAXO"></canvas><div class="v-face"><canvas class="v-hv" width="640" height="760" aria-label="Vax"></canvas><img class="v-pose" src="${vaxImg}" alt=""><div class="v-lf"><canvas class="v-head" aria-label="Vax"></canvas><canvas class="v-pc" aria-label="Vax"></canvas></div><div class="v-halo"></div><div class="v-spark"></div></div></div>
       <div class="v-cap"><div class="v-me"></div><div class="v-vx" aria-live="polite"></div></div><div class="v-chips"></div><form class="v-type"><input type="text" maxlength="2000" placeholder="${t.typeP}" aria-label="${t.typeP}"><button type="submit" aria-label="OK">➤</button></form>
       <div class="v-ctl"><span class="v-lab">${t.face}</span><button type="button" data-f="core">${t.core}</button><button type="button" data-f="vax">${t.vax}</button><button type="button" data-f="live">${t.live}</button>
         <span class="v-lab">${t.voice}</span>${voices.map((v) => `<button type="button" data-v="${v}">${t['v_' + v]}</button>`).join('')}
@@ -154,13 +160,14 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
   (opts.mount || document.body).append(d); d.showModal();
   const $ = <E extends HTMLElement>(s: string) => d.querySelector<E>(s)!;
   const stEl = $('.v-st'), cv = $<HTMLCanvasElement>('canvas'), cx = cv.getContext('2d')!, me = $('.v-me'), vx = $('.v-vx'), tasks = $('.v-tasks'), video = $<HTMLVideoElement>('.v-cam'), tip = $('.v-tip');
-  let voice = store.get('vx_tts_voice') || 'warm';
+  // 03.12: one constant voice of Vax (male, lively) unless the person picks another; the choice is remembered
+  let voice = voices.includes(store.get('vx_voice')) ? store.get('vx_voice') : 'vax';
   const paintCtl = () => { d.querySelectorAll<HTMLButtonElement>('[data-f]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === d.dataset.face))); d.querySelectorAll<HTMLButtonElement>('[data-v]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === voice))); };
   paintCtl();
   d.querySelectorAll<HTMLButtonElement>('[data-f]').forEach((b) => (b.onclick = () => { d.dataset.face = b.dataset.f!; store.set('vx_face', b.dataset.f!); paintCtl(); paintFace(); setLive(mode); }));
   const paintFace = () => { const n = d.querySelector('.v-fname'); if (n) n.textContent = d.dataset.face === 'vax' ? t.vax : d.dataset.face === 'live' ? t.live : t.core; };
   paintFace();
-  d.querySelectorAll<HTMLButtonElement>('[data-v]').forEach((b) => (b.onclick = () => { voice = b.dataset.v!; store.set('vx_tts_voice', voice); paintCtl(); }));
+  d.querySelectorAll<HTMLButtonElement>('[data-v]').forEach((b) => (b.onclick = () => { voice = b.dataset.v!; store.set('vx_voice', voice); paintCtl(); }));
   // ---- the panel: this chat's canvas, numbers, conversation and the project's other chats
   const H = opts.hud || {};
   const clock = $('.v-clock'); const tickClock = () => { clock.textContent = new Date().toLocaleString(t.clockL, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }; tickClock(); const clk = setInterval(tickClock, 15000);
@@ -292,11 +299,7 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
     if (d.dataset.face === 'live') {
       head.setLevel(level); // the head moves itself (vaxhead.ts); it only needs the voice level
     } else if (d.dataset.face === 'vax') {
-      const talk = mode === 'talk', bob = talk ? level * 16 + Math.sin(tt * 9) * level * 4 : mode === 'think' ? Math.sin(tt * 2.2) * 5 : Math.sin(tt * 1.8) * 4;
-      const tilt = mode === 'hear' ? Math.sin(tt * 2) * 6 + 4 : talk ? Math.sin(tt * 6) * 3 * (0.4 + level) : mode === 'think' ? Math.sin(tt * 1.3) * 8 : Math.sin(tt * 1.1) * 2;
-      const sq = talk ? 1 + level * 0.07 : 1 + Math.sin(tt * 1.8) * 0.012;
-      halo.style.setProperty('--h', String(1 + amp * 0.35));
-      holo3(tt, bob, tilt, sq);
+      pc.setLevel(level); // the particle raccoon moves itself (vaxparticles.ts)
     }
     requestAnimationFrame(draw);
   };
@@ -310,57 +313,112 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
   // «Живой Vax» (03.12): a live rigged head of the approved Vax — blinks, looks, moves, speaks in sync with the voice
   // (vaxhead.ts). It only runs while it is on screen.
   const head = createVaxHead($<HTMLCanvasElement>('.v-head'));
-  const setLive = (m: Mode) => { if (d.dataset.face === 'live' && alive) { head.setMode(m); head.start(); } else head.stop(); };
+  // «Енот Vax» (03.12): the raccoon from glowing particles with emotions (vaxparticles.ts)
+  const pc = createVaxParticles($<HTMLCanvasElement>('.v-pc'), lang);
+  const setLive = (m: Mode) => {
+    if (d.dataset.face === 'live' && alive) { head.setMode(m); head.start(); } else head.stop();
+    if (d.dataset.face === 'vax' && alive) { pc.setMode(m); pc.start(); } else pc.stop();
+  };
+  // the emotion of an answer: on both faces (the cartoon head shows joy and surprise its own way)
+  const emote = (e: Emotion, ms = 0) => { pc.emote(e, ms); head.emote?.(e, ms); };
+  const emoOf = (text: string): Emotion => /[!]/.test(text) ? (/(ура|отлично|класс|супер|чудово|great|awesome|wow)/i.test(text) ? 'excited' : 'happy') : /\?\s*$/.test(text.trim()) ? 'thinking' : 'happy';
   setLive(mode);
   const set = (m: Mode) => { if (mode === 'think' && m === 'talk') burst(); mode = m; stEl.textContent = t[m]; setPose(POSE[m]); setLive(m); };
 
   // ---- side column: what VAXO is doing
   const task = (title: string) => { tasks.querySelector('.v-idle')?.remove(); const e = document.createElement('div'); e.className = 'v-tk'; e.innerHTML = '<b></b><div class="v-bar"><i></i></div>'; e.querySelector('b')!.textContent = title; tasks.prepend(e); while (tasks.childElementCount > 8) tasks.lastElementChild?.remove(); return e; };
 
-  // ---- speaking: live voice from /api/tts, the browser's voice as a fallback; the core follows the sound
-  let audio: HTMLAudioElement | null = null, actx: AudioContext | null = null, stopTalk = () => {};
+  // ---- speaking (03.12): the live Gemini voice streamed phrase by phrase through Web Audio (voiceplay.ts) — the first
+  // sound comes while the rest is still being made; the browser's voice only as a clearly marked fallback.
+  let actx: AudioContext | null = makeCtx(), stopTalk = () => {};
+  const wake = () => { actx?.resume().catch(() => {}); };
+  wake(); d.addEventListener('pointerdown', wake);
   let lastReply = '';
-  const browserSay = (text: string) => new Promise<void>((ok) => { if (!canSpeak() || !speak(text, lang, () => ok())) ok(); const tick = () => { if (mode === 'talk') { level = 0.3 + 0.3 * Math.random(); setTimeout(tick, 120); } }; tick(); });
+  const browserSay = (text: string) => new Promise<void>((ok) => {
+    tip.textContent = t.fb; tip.classList.add('v-fb');
+    const done = () => { tip.classList.remove('v-fb'); ok(); };
+    if (!canSpeak() || !speak(text, lang, done)) done();
+    const tick = () => { if (mode === 'talk') { level = 0.3 + 0.3 * Math.random(); setTimeout(tick, 120); } }; tick();
+  });
+  /** A speaker wired to the faces: talking starts with the first sound; the core follows the loudness. */
+  function startSpeaker(): { sp: Speaker; pushed: string[]; played: () => number; finish: () => Promise<void> } | null {
+    if (!actx) return null;
+    wake();
+    const sp = createSpeaker(actx, voice, lang), pushed: string[] = []; let played = 0, live = true;
+    const push = sp.push.bind(sp); sp.push = (x: string) => { pushed.push(x); push(x); };
+    sp.onPhrase = (x) => { played++; vx.textContent = x; };
+    sp.onStart = () => {
+      if (!live) return;
+      set('talk'); head.setAnalyser(sp.analyser); pc.setAnalyser(sp.analyser);
+      const buf = new Uint8Array(sp.analyser.fftSize);
+      const loop = () => { if (!live) return; sp.analyser.getByteTimeDomainData(buf); let q = 0; for (const v of buf) q += (v - 128) ** 2; level = Math.min(1, Math.sqrt(q / buf.length) / 25); requestAnimationFrame(loop); };
+      loop();
+    };
+    let cancelled = false;
+    stopTalk = () => { cancelled = true; live = false; sp.cancel(); stopSpeak(); head.setAnalyser(null); pc.setAnalyser(null); };
+    const finish = async () => {
+      const ok = await sp.done();
+      live = false; head.setAnalyser(null); pc.setAnalyser(null); level = 0;
+      if (!ok && !cancelled && alive) {
+        // the live voice refused a phrase: the rest is said by the browser's voice, marked as the fallback
+        const rest = pushed.slice(played).join(' ');
+        if (rest.trim()) { set('talk'); await browserSay(rest); }
+      }
+    };
+    return { sp, pushed, played: () => played, finish };
+  }
   async function say(text0: string): Promise<void> {
-    // 20.11 (Dmitry: «the phrase broke off»): long answers were cut after 7 pieces and a piece the live voice refused was
-    // skipped. Now: up to ~900 characters are spoken in full, longer ones end with «the rest is on the canvas»; a refused
-    // piece and everything after it are said by the browser's voice instead.
+    // up to ~900 characters are spoken in full, longer ones end with «the rest is on the canvas»
     let text = speakable(text0).replace(/(^|\s)(\d{1,2})\.\s/g, '$1$2) '); // «1. …» is a list number, not the end of a sentence
     if (text.length > 900) { const at = text.lastIndexOf('.', 820); text = text.slice(0, at > 300 ? at + 1 : 820) + ' ' + t.rest; }
-    if (!text) return;
-    const sent = text.replace(/\s+/g, ' ').match(/[^.!?…]+[.!?…]*\s*/g) || [text];
-    // the first sentence alone (VAXO starts talking fast), the rest in a few bigger pieces
-    const parts = [sent[0], ...sent.slice(1).reduce<string[]>((a, p) => { const l = a.length - 1; if (l >= 0 && (a[l] + p).length < 480) a[l] += p; else a.push(p); return a; }, [])].filter((x) => x && x.trim());
-    const one = (p: string) => fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: p, voice, lang }) }).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
-    const fetchPart = async (p: string) => (await one(p)) || (await new Promise((ok) => setTimeout(ok, 1200)).then(() => one(p))) || (await new Promise((ok) => setTimeout(ok, 2500)).then(() => one(p)));
-    let cancelled = false; stopTalk = () => { cancelled = true; audio?.pause(); stopSpeak(); head.setAnalyser(null); };
-    const first = await fetchPart(parts[0]);
-    if (!first) {
-      // no live voice: the browser speaks, the core pulses on its own
-      vx.textContent = (sent[0] || text).trim().slice(0, 240);
-      await browserSay(text);
-      return;
+    if (!text.trim()) return;
+    const S2 = startSpeaker();
+    if (!S2) { vx.textContent = text.slice(0, 240); set('talk'); await browserSay(text); return; }
+    for (const p of takePhrases(text.replace(/\s+/g, ' '), 0, true, true).phrases) S2.sp.push(p);
+    await S2.finish();
+  }
+  /** The fast spoken turn: the answer streams from /api/voice, phrases go to the voice as soon as they are complete. */
+  async function fastTurn(said: string, answered?: () => void): Promise<'done' | 'work' | 'fail'> {
+    const t0 = performance.now();
+    const r = await fetch('/api/voice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: said, lang, chat: opts.chat?.() || 0, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }) }).catch(() => null);
+    if (!r?.ok || !r.body) return 'fail';
+    const S2 = startSpeaker();
+    const rd = r.body.getReader(), dec = new TextDecoder();
+    type End = { work?: number; emo?: string; chat?: number; error?: number; ms?: number; first?: number };
+    let raw = '', buf = '', next = 0, first = true, end = null as End | null, emoSet = false;
+    const clean = (x: string) => speakable(x.replace(/\[\[E:[a-z]*\]\]|\[\[WORK\]\]/gi, '').replace(/\[\[[^\]]*$/, '').replace(/[*#_`>]+/g, '')).replace(/^\s+/, '');
+    const W = (window as unknown as { __vxT?: unknown[] }).__vxT ||= [];
+    for (;;) {
+      const { value, done } = await rd.read().catch(() => ({ value: undefined, done: true }));
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i: number;
+      while ((i = buf.indexOf('\n\n')) >= 0) {
+        const line = buf.slice(0, i).replace(/^data:\s*/, ''); buf = buf.slice(i + 2);
+        let ev: { d?: string; end?: number } & Record<string, unknown>; try { ev = JSON.parse(line); } catch { continue; }
+        if (ev.end) { end = ev as unknown as End; continue; }
+        if (!ev.d) continue;
+        raw += ev.d;
+        const em = raw.match(/\[\[E:([a-z]+)\]\]/i);
+        if (em && !emoSet && (EMOTIONS as string[]).includes(em[1].toLowerCase())) { emoSet = true; emote(em[1].toLowerCase() as Emotion); }
+        const text = clean(raw);
+        vx.textContent = text.slice(-240);
+        if (S2) { const tp = takePhrases(text, next, first, false); for (const p of tp.phrases) { S2.sp.push(p); first = false; if (W.length < 40) W.push({ phrase: p, at: Math.round(performance.now() - t0) }); } next = tp.next; }
+      }
     }
-    let next: Promise<Blob | null> | null = parts[1] ? fetchPart(parts[1]) : null;
-    for (let i = 0; i < parts.length && !cancelled && alive; i++) {
-      const blob = i === 0 ? first : await next;
-      next = parts[i + 2] ? fetchPart(parts[i + 2]) : null;
-      if (cancelled) break;
-      if (!blob) { vx.textContent = parts[i].trim(); await browserSay(parts.slice(i).join(' ')); break; }
-      vx.textContent = parts[i].trim();
-      await new Promise<void>((ok) => {
-        audio = new Audio(URL.createObjectURL(blob));
-        try {
-          actx ??= new AudioContext();
-          const src = actx.createMediaElementSource(audio), an = actx.createAnalyser(); an.fftSize = 1024; src.connect(an); an.connect(actx.destination);
-          head.setAnalyser(an);
-          const buf = new Uint8Array(an.fftSize);
-          const loop = () => { if (!audio || audio.paused) return; an.getByteTimeDomainData(buf); let s = 0; for (const v of buf) s += (v - 128) ** 2; level = Math.min(1, Math.sqrt(s / buf.length) / 25); requestAnimationFrame(loop); };
-          audio.onplay = loop;
-        } catch { /* no analyser: the core still breathes */ }
-        audio.onended = () => { head.setAnalyser(null); ok(); }; audio.onerror = () => { head.setAnalyser(null); ok(); }; audio.play().catch(() => ok());
-      });
-    }
+    const text = clean(raw), work = !!end?.work || /\[\[WORK\]\]/i.test(raw);
+    if (!end || end.error || (!text.trim() && !work)) { S2?.sp.cancel(); return 'fail'; }
+    if (end.emo && !emoSet && (EMOTIONS as string[]).includes(end.emo)) emote(end.emo as Emotion);
+    if (S2) { for (const p of takePhrases(text, next, first, true).phrases) S2.sp.push(p); }
+    if (work && !text.trim()) { S2?.sp.push(t.ackW); }
+    W.push({ end, at: Math.round(performance.now() - t0) });
+    if (!work) { answered?.(); tasks.querySelectorAll('.v-tk').forEach((e) => e.classList.add('v-ok')); }
+    if (S2) await S2.finish(); else { set('talk'); await browserSay(text || t.ackW); }
+    if (!alive) return 'done';
+    if (work) return 'work';
+    lastReply = text; paintChips(true); setTimeout(() => emote('neutral'), 1500);
+    opts.spoken?.(end.chat || 0, said, text); refresh();
+    return 'done';
   }
 
   // ---- listening with automatic end of speech
@@ -382,7 +440,7 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
   lmB.onclick = () => { tapMode = !tapMode; store.set('vx_listen', tapMode ? 'tap' : 'always'); paintLm(); if (tapMode && (mode === 'listen' || mode === 'hear')) { interrupt(); set('paused'); tip.textContent = t.lmTip; } else if (!tapMode && mode === 'paused') listen(); };
   const resume = () => { if (!alive) return; if (tapMode) { set('paused'); tip.textContent = t.lmTip; } else listen(); };
   // Voice commands that steer the screen itself — done at once, no AI needed.
-  const ack = async (x: string) => { vx.textContent = x; set('talk'); await browserSay(x); level = 0; };
+  const ack = async (x: string) => { vx.textContent = x; await say(x); level = 0; };
   async function command(said: string): Promise<boolean> {
     const x = said.toLowerCase().replace(/[.!?,;:]+/g, ' ').replace(/^(vaxo|ваксо|вакс|vax)\s+/, '').replace(/\s+/g, ' ').trim();
     if (/^(стоп|пауза|хватит|замолчи|тихо|stop|pause|be quiet)$/.test(x)) { stopTalk(); set('paused'); return true; }
@@ -392,7 +450,7 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
     if (/(покажи|включи|show)\s+(живого|живий|живого vax|live vax|the live vax)/.test(x)) { d.dataset.face = 'live'; store.set('vx_face', 'live'); paintCtl(); paintFace(); setLive(mode); await ack(t.ok); return true; }
     if (/(покажи|включи|переключи на|show)\s+(ядро|the core|core)/.test(x)) { d.dataset.face = 'core'; store.set('vx_face', 'core'); paintCtl(); paintFace(); await ack(t.ok); return true; }
     const vm = x.match(/(говори|голос|use the)\s+(?:\S+\s+)?(тёпл|тепл|делов|енерг|энерг|мягк|м.як|warm|business|energetic|soft)/);
-    if (vm) { const k = /тёпл|тепл|warm/.test(vm[2]) ? 'warm' : /делов|business/.test(vm[2]) ? 'calm' : /нерг|energetic/.test(vm[2]) ? 'bright' : 'soft'; voice = k; store.set('vx_tts_voice', k); paintCtl(); await ack(t.ok); return true; }
+    if (vm) { const k = /тёпл|тепл|warm/.test(vm[2]) ? 'warm' : /делов|business/.test(vm[2]) ? 'calm' : /жив|жвав|lively|нерг|energetic/.test(vm[2]) ? 'lively' : /друж|friendly/.test(vm[2]) ? 'friendly' : /мягк|м.як|soft/.test(vm[2]) ? 'soft' : 'vax'; voice = k; store.set('vx_voice', k); paintCtl(); await ack(t.ok); return true; }
     if (/(включи|увімкни|turn on)\s+камер|camera on/.test(x)) { if (!cam) { camb.click(); await new Promise((ok) => setTimeout(ok, 1200)); } await ack(t.ok); return true; }
     if (/(выключи|вимкни|turn off)\s+камер|camera off/.test(x)) { if (cam) camb.click(); await ack(t.ok); return true; }
     if (/(открой|покажи|відкрий|покажи|open|show)\s+(мой |мій |my )?(город|місто|око|всевидящее око|всевидюче око|city|the city|eye)/.test(x) && H.city) { await ack(t.ok); close(); H.city(); return true; }
@@ -429,6 +487,16 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
       tasks.querySelector('.v-idle')?.remove(); tasks.querySelectorAll('.v-tk').forEach((e) => e.remove());
       for (const x of [...tk.steps].reverse()) { const e = task((x.s === 'done' ? '✓ ' : x.s === 'failed' ? '✕ ' : x.s === 'doing' ? '… ' : '○ ') + x.label); if (x.s === 'done') e.classList.add('v-ok'); if (x.s === 'failed') e.classList.add('v-err'); }
     };
+    // 03.12: a spoken turn goes to the fast voice brain first (/api/voice): it answers in a second and Vax starts talking
+    // at the first phrase. Only real work (or a photo from the camera) goes to the full workspace agent.
+    const fast = cam ? 'fail' : await fastTurn(said, () => clearTimeout(s2t));
+    if (fast === 'done') {
+      clearTimeout(s2t); tasks.querySelectorAll('.v-tk').forEach((e) => e.classList.add('v-ok'));
+      await new Promise((ok) => setTimeout(ok, 500)); // the room echo of VAXO's own voice dies down first
+      if (alive && (mode === 'talk' || mode === 'think')) resume();
+      return;
+    }
+    if (fast === 'work') set('think');
     const tp = H.taskNow ? setInterval(() => { H.taskNow!(true).then((tk) => { if (tk) { clearTimeout(s2t); real(tk); } }).catch(() => {}); }, 1500) : 0;
     const reply = await ask(said + (await frame()));
     clearTimeout(s2t); if (tp) clearInterval(tp);
@@ -439,8 +507,8 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
     const done = task(t.s3); done.classList.add('v-ok');
     if (reply.made) { const b = document.createElement('button'); b.type = 'button'; b.textContent = t.canvas + ' →'; b.onclick = () => { close(); opts.openResult?.(); }; done.append(b); }
     vx.textContent = ''; refresh(); lastReply = reply.text; paintChips(true);
-    set('talk'); await say(reply.text); level = 0;
-    await new Promise((ok) => setTimeout(ok, 700)); // the room echo of VAXO's own voice dies down first
+    emote(reply.made ? 'excited' : emoOf(reply.text)); await say(reply.text); level = 0; setTimeout(() => emote('neutral'), 1500);
+    await new Promise((ok) => setTimeout(ok, 500)); // the room echo of VAXO's own voice dies down first
     if (alive && mode === 'talk') resume();
   }
 
@@ -552,7 +620,7 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
     } catch (e) { tip.textContent = t.camErr + ' (' + ((e as Error)?.name || 'error') + ')'; }
   };
   function close() {
-    alive = false; head.destroy(); clearInterval(clk); stopTalk(); try { recog?.abort(); if (rec?.state === 'recording') rec.stop(); } catch { /* */ } meter?.();
+    alive = false; head.destroy(); pc.destroy(); clearInterval(clk); stopTalk(); try { recog?.abort(); if (rec?.state === 'recording') rec.stop(); } catch { /* */ } meter?.();
     stream?.getTracks().forEach((x) => x.stop()); cam?.getTracks().forEach((x) => x.stop()); mic?.close().catch(() => {}); actx?.close().catch(() => {});
     try { unmount?.(); } catch { /* */ }
     if (d.open) d.close(); d.remove(); opts.onClose?.();

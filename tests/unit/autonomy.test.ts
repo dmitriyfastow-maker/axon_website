@@ -236,7 +236,7 @@ describe('Gemini free tier never receives client texts', () => {
     const r = await handleTts(db, new Request('https://x/api/tts', { method: 'POST', body: JSON.stringify({ text: 'Привет' }) }), 'admin', true, 'env-key');
     expect(r.status).toBe(200);
     const row = db.raw.prepare(`SELECT usd, payer FROM ledger WHERE provider = 'gemini'`).get() as { usd: number; payer: string };
-    expect(row.usd).toBeCloseTo((20 * 0.5 + 50 * 10) / 1e6, 9); expect(row.payer).toBe('platform');
+    expect(row.usd).toBeCloseTo((20 * 0.5 + 50 * 6) / 1e6, 9); expect(row.payer).toBe('platform'); // 03.12: Gemini 3.8 Flash-Lite TTS, $6 / 1M audio tokens
     vi.unstubAllGlobals();
   });
 });

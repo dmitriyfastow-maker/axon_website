@@ -2698,7 +2698,15 @@ const ico = {
       if (!last) return null;
       const made = last.site ? 'site' : last.doc?.app ? 'app' : last.doc ? 'doc' : last.tool ? 'tool' : last.image ? 'image' : '';
       return { text: plain(last.content) + (last.doc && !last.doc.app && !plain(last.content).length ? last.doc.body.slice(0, 900) : ''), made };
-    }, undefined, { first, mount: root, hud: vmHud() }); });
+    }, undefined, { first, mount: root, hud: vmHud(), chat: () => S.cur,
+      // 03.12: a fast spoken turn (/api/voice) is saved on the server; here it joins the open chat on screen too
+      spoken: (chat, q, a) => {
+        if (chat && !S.cur) { S.cur = chat; if (!S.chats.some((x) => x.id === chat)) S.chats.unshift({ id: chat, title: q.replace(/\s+/g, ' ').slice(0, 60) }); drawChats(); }
+        if (chat && S.cur !== chat) return;
+        if (!S.msgs.length) log.replaceChildren();
+        const u: Msg = { role: 'user', content: q }, v: Msg = { role: 'assistant', content: a };
+        S.msgs.push(u, v); drawMsg(u); drawMsg(v);
+      } }); });
     // 20.11: the voice screen shows THIS chat (or project) — its canvas, numbers, talk and the project's other chats.
     function vmHud() {
       const VH = ({ ru: { msgs: 'Сообщений', res: 'Результатов', lv: 'Уровень', proj: 'Проект', none: 'Отдельный разговор', fresh: 'Новый разговор', chats: 'Разговоры проекта' }, ua: { msgs: 'Повідомлень', res: 'Результатів', lv: 'Рівень', proj: 'Проєкт', none: 'Окрема розмова', fresh: 'Нова розмова', chats: 'Розмови проєкту' }, en: { msgs: 'Messages', res: 'Results', lv: 'Level', proj: 'Project', none: 'Separate chat', fresh: 'New chat', chats: 'Project chats' } } as Record<string, Record<string, string>>)[lang] || {};

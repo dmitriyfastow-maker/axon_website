@@ -4,8 +4,17 @@
 import type { DB } from './partner.js';
 import { open as openSealed } from './sitepay.js';
 
-export const VOICES: Record<string, string> = { warm: 'Sulafat', calm: 'Charon', bright: 'Puck', soft: 'Achernar', bold: 'Fenrir' };
-const MODELS = ['gemini-2.5-flash-preview-tts', 'gemini-2.5-flash-tts'];
+// 03.12 (Dmitry: «the voice changes by itself: a robot, then a live one, but female»): ONE constant Vax voice by default —
+// male, lively (Puck) — with one constant short style. The old prompt «Скажи тепло…» glued to every phrase made the
+// voice drift (Google's speech docs: extra prompt text is the most common cause of drift). Other voices only by choice.
+export const VOICES: Record<string, string> = { vax: 'Puck', friendly: 'Achird', lively: 'Sadachbia', calm: 'Charon', warm: 'Sulafat', soft: 'Achernar', bright: 'Puck', bold: 'Fenrir' };
+export const DEFAULT_VOICE = 'vax';
+const STYLE = 'friendly, lively and natural';
+// Gemini 3.8 Flash-Lite TTS (03.12, aistudio.google.com/docs/pricing): $0.50 / 1M text in, $6 / 1M audio out (25 tokens
+// a second) through 31.12.2026 — cheaper than 2.5 Flash TTS ($10) and it streams audio. 2.5 stays as the fallback.
+const FAST = 'gemini-3.8-flash-lite-tts';
+const MODELS = [FAST, 'gemini-2.5-flash-preview-tts', 'gemini-2.5-flash-tts'];
+const OUT_PER_M: Record<string, number> = { [FAST]: 6, 'gemini-2.5-flash-preview-tts': 10, 'gemini-2.5-flash-tts': 10 };
 let cached: { key: string; at: number } | null = null;
 
 export async function geminiKey(db: DB, adminToken?: string, envKey?: string): Promise<string | null> {
@@ -19,10 +28,10 @@ export async function geminiKey(db: DB, adminToken?: string, envKey?: string): P
 export function forgetGeminiKey() { cached = null; }
 /** Gemini 2.5 Flash TTS (ai.google.dev pricing, checked 30.11.2026): $0.50 per 1M text tokens in, $10 per 1M audio tokens
  *  out, 25 audio tokens per second. 16-bit mono PCM at 24 kHz = 48,000 bytes per second. Text: ≥ 1 token per 2 chars. */
-export const ttsUsd = (chars: number, pcmBytes: number, rate = 24000) => (Math.ceil(chars / 2) * 0.5 + (pcmBytes / (rate * 2)) * 25 * 10) / 1e6;
+export const ttsUsd = (chars: number, pcmBytes: number, rate = 24000, outPerM = 10) => (Math.ceil(chars / 2) * 0.5 + (pcmBytes / (rate * 2)) * 25 * outPerM) / 1e6;
 
 /** 16-bit mono PCM → a WAV file the browser can play. */
-function wav(pcm: Uint8Array, rate = 24000): Uint8Array {
+export function wav(pcm: Uint8Array, rate = 24000): Uint8Array {
   const h = new DataView(new ArrayBuffer(44));
   const w = (o: number, s: string) => { for (let i = 0; i < s.length; i++) h.setUint8(o + i, s.charCodeAt(i)); };
   w(0, 'RIFF'); h.setUint32(4, 36 + pcm.length, true); w(8, 'WAVE'); w(12, 'fmt '); h.setUint32(16, 16, true); h.setUint16(20, 1, true);
@@ -32,8 +41,8 @@ function wav(pcm: Uint8Array, rate = 24000): Uint8Array {
 }
 
 export type Spoken = { wav: Uint8Array; inTok: number | null; outTok: number | null; model: string };
-export async function speakText(key: string, text: string, voice: string, style: string): Promise<Spoken | null> {
-  const prompt = `${style}: ${text}`;
+export async function speakText(key: string, text: string, voice: string): Promise<Spoken | null> {
+  const prompt = text; // the transcript only: no style words glued in front (they made the voice drift)
   for (const model of MODELS) {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
@@ -41,10 +50,10 @@ export async function speakText(key: string, text: string, voice: string, style:
     }).catch(() => null);
     if (!r) continue;
     if (r.status === 404) continue;
-    if (!r.ok) return null;
+    if (!r.ok) { lastErr = `${model} ${r.status} ${(await r.text().catch(() => '')).slice(0, 300)}`; continue; }
     const d = (await r.json().catch(() => null)) as { usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number }; candidates?: { content?: { parts?: { inlineData?: { data?: string; mimeType?: string } }[] } }[] } | null;
     const part = d?.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data)?.inlineData;
-    if (!part?.data) return null;
+    if (!part?.data) continue;
     const rate = Number(/rate=(\d+)/.exec(part.mimeType || '')?.[1]) || 24000;
     const bin = Uint8Array.from(atob(part.data), (c) => c.charCodeAt(0));
     const u = d?.usageMetadata;
@@ -52,6 +61,48 @@ export async function speakText(key: string, text: string, voice: string, style:
   }
   return null;
 }
+
+/** Streams one phrase as raw 16-bit 24 kHz mono PCM chunks (Interactions API, stream: true). Resolves once the first audio
+ *  chunk is here; null if none came (the caller then makes the plain request). */
+export async function streamText(key: string, text: string, voice: string, onEnd: (bytes: number) => void): Promise<ReadableStream<Uint8Array> | null> {
+  const r = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify({ model: FAST, input: [{ type: 'user_input', content: [{ type: 'text', text, annotations: [{ type: 'speech_metadata', style: STYLE }] }] }], response_format: { type: 'audio', mime_type: 'audio/l16', sample_rate: 24000 }, generation_config: { speech_config: [{ voice }] }, stream: true }),
+  }).catch(() => null);
+  if (!r?.ok || !r.body) { if (r) lastErr = `stream ${r.status} ${(await r.text().catch(() => '')).slice(0, 400)}`; return null; }
+  const reader = r.body.getReader(), dec = new TextDecoder();
+  let buf = '', bytes = 0, ended = false;
+  const end = () => { if (!ended) { ended = true; onEnd(bytes); } };
+  // the audio chunks of the next SSE lines ([] when the lines had none), null at the end of the stream
+  const pull = async (): Promise<Uint8Array[] | null> => {
+    const { value, done } = await reader.read();
+    if (done) return null;
+    buf += dec.decode(value, { stream: true });
+    const out: Uint8Array[] = [];
+    let i: number;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!line.startsWith('data:')) continue;
+      try {
+        const ev = JSON.parse(line.slice(5)) as { delta?: { type?: string; data?: string } };
+        const d = ev.delta;
+        if (d?.data && (!d.type || d.type === 'audio')) { const b = Uint8Array.from(atob(d.data), (c) => c.charCodeAt(0)); bytes += b.length; out.push(b); }
+      } catch { /* a keep-alive or a non-JSON line */ }
+    }
+    return out;
+  };
+  const first: Uint8Array[] = [];
+  let head = '';
+  for (let n = 0; n < 400 && !first.length; n++) { const c = await pull(); if (c === null) break; first.push(...c); if (!head) head = buf.slice(0, 300); }
+  if (!first.length) { lastErr = 'stream: no audio · ' + (head || buf).slice(0, 300); reader.cancel().catch(() => {}); return null; }
+  return new ReadableStream<Uint8Array>({
+    start(ctl) { for (const c of first) ctl.enqueue(c); },
+    // keep reading until there is audio to hand over: a pull that enqueues nothing is not called again
+    async pull(ctl) { for (;;) { const c = await pull().catch(() => null); if (c === null) { ctl.close(); end(); return; } if (c.length) { for (const x of c) ctl.enqueue(x); return; } } },
+    cancel() { reader.cancel().catch(() => {}); end(); },
+  });
+}
+let lastErr = '';
 
 export async function handleTts(db: DB, request: Request, adminToken: string | undefined, signedIn: boolean, envKey?: string): Promise<Response> {
   if (request.method !== 'POST') return new Response(null, { status: 405 });
@@ -70,24 +121,31 @@ export async function handleTts(db: DB, request: Request, adminToken: string | u
   // reading shows a paid tier (ai_balance.mode = prepaid/postpaid), the browser speaks (501 = the client's own fallback).
   const gm = (await db.prepare(`SELECT mode FROM ai_balance WHERE provider = 'gemini'`).first<{ mode: string | null }>().catch(() => null))?.mode;
   if (gm !== 'prepaid' && gm !== 'postpaid') return new Response(null, { status: 501 });
-  const b = (await request.json().catch(() => ({}))) as { text?: string; voice?: string; lang?: string };
+  const b = (await request.json().catch(() => ({}))) as { text?: string; voice?: string; lang?: string; stream?: boolean; probe?: boolean };
   const text = String(b.text || '').replace(/\s+/g, ' ').trim().slice(0, 700);
   if (!text) return new Response(null, { status: 400 });
-  const voice = VOICES[String(b.voice || 'warm')] || VOICES.warm;
-  const tl = /[іїєґ]/i.test(text) ? 'ua' : /[а-яё]/i.test(text) ? 'ru' : 'en';
-  const style = ({ ru: 'Скажи тепло, живо и по-дружески, как настоящий человек', ua: 'Скажи тепло, жваво й по-дружньому, як справжня людина', en: 'Say it warmly and naturally, like a real person' } as Record<string, string>)[tl] || 'Say it warmly and naturally';
-  const sp = await speakText(key, text, voice, style);
+  const voice = VOICES[String(b.voice || DEFAULT_VOICE)] || VOICES[DEFAULT_VOICE];
+  // Every phrase goes to the ledger at the cost the RESPONSE reports (usageMetadata tokens); without it, from the audio
+  // length.
+  const book = (model: string, chars: number, pcm: number, inTok?: number | null, outTok?: number | null) => {
+    const per = OUT_PER_M[model] ?? 10;
+    const list = inTok != null && outTok != null ? (inTok * 0.5 + outTok * per) / 1e6 : ttsUsd(chars, pcm, 24000, per);
+    return import('./gate.js').then((g) => g.record(db, { provider: 'gemini', op: `tts ${model}`, usd: list, payer: 'platform' })).catch(() => {});
+  };
+  // 03.12: streamed — the first sound starts while the rest of the phrase is still being made.
+  lastErr = '';
+  if (b.stream) {
+    const t0 = Date.now();
+    const st = await streamText(key, text, voice, (bytes) => { void book(FAST, text.length, bytes); }).catch((e) => { lastErr = String(e).slice(0, 300); return null; });
+    if (st) return new Response(st, { headers: { 'Content-Type': 'audio/l16; rate=24000; channels=1', 'Cache-Control': 'no-store', 'X-Tts': `${FAST} first ${Date.now() - t0}ms` } });
+  }
+  const streamErr = lastErr;
+  const sp = await speakText(key, text, voice);
   if (!sp) {
     await import('./monitor.js').then((m) => m.raise(db, 'gemini_tts_down', 'warn', 'Gemini voice did not answer — the browser voice is used instead', 'Checked again on every phrase; key in HQ settings', 'gemini')).catch(() => {});
-    return new Response(null, { status: 502 });
+    return new Response(b.probe ? `${streamErr} || ${lastErr}` : null, { status: 502 });
   }
   await import('./monitor.js').then((m) => m.resolve(db, 'gemini_tts_down')).catch(() => {});
-  const audio = sp.wav;
-  // Every phrase goes to the ledger at the cost the RESPONSE reports (usageMetadata tokens); without it, from the audio
-  // length. On the free tier (no billing account, ai_balance.mode) the real charge is $0 and the list price is kept in
-  // the op name, so a free phrase is never counted as money spent.
-  const list = sp.inTok !== null && sp.outTok !== null ? (sp.inTok * 0.5 + sp.outTok * 10) / 1e6 : ttsUsd(text.length, audio.length - 44);
-  const free = (await db.prepare(`SELECT mode FROM ai_balance WHERE provider = 'gemini'`).first<{ mode: string | null }>().catch(() => null))?.mode === 'free_tier';
-  await import('./gate.js').then((g) => g.record(db, { provider: 'gemini', op: free ? `tts free list $${list.toFixed(6)}` : 'tts', usd: free ? 0 : list, payer: 'platform' })).catch(() => {});
-  return new Response(audio, { headers: { 'Content-Type': 'audio/wav', 'Cache-Control': 'private, max-age=600' } });
+  await book(sp.model, text.length, sp.wav.length - 44, sp.inTok, sp.outTok);
+  return new Response(sp.wav as unknown as BodyInit, { headers: { 'Content-Type': 'audio/wav', 'Cache-Control': 'private, max-age=600', 'X-Tts': sp.model + (b.probe && streamErr ? ' · ' + streamErr.replace(/[^\x20-\x7e]/g, '').slice(0, 300) : '') } });
 }
