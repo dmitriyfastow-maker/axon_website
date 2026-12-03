@@ -9,6 +9,7 @@ import { checkDomains, serveOwnDomain, TARGET } from './domains.js';
 import { handleLead, type LeadEnv, type LeadInput } from '../src/lib/lead.js';
 import { handlePartnerApi, handleRedirect, type DB } from './partner.js';
 import { handleAdminApi, handleFactorySync } from './admin.js';
+import { keyEnv } from './keys.js';
 import { handleChat, type AiBinding } from './chat.js';
 import { draftBrief, logEvent, sweep, type Notify } from './deals.js';
 import { bindReturningClient, handleRoomApi, newRoom } from './rooms.js';
@@ -175,7 +176,7 @@ export default {
     }
     if (url.pathname === '/api/admin' || url.pathname.startsWith('/api/admin/')) {
       if (!env.LEADS) return json(503, { ok: false });
-      return handleAdminApi(env.LEADS, request, env.ADMIN_TOKEN, url.pathname.slice('/api/admin'.length).replace(/^\//, ''), notify, env.AI, !!env.MONO_ACQ_TOKEN);
+      return handleAdminApi(env.LEADS, request, env.ADMIN_TOKEN, url.pathname.slice('/api/admin'.length).replace(/^\//, ''), notify, env.AI, !!env.MONO_ACQ_TOKEN, keyEnv(env as unknown as Record<string, unknown>));
     }
     if (url.pathname === '/api/collab') {
       if (!env.LEADS) return json(503, { ok: false });

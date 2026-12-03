@@ -126,7 +126,7 @@ async function headquarters(db: DB, st: Record<string, string>, leads: Record<st
   const needs: { level: number; icon: string; text: string; go: string }[] = [];
   let trouble: { at?: string } | null = null;
   try { trouble = st.claude_trouble || st.claude_trouble_last ? JSON.parse(st.claude_trouble || st.claude_trouble_last) : null; } catch { /* ignore */ }
-  if (trouble?.at && Date.now() - Date.parse(trouble.at) < 3 * 864e5) needs.push({ level: 1, icon: '🔋', text: 'Баланс Claude API закончился — клиенты получают ответы попроще. Пополните на console.anthropic.com', go: 'quality' });
+  if (trouble?.at && Date.now() - Date.parse(trouble.at) < 3 * 864e5) needs.push({ level: 1, icon: '🔋', text: 'Баланс Claude API закончился — клиенты получают ответы попроще. Пополните на console.anthropic.com', go: 'keys' });
   if (claude.questions) needs.push({ level: 1, icon: '❓', text: `${claude.questions} вопрос(ов) от Claude ждут «да / нет»`, go: 'claude' });
   if (leads.fresh) needs.push({ level: 2, icon: '🎯', text: `${leads.fresh} новых заявок без ответа`, go: 'leads' });
   if (t.failed) needs.push({ level: 2, icon: '⚠️', text: `${t.failed} задач VAX за неделю не получились — посмотрите, что пошло не так`, go: 'quality' });
@@ -163,7 +163,7 @@ async function answerOffer(db: DB, id: string, yes: boolean) {
 }
 
 /** /api/admin, /api/admin/lead/<id>, /api/admin/partner/<id> */
-export async function handleAdminApi(db: DB, request: Request, token: string | undefined, path: string, notify: Notify, ai?: AiBinding, card = false): Promise<Response> {
+export async function handleAdminApi(db: DB, request: Request, token: string | undefined, path: string, notify: Notify, ai?: AiBinding, card = false, keysEnv: Record<string, unknown> = {}): Promise<Response> {
   const me = await whoIs(db, request, token);
   if (!me) return json(401, { ok: false });
   const sec = sectionOf(path);
@@ -279,6 +279,35 @@ export async function handleAdminApi(db: DB, request: Request, token: string | u
   // HQ structure edited in place (Dmitry 15.11): order of tabs and blocks, hidden ones, own titles.
   // The Claude API key (16.11): the owner pastes it once in the HQ; checked with Anthropic, kept encrypted, never shown back.
   // The Google AI key for live voices (20.11): pasted once in the HQ, checked with Google, kept sealed, never shown back.
+  // 03.12 «🔑 Ключи и подключения»: every key's state in one list (never the values) + «Проверить» with one tiny request.
+  if (path === 'keys' && request.method === 'GET') {
+    const { keyStatus } = await import('./keys.js');
+    const check = new URL(request.url).searchParams.get('check');
+    if (!check) return json(200, { ok: true, keys: keyStatus(await settings(db), keysEnv) });
+    const sealed = async (k: string) => { const v = (await db.prepare('SELECT value FROM settings WHERE key = ?').bind(k).first<{ value: string }>().catch(() => null))?.value; return v && token ? await openSealed(token, v).catch(() => null) : null; };
+    const env = (k: string) => (typeof keysEnv[k] === 'string' && (keysEnv[k] as string).trim()) || null;
+    if (check === 'gemini') {
+      const key = env('GEMINI_API_KEY') || await sealed('gemini_key');
+      if (!key) return json(200, { ok: false, error: 'no-key' });
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', { headers: { 'x-goog-api-key': key } }).catch(() => null);
+      return json(200, { ok: !!r?.ok, status: r?.status ?? 0, text: r?.ok ? 'Google принял ключ.' : 'Google не принял ключ.' });
+    }
+    if (check === 'claude' || check === 'claude-test') {
+      const key = check === 'claude' ? env('ANTHROPIC_API_KEY') || await sealed('anthropic_key') : env('ANTHROPIC_KEY_TEST') || await sealed('anthropic_key_test');
+      if (!key) return json(200, { ok: false, error: 'no-key' });
+      if (check === 'claude-test') {
+        const r = await fetch('https://api.anthropic.com/v1/models', { headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' } }).catch(() => null);
+        return json(200, { ok: !!r?.ok, status: r?.status ?? 0, text: r?.ok ? 'Anthropic принял ключ.' : 'Anthropic не принял ключ.' });
+      }
+      // the main key: one tiny real answer proves both the key and the balance
+      const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 5, messages: [{ role: 'user', content: 'Ответь одним словом: работает?' }] }) }).catch(() => null);
+      await recordClaude(db, 'claude-haiku-5-5', r, 'admin');
+      const d = r ? await r.json().catch(() => null) as { error?: { message?: string } } | null : null;
+      const low = /credit|balance/i.test(d?.error?.message || '');
+      return json(200, { ok: !!r?.ok, status: r?.status ?? 0, text: r?.ok ? 'Ключ работает, на счёте есть деньги.' : low ? 'Ключ верный, но на счёте Anthropic нет денег — пополните console.anthropic.com → Billing.' : 'Anthropic не принял ключ.' });
+    }
+    return json(400, { ok: false, error: 'check' });
+  }
   if (path === 'gemini-key') {
     const at = async () => (await db.prepare("SELECT value FROM settings WHERE key = 'gemini_key_at'").first<{ value: string }>().catch(() => null))?.value || null;
     if (request.method === 'POST') {
@@ -294,7 +323,7 @@ export async function handleAdminApi(db: DB, request: Request, token: string | u
       await notify('🎙 Живые голоса VAXO подключены из Штаба.').catch(() => {});
       return json(200, { ok: true, at: await at() });
     }
-    return json(200, { ok: true, at: await at() });
+    return json(200, { ok: true, at: await at(), env: typeof keysEnv.GEMINI_API_KEY === 'string' && !!keysEnv.GEMINI_API_KEY });
   }
   if (path === 'claude-key') {
     const at = async () => (await db.prepare("SELECT value FROM settings WHERE key = 'anthropic_key_at'").first<{ value: string }>().catch(() => null))?.value || null;

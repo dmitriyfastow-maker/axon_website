@@ -37,36 +37,48 @@ import Base from '../layouts/Base.astro';
       </details>
     </div>
     <div data-app hidden>
-      <nav class="tabs grouped" aria-label="Разделы">
-        <div class="groups">
-          <button type="button" data-group="home" aria-pressed="true">🏠 Главное <span class="pill" data-gn="home" hidden></span></button>
-          <button type="button" data-group="clients" aria-pressed="false">💬 Клиенты <span class="pill" data-gn="clients" hidden></span></button>
-          <button type="button" data-group="yes" aria-pressed="false">✅ Ждёт вас <span class="pill" data-gn="yes" hidden></span></button>
-          <button type="button" data-group="content" aria-pressed="false">🎬 Видео и соцсети <span class="pill" data-gn="content" hidden></span></button>
-          <button type="button" data-group="money" aria-pressed="false">💰 Деньги и партнёры <span class="pill" data-gn="money" hidden></span></button>
-          <button type="button" data-group="system" aria-pressed="false">⚙️ Система <span class="pill" data-gn="system" hidden></span></button>
-        </div>
+      <div class="navbar"><button type="button" class="ghost" data-navtoggle aria-expanded="false">☰ Разделы</button> <b data-navcur></b></div>
+      <nav class="side" aria-label="Разделы" data-side>
+        <input type="search" class="nsearch" placeholder="🔍 Поиск: «ключ», «выплаты», «gemini»…" data-nsearch aria-label="Поиск по разделам" />
+        <div class="nhits mut" data-nhits hidden></div>
         <div class="subs">
-          <button type="button" data-view="today" data-g="home" aria-pressed="true">📊 Обзор <span class="pill" data-n="today" hidden></span></button>
-          <button type="button" data-view="stats" data-g="home" aria-pressed="false">📈 Аналитика</button>
-          <button type="button" data-view="plan" data-g="home" aria-pressed="false">🔮 Планы и прогноз</button>
-          <button type="button" data-view="chats" data-g="clients" aria-pressed="false">💬 Переписки <span class="pill" data-n="chats" hidden></span></button>
-          <button type="button" data-view="leads" data-g="clients" aria-pressed="false">📋 Все заявки</button>
-          <button type="button" data-view="outbox" data-g="yes" aria-pressed="false">✅ Ваше «да» и рассылки <span class="pill" data-n="outbox" hidden></span></button>
-          <button type="button" data-view="claude" data-g="yes" aria-pressed="false">🧠 Вопросы и задачи Claude <span class="pill" data-n="claude" hidden></span></button>
-          <button type="button" data-view="video" data-g="content" aria-pressed="false">🎬 Видеозаводы</button>
-          <button type="button" data-view="social" data-g="content" aria-pressed="false">📣 Соцсети</button>
-          <button type="button" data-view="cartoon" data-g="content" aria-pressed="false">🦝 Мультик</button>
-          <button type="button" data-view="fin" data-g="money" aria-pressed="false">💰 Деньги</button>
-          <button type="button" data-view="econ" data-g="money" aria-pressed="false">📊 Экономика</button>
-          <button type="button" data-view="pay" data-g="money" aria-pressed="false">💸 Выплаты <span class="pill" data-n="pay" hidden></span></button>
-          <button type="button" data-view="team" data-g="money" aria-pressed="false">👥 Партнёры <span class="pill" data-n="team" hidden></span></button>
-          <button type="button" data-view="links" data-g="system" aria-pressed="false">🔗 Ссылки и вход как клиент</button>
-          <button type="button" data-view="quality" data-g="system" aria-pressed="false">🎯 Качество VAX</button>
-          <button type="button" data-view="work" data-g="system" aria-pressed="false">📋 Вся работа Claude</button>
-          <button type="button" data-view="auto" data-g="system" aria-pressed="false">🤖 Автопилот</button>
-          <button type="button" data-view="access" data-g="system" aria-pressed="false" hidden>🔐 Доступы</button>
-          <button type="button" data-view="help" data-g="system" aria-pressed="false">❓ Как это работает</button>
+        <div class="ngroup" data-group="home"><div class="nhead">📍 Сегодня <span class="pill" data-gn="home" hidden></span></div>
+          <button type="button" data-view="today" data-g="home" data-kw="обзор что требует вас сводка дела" aria-pressed="false">Главное сегодня <span class="pill" data-n="today" hidden></span></button>
+          <button type="button" data-view="plan" data-g="home" data-kw="план цели прогноз" aria-pressed="false">Планы и прогноз</button>
+          <button type="button" data-view="stats" data-g="home" data-kw="посещения визиты воронка источники страны клики" aria-pressed="false">Аналитика сайта</button>
+        </div>
+        <div class="ngroup" data-group="clients"><div class="nhead">💬 Клиенты и сделки <span class="pill" data-gn="clients" hidden></span></div>
+          <button type="button" data-view="chats" data-g="clients" data-kw="чат клиенты ответить сообщения" aria-pressed="false">Переписки <span class="pill" data-n="chats" hidden></span></button>
+          <button type="button" data-view="leads" data-g="clients" data-kw="заявки лиды сделки клиенты поиск" aria-pressed="false">Все заявки</button>
+        </div>
+        <div class="ngroup" data-group="money"><div class="nhead">💰 Деньги <span class="pill" data-gn="money" hidden></span></div>
+          <button type="button" data-view="fin" data-g="money" data-kw="доход расход налоги фоп счета инвойсы оплата" aria-pressed="false">Деньги и налоги ФОП</button>
+          <button type="button" data-view="econ" data-g="money" data-kw="юнит экономика расходы окупаемость маржа рефералы" aria-pressed="false">Экономика</button>
+          <button type="button" data-view="pay" data-g="money" data-kw="выплаты начисления комиссия" aria-pressed="false">Выплаты партнёрам <span class="pill" data-n="pay" hidden></span></button>
+        </div>
+        <div class="ngroup" data-group="ai"><div class="nhead">🔑 ИИ и ключи <span class="pill" data-gn="ai" hidden></span></div>
+          <button type="button" data-view="keys" data-g="ai" data-kw="ключ ключи api gemini google claude anthropic голос голоса telegram resend баланс пополнить монобанк creem paddle секрет подключить" aria-pressed="false">Ключи и подключения <span class="pill" data-n="keys" hidden></span></button>
+          <button type="button" data-view="quality" data-g="ai" data-kw="качество задачи успех ии цена" aria-pressed="false">Качество VAX</button>
+        </div>
+        <div class="ngroup" data-group="partners"><div class="nhead">🤝 Партнёры <span class="pill" data-gn="partners" hidden></span></div>
+          <button type="button" data-view="team" data-g="partners" data-kw="партнёры менеджеры анкеты команда" aria-pressed="false">Партнёры и менеджеры <span class="pill" data-n="team" hidden></span></button>
+        </div>
+        <div class="ngroup" data-group="content"><div class="nhead">🎬 Контент и соцсети <span class="pill" data-gn="content" hidden></span></div>
+          <button type="button" data-view="video" data-g="content" data-kw="видео ролики завод рилсы tiktok youtube" aria-pressed="false">Видеозаводы</button>
+          <button type="button" data-view="social" data-g="content" data-kw="instagram discord threads соцсети посты" aria-pressed="false">Соцсети</button>
+          <button type="button" data-view="cartoon" data-g="content" data-kw="мультик серии енот vax roxy" aria-pressed="false">Мультик</button>
+        </div>
+        <div class="ngroup" data-group="claude"><div class="nhead">🧠 Работа Claude <span class="pill" data-gn="claude" hidden></span></div>
+          <button type="button" data-view="claude" data-g="claude" data-kw="claude вопросы задачи поручить чат" aria-pressed="false">Чат и вопросы Claude <span class="pill" data-n="claude" hidden></span></button>
+          <button type="button" data-view="outbox" data-g="claude" data-kw="да одобрить рассылки отправить публикации" aria-pressed="false">Ждёт вашего «да» <span class="pill" data-n="outbox" hidden></span></button>
+          <button type="button" data-view="work" data-g="claude" data-kw="работа отчёт черновики документы" aria-pressed="false">Вся работа Claude</button>
+        </div>
+        <div class="ngroup" data-group="system"><div class="nhead">⚙️ Настройки <span class="pill" data-gn="system" hidden></span></div>
+          <button type="button" data-view="auto" data-g="system" data-kw="автопилот сводка уведомить условия переключатели" aria-pressed="false">Автопилот</button>
+          <button type="button" data-view="access" data-g="system" data-kw="доступ пригласить сотрудник роли" aria-pressed="false" hidden>Доступы</button>
+          <button type="button" data-view="links" data-g="system" data-kw="ссылки тестовый аккаунт пароль логин клиент войти решения документы" aria-pressed="false">Ссылки и тестовые входы</button>
+          <button type="button" data-view="help" data-g="system" data-kw="помощь справка кто что видит" aria-pressed="false">Как это работает</button>
+        </div>
         </div>
       </nav>
 
@@ -75,6 +87,7 @@ import Base from '../layouts/Base.astro';
           <h2>Что происходит <small class="mut">за 7 дней, без ботов и тестов</small></h2>
           <div class="hq-n" data-hq-n></div>
           <h2>Что требует вас</h2>
+          <div class="hq-need" data-hq-keys></div>
           <div class="hq-need" data-hq-need></div>
           <h2 data-hq-offer-h>Что VAX сделает сам <small class="mut">нажмите «Да» — выключить можно в «🤖 Автопилот»</small></h2>
           <div class="hq-need" data-hq-offer></div>
@@ -85,24 +98,6 @@ import Base from '../layouts/Base.astro';
           <form class="say" data-ask><textarea name="q" rows="1" placeholder="Спросите помощника — например: «что сделать сегодня, чтобы быстрее получить первую оплату?»"></textarea><button class="cta">Спросить</button><button type="button" class="ghost" data-hlp-do title="Отправить как задачу: я поменяю этот раздел и отчитаюсь в «🧠 Claude»">✏️ Поручить изменить</button></form>
           <div class="assist-a" data-ask-a hidden></div>
         </section>
-        <form class="card keycard" data-ckey hidden>
-          <b>🔑 Подключите Claude API — тогда Vax отвечает клиентам на уровне Claude</b>
-          <small class="mut">Ключ создаётся на console.anthropic.com → API Keys (начинается с sk-ant-). Вставьте сюда — сайт сам проверит его и сохранит в зашифрованном виде. Пошагово: claude.ai/artifact/M1uZu5Z8qU9wmciN5rYD72</small>
-          <div class="two"><input name="key" type="password" placeholder="sk-ant-…" autocomplete="off" required /><button class="cta">Подключить</button></div>
-          <small class="mut" data-ckey-msg></small>
-        </form>
-        <form class="card keycard" data-tkey>
-          <b>🧪 Тестовый ключ Claude (рабочее пространство vaxo-test, лимит $8)</b>
-          <small class="mut">Нужен только для проверок в тестовом аккаунте test-ultra: они идут через этот ключ и его лимит, а клиенты — через основной. Console → API Keys → «Создать ключ» → рабочее пространство vaxo-test. Вставьте сюда — сайт проверит и сохранит его в зашифрованном виде.</small>
-          <div class="two"><input name="key" type="password" placeholder="sk-ant-…" autocomplete="off" required /><button class="cta">Сохранить</button></div>
-          <small class="mut" data-tkey-msg></small>
-        </form>
-        <form class="card keycard" data-gkey hidden>
-          <b>🎙 Ключ Google для живых голосов VAXO</b>
-          <small class="mut">Ключ уже создан в Google AI Studio (aistudio.google.com/apikey, аккаунт Vaxo) — нажмите там «Копировать» и вставьте сюда. Сайт проверит его у Google и сохранит в зашифрованном виде.</small>
-          <div class="two"><input name="key" type="password" placeholder="AIza…" autocomplete="off" required /><button class="cta">Подключить</button></div>
-          <small class="mut" data-gkey-msg></small>
-        </form>
         <form class="say" data-say>
           <textarea name="text" rows="1" placeholder="Скажите Claude, что сделать или изменить — например: «сделай 3 ролика про кофейни» или «перестань писать партнёрам по выходным»"></textarea>
           <button class="cta">Отправить Claude</button>
@@ -252,6 +247,16 @@ import Base from '../layouts/Base.astro';
         <div class="table"><table><thead><tr><th>Партнёр</th><th>Клиент</th><th>За что</th><th>Сделка</th><th>%</th><th>К выплате</th><th>Статус</th><th></th></tr></thead><tbody data-pay></tbody></table></div>
       </section>
 
+      <section data-panel="keys" hidden>
+        <p class="hint">Все ключи и подключения сайта в одном месте. Зелёный — подключено (ключ лежит в секретах сервера или вставлен здесь), серый — не подключено. Сами ключи никогда не показываются — только «подключено», откуда и когда. «Проверить» делает один крошечный запрос с ключом.</p>
+        <div class="keys" data-keys><p class="mut">Загружаю…</p></div>
+        <h2>Балансы ИИ</h2>
+        <p class="hint">Сколько денег на счетах ИИ по последней сверке и сколько уходит в день. Сверка сама идёт каждый день; пополнения делаете только вы.</p>
+        <div class="keys" data-reserve><p class="mut">Загружаю…</p></div>
+        <h2>Тревоги сторожа</h2>
+        <div data-health><p class="mut">Загружаю…</p></div>
+      </section>
+
       <section data-panel="quality" hidden>
         <h2>🎯 Качество VAX</h2>
         <p class="mut">Каждая задача клиента проверяется сервером: сделан ли результат на самом деле, не оборван ли он, не обещание ли это вместо работы. Здесь доля успешных задач по типам за 7 дней и реальная цена ИИ.</p>
@@ -319,7 +324,7 @@ import Base from '../layouts/Base.astro';
       <section data-panel="help" hidden class="help">
         <h2>Кто что видит</h2>
         <div class="table"><table><thead><tr><th>Кто</th><th>Где</th><th>Видит</th><th>Может</th></tr></thead><tbody>
-          <tr><td><b>Вы</b></td><td>vaxogroup.com/admin/ (ключ)</td><td>Всё: заявки, все чаты, партнёров, выплаты, мультик, ссылки</td><td>Публиковать и назначать заявки, писать клиентам, одобрять менеджеров, отмечать выплаты</td></tr>
+          <tr><td><b>Вы</b></td><td>vaxogroup.com/admin/ (вход через Google)</td><td>Всё: заявки, все чаты, партнёров, выплаты, мультик, ссылки</td><td>Публиковать и назначать заявки, писать клиентам, одобрять менеджеров, отмечать выплаты</td></tr>
           <tr><td><b>Менеджер клиентов</b> (одобренный партнёр)</td><td>Кабинет → «Клиенты агентства»</td><td>Только своих клиентов и описания новых заявок</td><td>Брать клиентов, переписываться от имени Vaxo с подписью «Имя · Account Manager», назначать созвоны, вести этапы</td></tr>
           <tr><td><b>Партнёр</b></td><td>Кабинет партнёра</td><td>Свои ссылки, клики, заявки, команду, начисления</td><td>Делиться ссылками, учиться, подать анкету менеджера</td></tr>
           <tr><td><b>Клиент</b></td><td>Личный чат проекта (ссылка после заявки)</td><td>Свой проект: этап, менеджера, переписку</td><td>Писать менеджеру в любое время</td></tr>
@@ -417,14 +422,16 @@ import Base from '../layouts/Base.astro';
   }
 
   let me: R = { sections: [] };
+  // which server section a menu item belongs to (the server checks the same)
+  const secOf = (v: string) => (v === 'keys' ? 'access' : v === 'outbox' || v === 'social' || v === 'video' || v === 'quality' ? 'work' : v === 'econ' ? 'fin' : v);
   // What this person may see: tabs outside their sections are hidden (the server checks it too).
   async function loadMe() {
     const r = await api('/me').catch(() => null);
     if (!r?.ok) return;
     me = r.me;
     $('[data-who]').textContent = me.role === 'owner' ? '' : `· ${me.name} (${me.role_name})`;
-    $$<HTMLButtonElement>('[data-view]').forEach((b) => { const v = b.dataset.view!; b.hidden = v !== 'help' && !(me.sections as string[]).includes(v === 'access' ? 'access' : v === 'outbox' || v === 'social' || v === 'video' || v === 'quality' ? 'work' : v === 'econ' ? 'fin' : v); });
-    if ((me.sections as string[]).includes('access')) loadAccess();
+    $$<HTMLButtonElement>('[data-view]').forEach((b) => { const v = b.dataset.view!; b.hidden = v !== 'help' && !(me.sections as string[]).includes(secOf(v)); });
+    if ((me.sections as string[]).includes('access')) { loadAccess(); loadKeys(); if (!$('[data-panel="keys"]').hidden) loadReserve(); }
   }
 
   const PROC_LIGHT = (bad: boolean, warn: boolean) => (bad ? 'r' : warn ? 'y' : 'g');
@@ -471,7 +478,7 @@ import Base from '../layouts/Base.astro';
       const N = H.numbers;
       const tiles: [string, string][] = [['Визиты сайта', String(N.visitors)], ['Начали задачу в VAX', String(N.tasks)], ['Новые клиенты', String(N.clients)], ['Деньги', uah(N.uah)], ['Задачи VAX выполнены', N.done_pct == null ? '—' : N.done_pct + '%']];
       $('[data-hq-n]').replaceChildren(...tiles.map(([t, v]) => el('div', { class: 'kpi' }, el('small', {}, t), el('b', {}, v))));
-      const needs = ((H.needs || []) as { icon: string; text: string; go: string }[]).filter((n) => (me.sections as string[]).includes(n.go));
+      const needs = ((H.needs || []) as { icon: string; text: string; go: string }[]).filter((n) => (me.sections as string[]).includes(secOf(n.go)));
       $('[data-hq-need]').replaceChildren(...(needs.length ? needs.map((n) => el('button', { type: 'button', class: 'need', onclick: () => show(n.go) }, el('span', {}, n.icon), el('b', {}, n.text), el('i', {}, '→')))
         : [el('p', { class: 'mut' }, '✨ Сейчас от вас ничего не нужно — VAX и Claude работают сами.')]));
       const offers = (H.offers || []) as { id: string; icon: string; text: string; why: string }[];
@@ -1217,22 +1224,14 @@ import Base from '../layouts/Base.astro';
     $('[data-decisions]').replaceChildren(...((hq.decisions || []) as R[]).map((d) => el('li', {}, el('a', { href: d.url, target: '_blank', rel: 'noopener' }, d.t))));
   }
 
-  // Grouped menu (01.11): 6 groups on top, the group's sections below. A group's badge = sum of its sections' badges.
-  const pickGroup = (g: string, view?: string) => {
-    $$<HTMLButtonElement>('[data-group]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.group === g)));
-    $$<HTMLButtonElement>('[data-view]').forEach((x) => x.classList.toggle('off', x.dataset.g !== g));
-    const first = view ? $<HTMLButtonElement>(`[data-view="${view}"]`) : $$<HTMLButtonElement>(`[data-view][data-g="${g}"]`).find((x) => !x.hidden);
-    first?.click();
-  };
-  $$<HTMLButtonElement>('[data-group]').forEach((b) => b.addEventListener('click', () => pickGroup(b.dataset.group!)));
+  // Menu groups (03.12): a group's badge = sum of its sections' badges; a group with no allowed sections is hidden.
   const rollup = () => $$<HTMLElement>('[data-gn]').forEach((gp) => {
     const n = $$<HTMLElement>(`[data-view][data-g="${gp.dataset.gn}"]:not([hidden]) [data-n]`).filter((x) => !x.hidden).reduce((t, x) => t + (parseInt(x.textContent || '0') || 0), 0);
     gp.hidden = !n; gp.textContent = String(n);
-    const gb = gp.closest<HTMLButtonElement>('[data-group]')!;
+    const gb = gp.closest<HTMLElement>('[data-group]')!;
     gb.hidden = !$$<HTMLElement>(`[data-view][data-g="${gb.dataset.group}"]`).some((x) => !x.hidden);
   });
   setInterval(rollup, 1500);
-  pickGroup('home', 'today');
   $$<HTMLButtonElement>('[data-testc]').forEach((b) => b.addEventListener('click', async () => {
     const w = window.open('', '_blank');
     const r = await api('/test-client', { lang: 'ru', kind: b.dataset.testc }).catch(() => null);
@@ -1270,9 +1269,6 @@ import Base from '../layouts/Base.astro';
   setInterval(() => { if (!$('[data-panel="video"]').hidden) loadFactory(); }, 20000);
   $$<HTMLButtonElement>('[data-view]').forEach((b) => b.addEventListener('click', () => {
     $$('[data-view]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    // Jumping to a section from elsewhere (e.g. a card link) also switches its group.
-    $$<HTMLButtonElement>('[data-group]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.group === b.dataset.g)));
-    $$<HTMLButtonElement>('[data-view]').forEach((x) => x.classList.toggle('off', x.dataset.g !== b.dataset.g));
     $$<HTMLElement>('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== b.dataset.view));
     if (b.dataset.view === 'video') loadFactory();
   }));
@@ -1426,7 +1422,7 @@ import Base from '../layouts/Base.astro';
       return out;
     };
     const apply = () => {
-      if (lay.subs) lay.subs.forEach((v) => { const b = subsBox.querySelector(`[data-view="${v}"]`); if (b) subsBox.append(b); });
+      if (lay.subs) lay.subs.forEach((v) => { const b = subsBox.querySelector(`[data-view="${v}"]`); if (b) b.parentElement!.append(b); });
       subsBox.querySelectorAll<HTMLElement>('[data-view]').forEach((b) => { const v = b.dataset.view!; b.classList.toggle('lhide', !!lay.hide?.includes(v)); if (lay.names?.['v:' + v]) { const pill = b.querySelector('.pill'); b.textContent = lay.names['v:' + v] + ' '; if (pill) b.append(pill); } });
       document.querySelectorAll<HTMLElement>('[data-panel]').forEach((panel) => {
         const bl = blocksOf(panel), order = lay.blocks?.[panel.dataset.panel!];
@@ -1446,7 +1442,7 @@ import Base from '../layouts/Base.astro';
         b.draggable = true;
         b.ondragstart = (e) => e.dataTransfer?.setData('text/hq-tab', b.dataset.view!);
         b.ondragover = (e) => e.preventDefault();
-        b.ondrop = (e) => { e.preventDefault(); const v = e.dataTransfer?.getData('text/hq-tab'); const from = v && subsBox.querySelector(`[data-view="${v}"]`); if (from && from !== b) { subsBox.insertBefore(from, b); lay.subs = [...subsBox.querySelectorAll<HTMLElement>('[data-view]')].map((x) => x.dataset.view!); save(); } };
+        b.ondrop = (e) => { e.preventDefault(); const v = e.dataTransfer?.getData('text/hq-tab'); const from = v && subsBox.querySelector(`[data-view="${v}"]`); if (from && from !== b && from.parentElement === b.parentElement) { b.parentElement!.insertBefore(from, b); lay.subs = [...subsBox.querySelectorAll<HTMLElement>('[data-view]')].map((x) => x.dataset.view!); save(); } };
         const eye = el('span', { class: 'etool', title: 'Скрыть / показать' }, lay.hide?.includes(b.dataset.view!) ? '🙈' : '👁');
         eye.onclick = (e: Event) => { e.stopPropagation(); const v = b.dataset.view!; lay.hide = lay.hide || []; lay.hide = lay.hide.includes(v) ? lay.hide.filter((x) => x !== v) : [...lay.hide, v]; save(); apply(); tools(true); };
         const ren = el('span', { class: 'etool', title: 'Переименовать' }, '✎');
@@ -1470,48 +1466,106 @@ import Base from '../layouts/Base.astro';
     btn.onclick = () => { on = !on; btn.textContent = on ? '✓ Готово' : '✏️ Настроить'; tools(on); };
   }
 
-  // Claude API key card: shown until a key is connected.
-  {
-    const f = document.querySelector<HTMLFormElement>('[data-ckey]')!;
-    const msg = document.querySelector<HTMLElement>('[data-ckey-msg]')!;
-    api('/claude-key').then((r: any) => { if (r?.ok && !r.at) f.hidden = false; }).catch(() => {});
-    f.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const key = String(new FormData(f).get('key') || '').trim();
-      msg.textContent = 'Проверяю ключ у Anthropic…';
-      const r: any = await api('/claude-key', { key }).catch(() => null);
-      if (r?.ok) { msg.textContent = '✅ Подключено. Клиенты теперь получают ответы Claude.'; f.reset(); setTimeout(() => { f.hidden = true; }, 4000); }
-      else msg.textContent = r?.error === 'format' ? 'Это не похоже на ключ: он начинается с sk-ant-.' : 'Anthropic не принял ключ: проверьте, что он скопирован целиком и на счёте есть деньги.';
-    });
+  // 03.12 «🔑 Ключи и подключения»: one place for every key — connected or not, from where, since when, «Проверить»,
+  // «Заменить ключ». Keys in server secrets count as connected (the owner is never asked to paste them again).
+  const PASTE: Record<string, { path: string; scope?: string; ph: string; bad: string }> = {
+    claude: { path: '/claude-key', ph: 'sk-ant-…', bad: 'Это не похоже на ключ Claude: он начинается с sk-ant-.' },
+    'claude-test': { path: '/claude-key', scope: 'test', ph: 'sk-ant-…', bad: 'Это не похоже на ключ Claude: он начинается с sk-ant-.' },
+    gemini: { path: '/gemini-key', ph: 'AIza…', bad: 'Это не похоже на ключ Google: он начинается с AIza.' },
+  };
+  const dateRu = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) : '');
+  async function loadKeys() {
+    if (!(me.sections as string[]).includes('access')) return;
+    if ($$<HTMLInputElement>('[data-keys] input').some((i) => i.value)) return; // do not wipe a key being typed
+    const r = await api('/keys').catch(() => null);
+    const box = $('[data-keys]');
+    if (!r?.ok) { box.replaceChildren(el('p', { class: 'mut' }, 'Не получилось загрузить — нажмите «Обновить».')); return; }
+    const rows = r.keys as R[];
+    const missing = rows.filter((k) => k.needed);
+    const pill = $('[data-n="keys"]'); pill.hidden = !missing.length; pill.textContent = String(missing.length);
+    $('[data-hq-keys]').replaceChildren(...missing.map((k) => el('button', { type: 'button', class: 'need', onclick: () => show('keys') }, el('span', {}, '🔑'), el('b', {}, `Не подключено: ${k.name}`), el('i', {}, '→'))));
+    box.replaceChildren(...rows.map((k) => {
+      const src = !k.connected ? 'не подключено' : k.source === 'secret' ? 'в секретах сервера' : `вставлен в Штабе${k.at ? ' ' + dateRu(k.at) : ''}`;
+      const out = el('small', { class: 'mut' });
+      const check = k.check && k.connected ? el('button', { type: 'button', class: 'ghost sm', onclick: async (e: Event) => {
+        const b = e.currentTarget as HTMLButtonElement; b.disabled = true; out.textContent = 'Проверяю…';
+        const c = await api('/keys?check=' + k.id).catch(() => null);
+        out.textContent = c?.ok ? '✅ ' + c.text : '❌ ' + (c?.text || (c?.error === 'no-key' ? 'Ключ не найден.' : 'Не получилось проверить.')); b.disabled = false;
+      } }, 'Проверить') : null;
+      const P = k.paste ? PASTE[k.paste] : null;
+      const form = P ? el('form', { class: 'kform' }, el('input', { name: 'key', type: 'password', placeholder: P.ph, autocomplete: 'off', required: true }), el('button', { class: k.connected ? 'ghost' : 'cta' }, k.connected ? 'Заменить' : 'Подключить')) as HTMLFormElement : null;
+      if (form && P) form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const key = String(new FormData(form).get('key') || '').trim();
+        out.textContent = 'Проверяю ключ…';
+        const res = await api(P.path, P.scope ? { key, scope: P.scope } : { key }).catch(() => null);
+        if (res?.ok) { out.textContent = '✅ Сохранено.'; form.reset(); setTimeout(loadKeys, 1500); }
+        else out.textContent = res?.error === 'format' ? P.bad : '❌ Ключ не принят: скопируйте его целиком и проверьте, что на счёте есть деньги.';
+      });
+      const repl = form && k.connected ? el('details', { class: 'krepl' }, el('summary', {}, 'Заменить ключ'), form) : form;
+      if (k.connected && k.source === 'secret' && form) (repl as HTMLElement).append(el('small', { class: 'mut' }, 'Сейчас работает ключ из секретов сервера — он главнее вставленного здесь.'));
+      return el('div', { class: 'card kcard ' + (k.connected ? 'on' : k.needed ? 'need' : 'off') },
+        el('div', { class: 'kh' }, el('span', { class: 'kdot' }), el('b', {}, `${k.icon} ${k.name}`), el('span', { class: 'kst' }, k.connected ? 'Подключено' : 'Не подключено')),
+        el('p', {}, k.what), el('small', { class: 'mut' }, `Где: ${src}. Где взять: ${k.how}`),
+        el('div', { class: 'row' }, check, out), repl);
+    }));
+  }
+  async function loadReserve() {
+    if (!(me.sections as string[]).includes('access')) return;
+    const r = await api('/reserve').catch(() => null);
+    if (!r?.ok) { $('[data-reserve]').replaceChildren(el('p', { class: 'mut' }, 'Не получилось загрузить балансы.')); $('[data-health]').replaceChildren(); return; }
+    const BILL: R = { prepaid: 'предоплата', postpaid: 'постоплата', free_tier: 'бесплатный тариф', included: 'входит в тариф' };
+    $('[data-reserve]').replaceChildren(...((r.providers || []) as R[]).map((p) => el('div', { class: 'card kcard on' },
+      el('div', { class: 'kh' }, el('b', {}, p.name), el('span', { class: 'kst' }, BILL[p.billing] || p.billing || '')),
+      el('p', {}, p.confirmed ? `На счёте по сверке ${dateRu(p.confirmed.at)}: $${p.confirmed.usd}` : 'Баланс ещё не сверяли'),
+      el('small', { class: 'mut' }, `Потрачено в этом месяце $${p.spentMonth ?? 0} · в среднем $${p.burnPerDay ?? 0} в день${p.estimated != null ? ` · осталось примерно $${Math.round(p.estimated * 100) / 100}` : ''}`))));
+    const ev = (r.health?.events || []) as R[];
+    const SEV: R = { critical: '🔴', warn: '🟡', info: '🔵' };
+    $('[data-health]').replaceChildren(...(ev.length ? ev.map((e) => el('div', { class: 'card' }, el('b', {}, `${SEV[e.sev] || '•'} ${e.msg}`), e.fix ? el('p', { class: 'mut' }, 'Что сделать: ' + e.fix) : null))
+      : [el('p', { class: 'mut' }, '✨ Тревог нет — сторож проверяет деньги и задачи каждый час.')]));
   }
 
-  // Test Claude key (owner 01.12): the owner's test accounts use it, real clients never do.
+  // 03.12 navigation: menu on the left (a drawer on the phone), search over sections, the section kept in the address.
   {
-    const f = document.querySelector<HTMLFormElement>('[data-tkey]')!;
-    const msg = document.querySelector<HTMLElement>('[data-tkey-msg]')!;
-    f.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const key = String(new FormData(f).get('key') || '').trim();
-      msg.textContent = 'Проверяю ключ у Anthropic…';
-      const r: any = await api('/claude-key', { key, scope: 'test' }).catch(() => null);
-      if (r?.ok) { msg.textContent = '✅ Тестовый ключ сохранён. Проверки в test-ultra пойдут через него.'; f.reset(); }
-      else msg.textContent = r?.error === 'format' ? 'Это не похоже на ключ: он начинается с sk-ant-.' : 'Anthropic не принял ключ.';
+    const tog = $<HTMLButtonElement>('[data-navtoggle]');
+    const label = (b: HTMLElement) => (b.firstChild?.textContent || '').trim();
+    const setCur = () => { const b = curView(); const g = b?.closest<HTMLElement>('.ngroup')?.querySelector('.nhead')?.firstChild?.textContent?.trim() || ''; $('[data-navcur]').textContent = b ? `${g} › ${label(b)}` : ''; };
+    const close = () => { document.body.classList.remove('nav-open'); tog.setAttribute('aria-expanded', 'false'); };
+    tog.addEventListener('click', () => { const o = document.body.classList.toggle('nav-open'); tog.setAttribute('aria-expanded', String(o)); if (o) $<HTMLInputElement>('[data-nsearch]').focus({ preventScroll: true }); });
+    $$<HTMLButtonElement>('[data-view]').forEach((b) => b.addEventListener('click', () => {
+      setCur(); close();
+      if (b.dataset.view === 'keys') { loadKeys(); loadReserve(); }
+      if (location.hash.slice(1) !== b.dataset.view) history.replaceState(null, '', '#' + b.dataset.view);
+      window.scrollTo({ top: 0 });
+    }));
+    // search: section names, hidden keywords and the text inside each section
+    const srch = $<HTMLInputElement>('[data-nsearch]'), hits = $('[data-nhits]');
+    const norm = (x: string) => x.toLowerCase().replace(/ё/g, 'е');
+    srch.addEventListener('input', () => {
+      const q = norm(srch.value.trim());
+      let strong = 0, weak = 0;
+      $$<HTMLElement>('.ngroup').forEach((g) => {
+        let any = false;
+        g.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((b) => {
+          if (b.hidden) return;
+          const panel = $(`[data-panel="${b.dataset.view}"]`);
+          const named = !q || norm(label(b) + ' ' + (b.dataset.kw || '') + ' ' + (g.querySelector('.nhead')?.textContent || '')).includes(q);
+          const said = !named && norm(panel?.textContent || '').includes(q);
+          b.classList.toggle('nomatch', !named && !said); b.classList.toggle('weak', said);
+          if (named || said) any = true; if (q && named) strong++; if (said) weak++;
+        });
+        g.classList.toggle('nomatch', !any);
+      });
+      hits.hidden = !q;
+      hits.textContent = !q ? '' : strong + weak === 0 ? 'Ничего не нашлось — спросите «✦ Помощник» внизу справа'
+        : `${strong ? `Подходит по названию: ${strong} (Enter — открыть)` : 'По названию нет'}${weak ? ` · бледные — где это слово встречается внутри: ${weak}` : ''}`;
     });
-  }
-
-  // Gemini key card (live voices): shown until a key is connected.
-  {
-    const f = document.querySelector<HTMLFormElement>('[data-gkey]')!;
-    const msg = document.querySelector<HTMLElement>('[data-gkey-msg]')!;
-    api('/gemini-key').then((r: any) => { if (r?.ok && !r.at && !r.env) f.hidden = false; }).catch(() => {});
-    f.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const key = String(new FormData(f).get('key') || '').trim();
-      msg.textContent = 'Проверяю ключ у Google…';
-      const r: any = await api('/gemini-key', { key }).catch(() => null);
-      if (r?.ok) { msg.textContent = '✅ Подключено. VAXO теперь говорит живыми голосами.'; f.reset(); setTimeout(() => { f.hidden = true; }, 4000); }
-      else msg.textContent = r?.error === 'format' ? 'Это не похоже на ключ Google: он начинается с AIza.' : 'Google не принял ключ: скопируйте его целиком.';
-    });
+    srch.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const vis = $$<HTMLButtonElement>('[data-view]').filter((x) => !x.hidden && !x.classList.contains('nomatch')); (vis.find((x) => !x.classList.contains('weak')) || vis[0])?.click(); } if (e.key === 'Escape') { srch.value = ''; srch.dispatchEvent(new Event('input')); } });
+    document.addEventListener('keydown', (e) => { if (e.key === '/' && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) { e.preventDefault(); if (innerWidth < 900) tog.click(); else srch.focus(); } });
+    // open the section from the address (#keys), else «Главное сегодня»
+    const start = () => { const v = location.hash.slice(1); const b = /^[a-z]+$/.test(v) ? document.querySelector<HTMLButtonElement>(`[data-view="${v}"]`) : null; (b && !b.hidden ? b : $<HTMLButtonElement>('[data-view="today"]')).click(); };
+    start();
+    window.addEventListener('hashchange', start);
   }
 </script>
 
@@ -1784,6 +1838,58 @@ import Base from '../layouts/Base.astro';
   .gbtn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; background: #fff !important; color: #1f1f1f !important; border: 1px solid var(--line); min-height: 44px; border-radius: 10px; font-weight: 600; }
   .keycard { display: grid; gap: 8px; border: 1px solid #e8a33d; margin-bottom: 14px; }
   .assist { border: 1px solid color-mix(in srgb, #e8a33d 45%, transparent); border-radius: 18px; padding: 16px; margin-bottom: 16px; background: color-mix(in srgb, #e8a33d 6%, transparent); }
+  /* 03.12: the light amber card kept white text from the old blue one — unreadable; text follows the theme now */
+  .assist, .assist h2, .assist .tip, .assist textarea { color: var(--ink); }
+  .assist .mut { color: inherit; opacity: .7; }
+  .assist .tip { background: var(--surf); border-color: var(--line); }
+  .assist textarea { background: var(--surf); border-color: var(--line); }
+  .assist textarea::placeholder { color: inherit; opacity: .55; }
+  .assist-a { background: var(--surf); border: 1px solid var(--line); }
+  @media (max-width: 640px) { .adm .top { flex-wrap: wrap; } .adm .top-r button { padding: 6px 10px; font-size: 13px; } }
   .assist [data-ask] textarea { font-size: 16px; min-height: 48px; }
   .askgo { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  /* 03.12 layout: menu on the left, content on the right; on the phone the menu is a drawer behind «☰ Разделы» */
+  .adm [data-app]:not([hidden]) { display: grid; grid-template-columns: 250px minmax(0, 1fr); column-gap: 24px; align-items: start; }
+  .adm [data-app] > section { grid-column: 2; min-width: 0; }
+  .adm .navbar { display: none; }
+  .adm .side { grid-column: 1; grid-row: 1 / span 40; position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 4px 4px 20px 0; }
+  .adm .nsearch { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surf); color: var(--ink); font: 14px var(--font); }
+  .adm .nhits { font-size: 12px; }
+  .adm .side .subs { display: flex; flex-direction: column; gap: 12px; }
+  .adm .ngroup { display: flex; flex-direction: column; gap: 2px; }
+  .adm .ngroup.nomatch, .adm .side [data-view].nomatch { display: none; }
+  .adm .side [data-view].weak { opacity: .5; font-size: 13px; }
+  .adm .nhead { font: 700 12px var(--font); text-transform: uppercase; letter-spacing: .04em; opacity: .65; padding: 0 10px 4px; }
+  .adm .side [data-view] { text-align: left; background: transparent; border: 0; border-radius: 10px; padding: 9px 10px; color: var(--ink); font: 500 15px var(--font); cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .adm .side [data-view]:hover { background: var(--surf); }
+  .adm .side [data-view][aria-pressed="true"] { background: var(--ink); color: var(--bg); font-weight: 700; }
+  .adm .side [data-view].lhide { display: none; }
+  body.hq-edit .adm .side [data-view].lhide { display: flex; opacity: .45; }
+  @media (max-width: 899px) {
+    .adm [data-app]:not([hidden]) { display: block; }
+    .adm .navbar { display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 20; background: var(--bg); padding: 8px 0 10px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
+    .adm .navbar b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .adm .navbar button { flex: none; font: 600 15px var(--font); padding: 9px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surf); color: var(--ink); }
+    .adm .side { display: none; }
+    body.nav-open .adm .side { display: flex; position: fixed; inset: 0; top: 0; max-height: none; z-index: 60; background: var(--bg); padding: 16px; overflow-y: auto; }
+    body.nav-open .adm .navbar { position: fixed; z-index: 61; left: 12px; right: 12px; top: auto; bottom: 16px; border: 0; background: transparent; justify-content: center; }
+    body.nav-open .adm .navbar b { display: none; }
+    body.nav-open .adm .navbar button::after { content: ' · закрыть'; }
+    .adm .side [data-view] { padding: 12px 10px; font-size: 16px; }
+  }
+  /* 03.12 «Ключи и подключения» */
+  .adm .keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .adm .kcard { margin: 0; }
+  .adm .kcard p { margin: 0; }
+  .adm .kh { display: flex; align-items: center; gap: 8px; }
+  .adm .kh b { flex: 1; }
+  .adm .kdot { width: 10px; height: 10px; border-radius: 50%; background: #8a8a8a; flex: none; }
+  .adm .kcard.on .kdot { background: #2fbf71; } .adm .kcard.need .kdot { background: var(--error); }
+  .adm .kcard.need { border-color: var(--error); }
+  .adm .kst { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; }
+  .adm .kcard.on .kst { color: #2fbf71; border-color: #2fbf71; }
+  .adm .kform { display: flex; gap: 8px; }
+  .adm .kform input { flex: 1; min-width: 0; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .adm .krepl summary { cursor: pointer; font-size: 13px; opacity: .8; margin-bottom: 6px; }
+  .adm .kcard .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 </style>
