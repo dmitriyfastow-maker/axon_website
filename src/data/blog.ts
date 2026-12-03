@@ -14,6 +14,54 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'new-year-goals-that-last-simple-plan',
+    date: '2026-12-03',
+    t: {
+      en: {
+        title: 'New Year goals that last past January: a simple plan in one evening', seo: 'New Year goals that last: a simple one-evening plan',
+        desc: 'Choose two or three goals instead of ten, turn each into a small weekly action, tie it to something you already do, track it in one simple table, plan for missed days and check in once a month.',
+        body: [
+          ['Why most goals fade', ['Goals usually fail not because of weak will, but because they are too big and too vague. “Get fit” or “read more” does not tell you what to do on Tuesday evening. A good plan answers exactly that.']],
+          ['1. Choose two or three goals', ['Write down everything you want, then keep only two or three. Fewer goals means each one gets real time and attention.']],
+          ['2. Turn each goal into a weekly action', ['Not “learn English”, but “20 minutes of English on Monday, Wednesday and Friday”. The action should be so small that it is hard to skip.']],
+          ['3. Tie it to something you already do', ['Attach the new action to an existing habit: after morning coffee, on the way to work, right after dinner. Then you do not need to remember it — the old habit reminds you.']],
+          ['4. Track it in one simple table', ['One row per week, one column per goal, a tick when done. Seeing a row of ticks is motivating, and gaps show where the plan is too heavy.']],
+          ['5. Plan for missed days', ['Decide in advance: if I miss a day, I just do the next one — no “starting again on Monday”. One missed day is normal; two in a row is a signal to make the action smaller.']],
+          ['6. Check in once a month', ['On the last Sunday of the month spend 15 minutes: what worked, what was too much, what to change. Goals can change too — that is not failure, that is adjusting.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “My goals for the year: English, 2 books a month, save for a trip — make a weekly plan, a tracking table (Excel) and a short monthly check-in list” — Vax will prepare the plan and the table. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Цели на новый год, которые доживут до февраля: простой план за один вечер', seo: 'Цели на новый год, которые работают: простой план за вечер',
+        desc: 'Выберите две-три цели вместо десяти, превратите каждую в маленькое действие на неделю, привяжите его к тому, что вы уже делаете, отмечайте в одной таблице, заранее решите, что делать с пропусками, и раз в месяц сверяйтесь.',
+        body: [
+          ['Почему цели «сдуваются»', ['Обычно дело не в слабой воле, а в том, что цель слишком большая и размытая. «Заняться спортом» или «больше читать» не говорит, что делать во вторник вечером. Хороший план отвечает именно на это.']],
+          ['1. Выберите две-три цели', ['Запишите всё, чего хочется, и оставьте только две-три. Чем меньше целей, тем больше времени и внимания достаётся каждой.']],
+          ['2. Превратите цель в действие на неделю', ['Не «выучить английский», а «20 минут английского в понедельник, среду и пятницу». Действие должно быть таким маленьким, что его трудно пропустить.']],
+          ['3. Привяжите к тому, что уже делаете', ['Прикрепите новое действие к старой привычке: после утреннего кофе, по дороге на работу, сразу после ужина. Тогда не нужно помнить — старая привычка напомнит сама.']],
+          ['4. Отмечайте в одной простой таблице', ['Строка — неделя, столбец — цель, галочка — сделано. Ряд галочек мотивирует, а пропуски показывают, где план слишком тяжёлый.']],
+          ['5. Заранее решите, что делать с пропусками', ['Договоритесь с собой: пропустил день — просто делаю следующий, без «начну с понедельника». Один пропуск — это нормально; два подряд — знак сделать действие меньше.']],
+          ['6. Раз в месяц сверяйтесь', ['В последнее воскресенье месяца 15 минут: что получилось, что было слишком, что поменять. Цели тоже можно менять — это не провал, а настройка.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Мои цели на год: английский, 2 книги в месяц, накопить на поездку — сделай план по неделям, таблицу для отметок (Excel) и короткий список для ежемесячной сверки» — Vax подготовит план и таблицу. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Цілі на новий рік, які доживуть до лютого: простий план за один вечір', seo: 'Цілі на новий рік, які працюють: простий план за вечір',
+        desc: 'Оберіть дві-три цілі замість десяти, перетворіть кожну на маленьку дію на тиждень, прив’яжіть її до того, що ви вже робите, позначайте в одній таблиці, заздалегідь вирішіть, що робити з пропусками, і раз на місяць звіряйтеся.',
+        body: [
+          ['Чому цілі «здуваються»', ['Зазвичай справа не в слабкій волі, а в тому, що ціль надто велика й розмита. «Зайнятися спортом» чи «більше читати» не каже, що робити у вівторок увечері. Добрий план відповідає саме на це.']],
+          ['1. Оберіть дві-три цілі', ['Запишіть усе, чого хочеться, і залиште лише дві-три. Що менше цілей, то більше часу й уваги дістається кожній.']],
+          ['2. Перетворіть ціль на дію на тиждень', ['Не «вивчити англійську», а «20 хвилин англійської в понеділок, середу й п’ятницю». Дія має бути такою маленькою, що її важко пропустити.']],
+          ['3. Прив’яжіть до того, що вже робите', ['Прикріпіть нову дію до старої звички: після ранкової кави, дорогою на роботу, одразу після вечері. Тоді не треба пам’ятати — стара звичка нагадає сама.']],
+          ['4. Позначайте в одній простій таблиці', ['Рядок — тиждень, стовпчик — ціль, галочка — зроблено. Ряд галочок мотивує, а пропуски показують, де план надто важкий.']],
+          ['5. Заздалегідь вирішіть, що робити з пропусками', ['Домовтеся із собою: пропустив день — просто роблю наступний, без «почну з понеділка». Один пропуск — це нормально; два поспіль — знак зробити дію меншою.']],
+          ['6. Раз на місяць звіряйтеся', ['В останню неділю місяця 15 хвилин: що вийшло, що було забагато, що змінити. Цілі теж можна змінювати — це не провал, а налаштування.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Мої цілі на рік: англійська, 2 книжки на місяць, накопичити на подорож — зроби план по тижнях, таблицю для позначок (Excel) і короткий список для щомісячної звірки» — Vax підготує план і таблицю. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'slow-january-small-business-fill-quiet-days',
     date: '2026-12-02',
     t: {
