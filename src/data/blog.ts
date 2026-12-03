@@ -14,6 +14,51 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'saved-replies-common-customer-questions',
+    date: '2026-12-03',
+    t: {
+      en: {
+        title: 'Saved replies: answer common customer questions in seconds', seo: 'Saved replies for common customer questions: a simple guide for small business',
+        desc: 'Collect the ten questions customers ask most, write one friendly answer for each, keep them where you reply and update them once a month — faster replies without sounding like a robot.',
+        body: [
+          ['Why it helps', ['Most messages from customers repeat: prices, opening hours, delivery, how to book, where to find you. Typing the same answer again and again takes time and the answers drift. A small set of ready replies keeps them fast, correct and the same for everyone on the team.']],
+          ['1. Collect the real questions', ['Scroll through the last month of messages, comments and calls and write down every question. Group the repeats. Usually ten questions cover most of what people ask.']],
+          ['2. One clear answer for each', ['Answer in two or three short sentences: the fact, the next step and a link if there is one (booking, price list, map). Write it the way you talk, with a greeting and the customer’s name where you can add it.']],
+          ['3. Keep them where you reply', ['Messengers and social inboxes have saved or quick replies; your email has templates. Put the answers there, with short names like “hours” or “delivery”, so anyone can insert them in one tap.']],
+          ['4. Always add one personal line', ['Before sending, read the question again and add one sentence that fits this person — their date, their product, their worry. A template saves time; the personal line keeps it human.']],
+          ['5. Check once a month', ['Prices, hours and delivery terms change. Once a month read the list, fix what is out of date, and add any new question that came up more than twice. Put the same answers on a FAQ page of your website — fewer people will need to ask.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “I run a small bakery: here are the questions customers ask — write short friendly replies in my tone and a FAQ page for my website” — Vax will prepare the replies and the page. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Шаблоны ответов: отвечать на частые вопросы клиентов за секунды', seo: 'Шаблоны ответов на частые вопросы клиентов: простая инструкция для малого бизнеса',
+        desc: 'Соберите десять самых частых вопросов, напишите на каждый один дружелюбный ответ, держите их там, где отвечаете, и обновляйте раз в месяц — быстрее и без «робота».',
+        body: [
+          ['Зачем это нужно', ['Большинство сообщений от клиентов повторяются: цены, часы работы, доставка, как записаться, где вы находитесь. Печатать одно и то же долго, и ответы со временем расходятся. Небольшой набор готовых ответов делает их быстрыми, точными и одинаковыми у всей команды.']],
+          ['1. Соберите настоящие вопросы', ['Пролистайте переписки, комментарии и звонки за последний месяц и выпишите все вопросы. Сгруппируйте повторы. Обычно десяти вопросов хватает почти на всё, что спрашивают люди.']],
+          ['2. Один понятный ответ на каждый', ['Ответ в два-три коротких предложения: факт, следующий шаг и ссылка, если есть (запись, прайс, карта). Пишите так, как говорите, с приветствием и именем клиента, где его можно вставить.']],
+          ['3. Держите их там, где отвечаете', ['В мессенджерах и соцсетях есть быстрые ответы, в почте — шаблоны. Положите ответы туда с короткими названиями вроде «часы» или «доставка», чтобы любой сотрудник вставил их одним нажатием.']],
+          ['4. Всегда добавляйте одну личную строку', ['Перед отправкой перечитайте вопрос и добавьте одно предложение именно для этого человека — про его дату, его товар, его сомнение. Шаблон экономит время, личная строка сохраняет живой тон.']],
+          ['5. Проверяйте раз в месяц', ['Цены, часы и условия доставки меняются. Раз в месяц перечитайте список, исправьте устаревшее и добавьте новые вопросы, которые прозвучали больше двух раз. Те же ответы разместите на странице «Вопросы и ответы» на сайте — спрашивать будут реже.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «У меня маленькая пекарня: вот вопросы, которые задают клиенты, — напиши короткие дружелюбные ответы в моём тоне и страницу вопросов и ответов для сайта» — Vax подготовит и ответы, и страницу. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Шаблони відповідей: відповідати на часті запитання клієнтів за секунди', seo: 'Шаблони відповідей на часті запитання клієнтів: проста інструкція для малого бізнесу',
+        desc: 'Зберіть десять найчастіших запитань, напишіть на кожне одну привітну відповідь, тримайте їх там, де відповідаєте, і оновлюйте раз на місяць — швидше і без «робота».',
+        body: [
+          ['Навіщо це потрібно', ['Більшість повідомлень від клієнтів повторюються: ціни, години роботи, доставка, як записатися, де ви знаходитеся. Друкувати одне й те саме довго, і відповіді з часом розходяться. Невеликий набір готових відповідей робить їх швидкими, точними й однаковими в усієї команди.']],
+          ['1. Зберіть справжні запитання', ['Перегляньте листування, коментарі й дзвінки за останній місяць і випишіть усі запитання. Згрупуйте повтори. Зазвичай десяти запитань вистачає майже на все, що питають люди.']],
+          ['2. Одна зрозуміла відповідь на кожне', ['Відповідь у два-три короткі речення: факт, наступний крок і посилання, якщо є (запис, прайс, мапа). Пишіть так, як говорите, з привітанням та ім’ям клієнта, де його можна вставити.']],
+          ['3. Тримайте їх там, де відповідаєте', ['У месенджерах і соцмережах є швидкі відповіді, у пошті — шаблони. Покладіть відповіді туди з короткими назвами на кшталт «години» чи «доставка», щоб будь-хто з команди вставив їх одним натиском.']],
+          ['4. Завжди додавайте один особистий рядок', ['Перед надсиланням перечитайте запитання й додайте одне речення саме для цієї людини — про її дату, її товар, її сумнів. Шаблон економить час, особистий рядок зберігає живий тон.']],
+          ['5. Перевіряйте раз на місяць', ['Ціни, години й умови доставки змінюються. Раз на місяць перечитайте список, виправте застаріле й додайте нові запитання, що прозвучали понад два рази. Ті самі відповіді розмістіть на сторінці «Запитання й відповіді» на сайті — питатимуть рідше.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «У мене маленька пекарня: ось запитання, які ставлять клієнти, — напиши короткі привітні відповіді в моєму тоні та сторінку запитань і відповідей для сайту» — Vax підготує і відповіді, і сторінку. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'product-photos-with-phone-simple-guide',
     date: '2026-12-03',
     t: {
