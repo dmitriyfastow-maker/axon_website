@@ -3,6 +3,7 @@
 // the voice; live captions; a side column with what VAXO is doing right now; camera optional (each question then
 // carries a photo). Speech → text: /api/stt (Whisper). Text → speech: /api/tts (live Google voices), else the browser.
 import { speak, stopSpeak, canSpeak, speakable } from './voice';
+import { createVaxHead } from './vaxhead';
 
 type Reply = { text: string; made?: string } | null;
 // What the voice screen shows about the chat it was opened from (20.11, Dmitry: the same information as the normal screen,
@@ -72,7 +73,7 @@ const CSS = `
 .vxm .v-face .v-spark{position:absolute;inset:0;pointer-events:none}
 .vxm .v-face .v-spark i{position:absolute;left:50%;top:50%;width:9px;height:9px;border-radius:50%;background:var(--am2);box-shadow:0 0 12px var(--am);animation:vxsp .9s ease-out forwards}
 @keyframes vxsp{to{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
-.vxm[data-face="vax"] .v-face,.vxm[data-face="live"] .v-face{opacity:1}.vxm[data-face="live"] canvas:not(.v-hv){opacity:.25}.vxm[data-face="live"] .v-hv,.vxm[data-face="live"] .v-halo,.vxm:not([data-face="live"]) .v-lf{display:none}.vxm .v-lf{position:relative;width:min(62%,40vh);aspect-ratio:1;border-radius:50%;overflow:hidden;background:#e8ae46;box-shadow:0 0 0 2px color-mix(in srgb,var(--cy) 45%,transparent),0 14px 40px rgba(0,0,0,.3);will-change:transform}.vxm .v-lf>*{position:absolute;inset:0;width:100%;height:100%;transition:opacity .2s}.vxm .v-lf video{object-fit:cover}.vxm .v-lf img{object-fit:contain;padding:8%;opacity:0}.vxm .v-lf.st video{opacity:0}.vxm .v-lf.st img{opacity:1}.vxm[data-face="vax"] canvas:not(.v-hv){opacity:.25}.vxm[data-face="vax"] .v-halo{display:none}
+.vxm[data-face="vax"] .v-face,.vxm[data-face="live"] .v-face{opacity:1}.vxm[data-face="live"] canvas:not(.v-hv):not(.v-head){opacity:.25}.vxm[data-face="live"] .v-hv,.vxm[data-face="live"] .v-halo,.vxm:not([data-face="live"]) .v-lf{display:none}.vxm .v-lf{position:relative;width:min(80%,50vh);aspect-ratio:1}.vxm .v-lf canvas{position:absolute;inset:0;width:100%;height:100%}.vxm[data-face="vax"] canvas:not(.v-hv){opacity:.25}.vxm[data-face="vax"] .v-halo{display:none}
 .vxm .v-hud{position:absolute;width:min(92%,66vh);aspect-ratio:1;border-radius:50%;pointer-events:none;border:1px dashed color-mix(in srgb,var(--cy) 30%,transparent);animation:vxspin 40s linear infinite}
 .vxm .v-hud::before{content:"";position:absolute;inset:6%;border-radius:50%;border:2px solid transparent;border-top-color:color-mix(in srgb,var(--am) 60%,transparent);border-right-color:color-mix(in srgb,var(--cy) 40%,transparent);animation:vxspin 9s linear infinite reverse}
 .vxm .v-hud::after{content:"";position:absolute;inset:-3%;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 85%,color-mix(in srgb,var(--cy) 28%,transparent) 92%,transparent 100%);animation:vxspin 6s linear infinite}
@@ -137,13 +138,13 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
   const t = T[lang] || T.en;
   if (!document.getElementById('vxm-css')) { const st = document.createElement('style'); st.id = 'vxm-css'; st.textContent = CSS; document.head.append(st); }
   const store = { get: (k: string) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private */ } } };
-  const d = document.createElement('dialog'); d.className = 'vxm'; d.dataset.face = store.get('vx_face') || 'core';
+  const d = document.createElement('dialog'); d.className = 'vxm'; d.dataset.face = store.get('vx_face') || 'live';
   const voices = ['warm', 'calm', 'bright', 'soft'];
   d.dataset.theme = (document.documentElement.getAttribute('data-theme') || 'light') === 'dark' ? 'dark' : 'light';
   d.innerHTML = `<div class="v-bg"></div><div class="v-in">
     <header class="v-top"><b class="v-logo">VAXO<i>.</i></b><div class="v-crumb"><small class="v-cr"></small><b class="v-ttl"></b></div><div class="v-wake"><i></i>${t.wake}</div><span class="v-clock"></span><span class="v-st"></span><button type="button" class="v-x" aria-label="${t.end}">×</button></header>
     <section class="v-pan v-core"><h3>${t.coreH}<em class="v-fname"></em></h3>
-      <div class="v-stage"><p class="v-tip">${t.hint}</p><video class="v-cam" playsinline muted hidden></video><div class="v-hud"></div><canvas width="900" height="900" aria-label="VAXO"></canvas><div class="v-face"><canvas class="v-hv" width="640" height="760" aria-label="Vax"></canvas><img class="v-pose" src="${vaxImg}" alt=""><div class="v-lf"><video muted loop playsinline preload="none" poster="/mascot/live/idle.jpg"></video><img alt="Vax"></div><div class="v-halo"></div><div class="v-spark"></div></div></div>
+      <div class="v-stage"><p class="v-tip">${t.hint}</p><video class="v-cam" playsinline muted hidden></video><div class="v-hud"></div><canvas width="900" height="900" aria-label="VAXO"></canvas><div class="v-face"><canvas class="v-hv" width="640" height="760" aria-label="Vax"></canvas><img class="v-pose" src="${vaxImg}" alt=""><div class="v-lf"><canvas class="v-head" aria-label="Vax"></canvas></div><div class="v-halo"></div><div class="v-spark"></div></div></div>
       <div class="v-cap"><div class="v-me"></div><div class="v-vx" aria-live="polite"></div></div><div class="v-chips"></div><form class="v-type"><input type="text" maxlength="2000" placeholder="${t.typeP}" aria-label="${t.typeP}"><button type="submit" aria-label="OK">➤</button></form>
       <div class="v-ctl"><span class="v-lab">${t.face}</span><button type="button" data-f="core">${t.core}</button><button type="button" data-f="vax">${t.vax}</button><button type="button" data-f="live">${t.live}</button>
         <span class="v-lab">${t.voice}</span>${voices.map((v) => `<button type="button" data-v="${v}">${t['v_' + v]}</button>`).join('')}
@@ -289,8 +290,7 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
     cx.strokeStyle = `rgba(87,211,230,${0.18 + amp * 0.3})`; cx.lineWidth = 2;
     for (let i = 0; i < 3; i++) { cx.beginPath(); cx.arc(C, C, C * (0.8 + i * 0.06) * (1 + amp * 0.05), tt * (0.3 + i * 0.2), tt * (0.3 + i * 0.2) + Math.PI * (0.6 + i * 0.3)); cx.stroke(); }
     if (d.dataset.face === 'live') {
-      const lb = mode === 'talk' ? level * 10 + Math.sin(tt * 9) * level * 3 : Math.sin(tt * 1.8) * 3;
-      lf.style.transform = `translateY(${-lb}px) scale(${mode === 'talk' ? 1 + level * 0.04 : 1})`;
+      head.setLevel(level); // the head moves itself (vaxhead.ts); it only needs the voice level
     } else if (d.dataset.face === 'vax') {
       const talk = mode === 'talk', bob = talk ? level * 16 + Math.sin(tt * 9) * level * 4 : mode === 'think' ? Math.sin(tt * 2.2) * 5 : Math.sin(tt * 1.8) * 4;
       const tilt = mode === 'hear' ? Math.sin(tt * 2) * 6 + 4 : talk ? Math.sin(tt * 6) * 3 * (0.4 + level) : mode === 'think' ? Math.sin(tt * 1.3) * 8 : Math.sin(tt * 1.1) * 2;
@@ -307,17 +307,11 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
   const pose = $<HTMLImageElement>('.v-pose'), halo = $('.v-halo'), spark = $('.v-spark');
   const setPose = (u: string) => { if (pose.getAttribute('src') === u) return; pose.style.opacity = '0'; setTimeout(() => { pose.src = u; pose.style.opacity = '1'; pose.classList.remove('v-gl'); void pose.offsetWidth; pose.classList.add('v-gl'); }, 200); };
   const burst = () => { for (let i = 0; i < 14; i++) { const e = document.createElement('i'); const a = (i / 14) * Math.PI * 2, r = 120 + Math.random() * 90; e.style.setProperty('--x', `${Math.cos(a) * r}px`); e.style.setProperty('--y', `${Math.sin(a) * r}px`); spark.append(e); setTimeout(() => e.remove(), 950); } };
-  // «Живой Vax» (29.11): the approved cartoon Vax in a circle; a Veo clip for a state when it exists, else that state's pose.
-  const LIVE_CLIPS: Partial<Record<Mode, string>> = { listen: 'idle', paused: 'idle' };
-  const lf = $('.v-lf'), lv = lf.querySelector('video')!, li = lf.querySelector('img')!;
-  const setLive = (m: Mode) => {
-    const c = LIVE_CLIPS[m];
-    if (c && d.dataset.face === 'live') {
-      const src = `/mascot/live/${c}.${lv.canPlayType('video/webm') ? 'webm' : 'mp4'}`;
-      if (!lv.src.endsWith(src)) lv.src = src;
-      lv.play().catch(() => {}); lf.classList.remove('st');
-    } else { lv.pause(); li.src = POSE[m]; lf.classList.add('st'); }
-  };
+  // «Живой Vax» (03.12): a live rigged head of the approved Vax — blinks, looks, moves, speaks in sync with the voice
+  // (vaxhead.ts). It only runs while it is on screen.
+  const head = createVaxHead($<HTMLCanvasElement>('.v-head'));
+  const setLive = (m: Mode) => { if (d.dataset.face === 'live' && alive) { head.setMode(m); head.start(); } else head.stop(); };
+  setLive(mode);
   const set = (m: Mode) => { if (mode === 'think' && m === 'talk') burst(); mode = m; stEl.textContent = t[m]; setPose(POSE[m]); setLive(m); };
 
   // ---- side column: what VAXO is doing
@@ -339,7 +333,7 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
     const parts = [sent[0], ...sent.slice(1).reduce<string[]>((a, p) => { const l = a.length - 1; if (l >= 0 && (a[l] + p).length < 480) a[l] += p; else a.push(p); return a; }, [])].filter((x) => x && x.trim());
     const one = (p: string) => fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: p, voice, lang }) }).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
     const fetchPart = async (p: string) => (await one(p)) || (await new Promise((ok) => setTimeout(ok, 1200)).then(() => one(p))) || (await new Promise((ok) => setTimeout(ok, 2500)).then(() => one(p)));
-    let cancelled = false; stopTalk = () => { cancelled = true; audio?.pause(); stopSpeak(); };
+    let cancelled = false; stopTalk = () => { cancelled = true; audio?.pause(); stopSpeak(); head.setAnalyser(null); };
     const first = await fetchPart(parts[0]);
     if (!first) {
       // no live voice: the browser speaks, the core pulses on its own
@@ -358,12 +352,13 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
         audio = new Audio(URL.createObjectURL(blob));
         try {
           actx ??= new AudioContext();
-          const src = actx.createMediaElementSource(audio), an = actx.createAnalyser(); an.fftSize = 512; src.connect(an); an.connect(actx.destination);
+          const src = actx.createMediaElementSource(audio), an = actx.createAnalyser(); an.fftSize = 1024; src.connect(an); an.connect(actx.destination);
+          head.setAnalyser(an);
           const buf = new Uint8Array(an.fftSize);
           const loop = () => { if (!audio || audio.paused) return; an.getByteTimeDomainData(buf); let s = 0; for (const v of buf) s += (v - 128) ** 2; level = Math.min(1, Math.sqrt(s / buf.length) / 25); requestAnimationFrame(loop); };
           audio.onplay = loop;
         } catch { /* no analyser: the core still breathes */ }
-        audio.onended = () => ok(); audio.onerror = () => ok(); audio.play().catch(() => ok());
+        audio.onended = () => { head.setAnalyser(null); ok(); }; audio.onerror = () => { head.setAnalyser(null); ok(); }; audio.play().catch(() => ok());
       });
     }
   }
@@ -557,7 +552,7 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
     } catch (e) { tip.textContent = t.camErr + ' (' + ((e as Error)?.name || 'error') + ')'; }
   };
   function close() {
-    alive = false; clearInterval(clk); stopTalk(); try { recog?.abort(); if (rec?.state === 'recording') rec.stop(); } catch { /* */ } meter?.();
+    alive = false; head.destroy(); clearInterval(clk); stopTalk(); try { recog?.abort(); if (rec?.state === 'recording') rec.stop(); } catch { /* */ } meter?.();
     stream?.getTracks().forEach((x) => x.stop()); cam?.getTracks().forEach((x) => x.stop()); mic?.close().catch(() => {}); actx?.close().catch(() => {});
     try { unmount?.(); } catch { /* */ }
     if (d.open) d.close(); d.remove(); opts.onClose?.();
