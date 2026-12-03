@@ -14,6 +14,51 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'simple-loyalty-card-small-business',
+    date: '2026-12-03',
+    t: {
+      en: {
+        title: 'A simple loyalty card for a small business: set it up in one evening', seo: 'Simple loyalty card for small business: set it up in one evening',
+        desc: 'Pick one clear reward, choose a paper stamp card or a phone list, write the rules in two lines, train the team in five minutes and look at the results once a month.',
+        body: [
+          ['Why a loyalty card is worth it', ['Most small businesses live on people who come back: the same coffee, the same haircut, the same shop on the way home. A simple card gives regulars one more small reason to choose you, and it costs very little to start.']],
+          ['1. Pick one clear reward', ['One rule people remember: “every 6th coffee is free”, “the 5th haircut is half price”, “after 8 visits — a small gift”. Choose a reward that is pleasant for the customer and affordable for you. One reward is better than a table of levels.']],
+          ['2. Choose the format', ['A paper stamp card is the fastest: print, stamp, done. If cards get lost, keep a simple list instead: phone or name, number of visits, date of the last visit. Start with what your team will really use every day.']],
+          ['3. Write the rules in two lines', ['What counts as a visit or purchase, what the reward is, whether it expires. Put the same two lines on the card, at the counter and on your website, so nobody has to explain them differently.']],
+          ['4. Train the team in five minutes', ['Show how to offer the card (“Would you like a card? Every 6th coffee is on us”), how to stamp or mark it, and how to give the reward. Offering it to every customer for the first two weeks matters more than a nice design.']],
+          ['5. Look at the results once a month', ['How many cards were given, how many rewards were used, do regulars come more often. If almost nobody reaches the reward, make it closer; if it works, keep it as it is and do not change the rules too often.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “I run a small coffee shop: make a stamp card design, two lines of rules, a table for regular customers (Excel), a short post announcing the card and a one-minute script for staff” — Vax will prepare all of it. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Простая карта лояльности для малого бизнеса: запуск за один вечер', seo: 'Простая карта лояльности для малого бизнеса: запуск за вечер',
+        desc: 'Выберите одну понятную награду, бумажную карточку со штампами или список по телефону, опишите правила в две строки, за пять минут научите команду и раз в месяц смотрите на результат.',
+        body: [
+          ['Зачем нужна карта лояльности', ['Большинство небольших бизнесов живут за счёт тех, кто возвращается: тот же кофе, та же стрижка, тот же магазин по дороге домой. Простая карта даёт постоянным клиентам ещё одну маленькую причину выбрать вас, а запустить её почти ничего не стоит.']],
+          ['1. Выберите одну понятную награду', ['Одно правило, которое легко запомнить: «каждый 6-й кофе бесплатно», «5-я стрижка за полцены», «после 8 визитов — небольшой подарок». Награда должна быть приятной клиенту и посильной для вас. Одна награда лучше таблицы уровней.']],
+          ['2. Выберите формат', ['Бумажная карточка со штампами — быстрее всего: напечатали, поставили штамп, готово. Если карточки теряются, ведите простой список: телефон или имя, число визитов, дата последнего. Начните с того, чем команда действительно будет пользоваться каждый день.']],
+          ['3. Опишите правила в две строки', ['Что считается визитом или покупкой, какая награда, есть ли срок. Эти же две строки — на карточке, у кассы и на сайте, чтобы никто не объяснял по-разному.']],
+          ['4. За пять минут научите команду', ['Покажите, как предложить карту («Хотите карточку? Каждый 6-й кофе от нас»), как поставить штамп или отметку и как выдать награду. Первые две недели предлагать её каждому клиенту важнее, чем красивый дизайн.']],
+          ['5. Раз в месяц смотрите на результат', ['Сколько карт выдали, сколько наград получили, стали ли постоянные клиенты приходить чаще. Если до награды почти никто не доходит — сделайте её ближе; если работает — оставьте как есть и не меняйте правила слишком часто.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «У меня небольшая кофейня: сделай дизайн карточки со штампами, правила в две строки, таблицу постоянных клиентов (Excel), короткий пост-анонс и сценарий на минуту для персонала» — Vax подготовит всё это. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Проста картка лояльності для малого бізнесу: запуск за один вечір', seo: 'Проста картка лояльності для малого бізнесу: запуск за вечір',
+        desc: 'Оберіть одну зрозумілу нагороду, паперову картку зі штампами або список за телефоном, опишіть правила у два рядки, за п’ять хвилин навчіть команду і раз на місяць дивіться на результат.',
+        body: [
+          ['Навіщо потрібна картка лояльності', ['Більшість невеликих бізнесів живуть завдяки тим, хто повертається: та сама кава, та сама стрижка, той самий магазин дорогою додому. Проста картка дає постійним клієнтам ще одну маленьку причину обрати вас, а запустити її майже нічого не коштує.']],
+          ['1. Оберіть одну зрозумілу нагороду', ['Одне правило, яке легко запам’ятати: «кожна 6-та кава безкоштовно», «5-та стрижка за пів ціни», «після 8 візитів — невеликий подарунок». Нагорода має бути приємною клієнту й посильною для вас. Одна нагорода краща за таблицю рівнів.']],
+          ['2. Оберіть формат', ['Паперова картка зі штампами — найшвидше: надрукували, поставили штамп, готово. Якщо картки губляться, ведіть простий список: телефон або ім’я, кількість візитів, дата останнього. Почніть із того, чим команда справді користуватиметься щодня.']],
+          ['3. Опишіть правила у два рядки', ['Що вважається візитом чи покупкою, яка нагорода, чи є термін. Ці самі два рядки — на картці, біля каси й на сайті, щоб ніхто не пояснював по-різному.']],
+          ['4. За п’ять хвилин навчіть команду', ['Покажіть, як запропонувати картку («Хочете картку? Кожна 6-та кава від нас»), як поставити штамп чи позначку і як видати нагороду. Перші два тижні пропонувати її кожному клієнту важливіше, ніж гарний дизайн.']],
+          ['5. Раз на місяць дивіться на результат', ['Скільки карток видали, скільки нагород отримали, чи постійні клієнти стали приходити частіше. Якщо до нагороди майже ніхто не доходить — зробіть її ближчою; якщо працює — залиште як є й не змінюйте правила надто часто.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «У мене невелика кав’ярня: зроби дизайн картки зі штампами, правила у два рядки, таблицю постійних клієнтів (Excel), короткий пост-анонс і сценарій на хвилину для персоналу» — Vax підготує все це. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'gift-vouchers-small-business-holidays',
     date: '2026-12-03',
     t: {
