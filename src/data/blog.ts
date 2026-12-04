@@ -14,6 +14,51 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'services-and-prices-page-easy-to-choose',
+    date: '2026-12-04',
+    t: {
+      en: {
+        title: 'A services and prices page that makes choosing easy', seo: 'How to write a services and prices page for a small business website',
+        desc: 'People leave when they cannot tell what you offer or roughly what it costs. Here is how to list your services so a visitor can pick one and act.',
+        body: [
+          ['Why this page decides a lot', ['After the homepage, the services page is where people compare and decide. If it is a wall of text with no prices, many go to someone whose offer is easier to understand.']],
+          ['1. Group services the way customers think', ['Not by your internal departments, but by what people come for: “haircut”, “colouring”, “for kids”. Three to six groups are easier to scan than one long list.']],
+          ['2. For each service: what, for whom, the result', ['One or two short lines: what is included, who it suits and what the customer gets in the end. Skip jargon; if a term is needed, explain it in brackets.']],
+          ['3. Show a price or at least “from”', ['A clear price or “from …” with what affects the final cost removes the main reason to hesitate. If the price really depends on the task, say what it depends on and how fast you give an exact quote.']],
+          ['4. Mark one popular option', ['If you have several packages, gently mark the one most people choose. It helps undecided visitors and does not push anyone.']],
+          ['5. A next step next to every service', ['A button or link right beside each service — book, order, ask a question — so nobody has to scroll back up to find how to buy.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “I run a small hair salon. Make a services and prices page from this list” and paste your services — Vax will group them, write short descriptions in your voice and put the page on your site with booking buttons. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Страница услуг и цен, на которой легко выбрать', seo: 'Как сделать страницу услуг и цен на сайте малого бизнеса',
+        desc: 'Люди уходят, когда непонятно, что вы предлагаете и сколько это примерно стоит. Как описать услуги так, чтобы посетитель выбрал одну и сразу сделал шаг.',
+        body: [
+          ['Почему эта страница решает многое', ['После главной именно на странице услуг люди сравнивают и решают. Если там сплошной текст без цен, многие уходят к тем, чьё предложение понять проще.']],
+          ['1. Сгруппируйте услуги так, как думают клиенты', ['Не по вашим внутренним отделам, а по тому, за чем приходят: «стрижка», «окрашивание», «для детей». Три–шесть групп читать легче, чем один длинный список.']],
+          ['2. Для каждой услуги: что, для кого, какой результат', ['Одна-две короткие строки: что входит, кому подходит и что человек получит в итоге. Без жаргона; если термин нужен — поясните в скобках.']],
+          ['3. Покажите цену или хотя бы «от»', ['Понятная цена или «от …» с пояснением, от чего зависит итог, убирает главную причину сомневаться. Если цена правда зависит от задачи — напишите, от чего именно и как быстро назовёте точную сумму.']],
+          ['4. Отметьте один популярный вариант', ['Если пакетов несколько, мягко отметьте тот, который выбирают чаще всего. Это помогает тем, кто сомневается, и никого не давит.']],
+          ['5. Следующий шаг рядом с каждой услугой', ['Кнопка или ссылка прямо возле услуги — записаться, заказать, задать вопрос, — чтобы не приходилось листать вверх в поисках, как купить.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «У меня небольшой салон красоты. Сделай страницу услуг и цен из этого списка» и вставьте свои услуги — Vax сгруппирует их, напишет короткие описания вашим голосом и поставит страницу на сайт с кнопками записи. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Сторінка послуг і цін, на якій легко обрати', seo: 'Як зробити сторінку послуг і цін на сайті малого бізнесу',
+        desc: 'Люди йдуть, коли незрозуміло, що ви пропонуєте і скільки це приблизно коштує. Як описати послуги так, щоб відвідувач обрав одну й одразу зробив крок.',
+        body: [
+          ['Чому ця сторінка вирішує багато', ['Після головної саме на сторінці послуг люди порівнюють і вирішують. Якщо там суцільний текст без цін, багато хто йде до тих, чию пропозицію зрозуміти простіше.']],
+          ['1. Згрупуйте послуги так, як думають клієнти', ['Не за вашими внутрішніми відділами, а за тим, по що приходять: «стрижка», «фарбування», «для дітей». Три–шість груп читати легше, ніж один довгий список.']],
+          ['2. Для кожної послуги: що, для кого, який результат', ['Один-два короткі рядки: що входить, кому підходить і що людина отримає в підсумку. Без жаргону; якщо термін потрібен — поясніть у дужках.']],
+          ['3. Покажіть ціну або хоча б «від»', ['Зрозуміла ціна або «від …» з поясненням, від чого залежить підсумок, прибирає головну причину вагатися. Якщо ціна справді залежить від задачі — напишіть, від чого саме і як швидко назвете точну суму.']],
+          ['4. Позначте один популярний варіант', ['Якщо пакетів кілька, м’яко позначте той, який обирають найчастіше. Це допомагає тим, хто вагається, і нікого не тисне.']],
+          ['5. Наступний крок біля кожної послуги', ['Кнопка чи посилання просто біля послуги — записатися, замовити, поставити питання, — щоб не доводилося гортати вгору в пошуках, як купити.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «У мене невеликий салон краси. Зроби сторінку послуг і цін з цього списку» і вставте свої послуги — Vax згрупує їх, напише короткі описи вашим голосом і поставить сторінку на сайт з кнопками запису. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'website-first-screen-clear-in-five-seconds',
     date: '2026-12-04',
     t: {
