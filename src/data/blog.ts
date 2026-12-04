@@ -14,6 +14,51 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'portfolio-page-show-your-work',
+    date: '2026-12-04',
+    t: {
+      en: {
+        title: 'A portfolio page that shows your work and wins clients', seo: 'How to make a portfolio or work examples page for a small business website',
+        desc: 'People want to see what you have already done before they trust you with their job. Here is how to show your work so it helps them decide.',
+        body: [
+          ['Why examples matter', ['Words like “quality” and “experience” are on every site. A few real examples of your work show it instead of saying it — and help people picture what they will get.']],
+          ['1. Pick your best, not everything', ['Six to twelve strong examples are better than a hundred mixed ones. Choose work you are proud of and that matches what you want to sell more of.']],
+          ['2. Group them the way clients think', ['By type of job or by kind of client: “kitchens”, “bathrooms”, “weddings”, “corporate events”. A person should find something close to their own case in a few seconds.']],
+          ['3. Tell a short story for each one', ['Two or three lines: what the client needed, what you did, what changed. Before and after photos work very well. Only show real work and ask the client first if they are recognisable.']],
+          ['4. Clear, honest photos', ['Good light, a clean frame, no heavy filters. Photos that load fast and look sharp on a phone. One clear photo beats five blurry ones.']],
+          ['5. A next step under the examples', ['After looking, people are ready to ask. Put one button nearby — “Ask for a similar job” or “Get a price” — so they do not have to hunt for the contact page.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Make a page with examples of my renovation work, grouped by room” — Vax will build a fast gallery with short stories and a button to ask for a price, and put it on your site. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Страница с примерами работ, которая приводит клиентов', seo: 'Как сделать страницу портфолио и примеров работ на сайте малого бизнеса',
+        desc: 'Прежде чем доверить вам заказ, люди хотят увидеть, что вы уже сделали. Как показать работы так, чтобы они помогали решиться.',
+        body: [
+          ['Почему примеры важны', ['Слова «качество» и «опыт» есть на каждом сайте. Несколько настоящих примеров показывают это, а не говорят, — и помогают человеку представить, что он получит.']],
+          ['1. Лучшее, а не всё подряд', ['Шесть–двенадцать сильных примеров лучше, чем сотня разных. Выберите работы, которыми гордитесь и которые похожи на то, чего вы хотите продавать больше.']],
+          ['2. Сгруппируйте так, как думают клиенты', ['По виду работ или по типу клиентов: «кухни», «ванные», «свадьбы», «корпоративы». Человек должен за пару секунд найти что-то похожее на свой случай.']],
+          ['3. Короткая история к каждой работе', ['Две-три строки: что было нужно клиенту, что вы сделали, что изменилось. Фото «до и после» работают очень хорошо. Показывайте только настоящие работы и спросите клиента, если его можно узнать.']],
+          ['4. Чёткие, честные фото', ['Хороший свет, чистый кадр, без тяжёлых фильтров. Фото, которые быстро грузятся и выглядят чётко на телефоне. Одно ясное фото лучше пяти размытых.']],
+          ['5. Следующий шаг под примерами', ['Посмотрев работы, человек готов спросить. Поставьте рядом одну кнопку — «Хочу так же» или «Узнать цену», — чтобы не пришлось искать страницу контактов.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Сделай страницу с примерами моих ремонтов, по комнатам» — Vax соберёт быструю галерею с короткими историями и кнопкой «Узнать цену» и поставит её на сайт. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Сторінка з прикладами робіт, яка приводить клієнтів', seo: 'Як зробити сторінку портфоліо і прикладів робіт на сайті малого бізнесу',
+        desc: 'Перш ніж довірити вам замовлення, люди хочуть побачити, що ви вже зробили. Як показати роботи так, щоб вони допомагали зважитися.',
+        body: [
+          ['Чому приклади важливі', ['Слова «якість» і «досвід» є на кожному сайті. Кілька справжніх прикладів показують це, а не кажуть, — і допомагають людині уявити, що вона отримає.']],
+          ['1. Найкраще, а не все підряд', ['Шість–дванадцять сильних прикладів кращі, ніж сотня різних. Виберіть роботи, якими пишаєтеся і які схожі на те, чого ви хочете продавати більше.']],
+          ['2. Згрупуйте так, як думають клієнти', ['За видом робіт або за типом клієнтів: «кухні», «ванні», «весілля», «корпоративи». Людина має за кілька секунд знайти щось схоже на свій випадок.']],
+          ['3. Коротка історія до кожної роботи', ['Два-три рядки: що було потрібно клієнту, що ви зробили, що змінилося. Фото «до і після» працюють дуже добре. Показуйте лише справжні роботи й запитайте клієнта, якщо його можна впізнати.']],
+          ['4. Чіткі, чесні фото', ['Гарне світло, чистий кадр, без важких фільтрів. Фото, які швидко вантажаться і виглядають чітко на телефоні. Одне ясне фото краще за п’ять розмитих.']],
+          ['5. Наступний крок під прикладами', ['Переглянувши роботи, людина готова запитати. Поставте поруч одну кнопку — «Хочу так само» або «Дізнатися ціну», — щоб не довелося шукати сторінку контактів.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Зроби сторінку з прикладами моїх ремонтів, за кімнатами» — Vax збере швидку галерею з короткими історіями та кнопкою «Дізнатися ціну» і поставить її на сайт. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'contact-page-easy-to-reach-you',
     date: '2026-12-04',
     t: {
