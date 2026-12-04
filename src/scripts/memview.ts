@@ -48,7 +48,7 @@ const TX: Record<string, R> = {
     one: { goal: 'Цель', project: 'Проект', person: 'Человек', fact: 'Факт', pref: 'Предпочтение', limit: 'Ограничение', doc: 'Документ', idea: 'Идея' },
     from: 'из «{c}»', you: 'вы', vax: 'Vax', edit: 'Изменить', del: 'Удалить', delQ: 'Убрать из памяти?', save: 'Сохранить', cancel: 'Отмена', onMap: 'На карте', task: 'Задача',
     more: 'Ещё {n}', less: 'Свернуть', none: 'Ничего не найдено', empty: 'Память пока пустая. Ответьте на пару вопросов выше или расскажите о себе — и Vax начнёт помнить.',
-    notesH: '📝 Короткие заметки (Vax читает их всегда)', notesP: 'Четыре поля — самое главное о вас в двух словах. Если древо собирает всё само, эти поля — ваш «закреплённый» бриф.',
+    notesH: '📌 Главное о вас — Vax читает в каждом ответе', notesP: 'Четыре коротких поля: чем вы занимаетесь, цели, текущий проект, ограничения. Самый быстрый способ, чтобы Vax сразу отвечал под вас. Заполняются и сами — поправить можно в любой момент. Здесь же — загрузить файл в память, скачать её или перенести из другого ИИ.',
     newTag: 'новое', loading: 'Собираю, что я о вас знаю…', ownTask: 'Своя задача…',
     q: {
       goal: ['План, как достичь: {l}'], project: ['Что дальше по проекту «{l}» — 3 шага и сделай первый', 'План продвижения для «{l}» на месяц'],
@@ -75,7 +75,7 @@ const TX: Record<string, R> = {
     one: { goal: 'Ціль', project: 'Проєкт', person: 'Людина', fact: 'Факт', pref: 'Вподобання', limit: 'Обмеження', doc: 'Документ', idea: 'Ідея' },
     from: 'з «{c}»', you: 'ви', vax: 'Vax', edit: 'Змінити', del: 'Видалити', delQ: 'Прибрати з памʼяті?', save: 'Зберегти', cancel: 'Скасувати', onMap: 'На карті', task: 'Завдання',
     more: 'Ще {n}', less: 'Згорнути', none: 'Нічого не знайдено', empty: 'Памʼять поки порожня. Дайте відповідь на кілька питань вище або розкажіть про себе — і Vax почне памʼятати.',
-    notesH: '📝 Короткі нотатки (Vax читає їх завжди)', notesP: 'Чотири поля — найголовніше про вас у двох словах. Якщо дерево збирає все саме, ці поля — ваш «закріплений» бриф.',
+    notesH: '📌 Головне про вас — Vax читає в кожній відповіді', notesP: 'Чотири короткі поля: чим ви займаєтесь, цілі, поточний проєкт, обмеження. Найшвидший спосіб, щоб Vax одразу відповідав під вас. Заповнюються й самі — виправити можна будь-коли. Тут же — завантажити файл у памʼять, завантажити її собі або перенести з іншого ШІ.',
     newTag: 'нове', loading: 'Збираю, що я про вас знаю…', ownTask: 'Своє завдання…',
     q: {
       goal: ['План, як досягти: {l}'], project: ['Що далі по проєкту «{l}» — 3 кроки і зроби перший', 'План просування для «{l}» на місяць'],
@@ -102,7 +102,7 @@ const TX: Record<string, R> = {
     one: { goal: 'Goal', project: 'Project', person: 'Person', fact: 'Fact', pref: 'Preference', limit: 'Limit', doc: 'Document', idea: 'Idea' },
     from: 'from “{c}”', you: 'you', vax: 'Vax', edit: 'Edit', del: 'Delete', delQ: 'Remove from memory?', save: 'Save', cancel: 'Cancel', onMap: 'On the map', task: 'Task',
     more: '{n} more', less: 'Show less', none: 'Nothing found', empty: 'Memory is empty so far. Answer a couple of questions above or tell Vax about yourself — and it starts remembering.',
-    notesH: '📝 Short notes (Vax always reads them)', notesP: 'Four fields — the essentials about you in a few words. The tree collects everything else; these are your pinned brief.',
+    notesH: '📌 The essentials — Vax reads them in every answer', notesP: 'Four short fields: what you do, your goals, your current project, your limits. The fastest way to make every answer fit you. They also fill in by themselves; edit any time. Here you can also add a file to memory, download it or bring memory from another AI.',
     newTag: 'new', loading: 'Gathering what I know about you…', ownTask: 'Your own task…',
     q: {
       goal: ['A plan to reach: {l}'], project: ['What is next for «{l}» — 3 steps, and do the first', 'A one-month promotion plan for «{l}»'],
@@ -138,10 +138,13 @@ const CSS = `
 .mem2 .mexp button{border-radius:12px;padding:10px 14px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;font:700 14px/1 inherit;cursor:pointer;width:auto}
 .mem2 .mexp small{color:#aebbe6}
 .mem2 h4{margin:4px 0 0;font-size:15px}
-.mem2 .mgaps{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.mem2 .mgaps{display:grid;grid-template-columns:1fr;gap:10px}
 .mem2 .mgap{border:1px dashed var(--line2,var(--line));border-radius:16px;padding:14px;background:var(--surf,transparent)}
-.mem2 .mgap b{display:block;font-size:14px;margin-bottom:10px}
-.mem2 .mchips{display:flex;flex-wrap:wrap;gap:6px}
+.mem2 .mgap b{display:block;font-size:15px;margin-bottom:10px}
+.mem2 .mgrow{display:flex!important;flex-direction:row!important;flex-wrap:wrap;gap:8px;align-items:center}
+.mem2 .mgrow .mchips{flex:0 1 auto}
+.mem2 .mgrow form{flex:1 1 240px;margin-top:0!important;max-width:420px}
+.mem2 .mchips{display:flex!important;flex-direction:row!important;flex-wrap:wrap;gap:6px}
 .mem2 .mchips button{display:inline-flex!important;border-radius:99px;padding:7px 11px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:13px/1.2 inherit;cursor:pointer;width:auto}
 .mem2 .mchips button:hover{border-color:var(--acc)}
 .mem2 .mgap form{display:flex!important;flex-direction:row!important;gap:6px;margin-top:8px}
@@ -154,7 +157,7 @@ const CSS = `
 .mem2 .mchg{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .mem2 .mchg::-webkit-scrollbar{display:none}
 .mem2 .mchg button{flex:0 0 auto;width:auto;max-width:240px;text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:8px 10px;font:13px/1.3 inherit;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mem2 .mtools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:sticky;top:-1px;z-index:2;background:var(--bg);padding:6px 0}
+.mem2 .mtools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:sticky;top:-16px;z-index:3;background:var(--surf,var(--bg));margin:0 -16px;padding:12px 16px 10px;box-shadow:0 10px 12px -12px rgba(0,0,0,.7)}
 .mem2 .mtools input{flex:1 1 200px;min-width:0;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font:14px inherit;margin:0;width:auto}
 .mem2 .mfil{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1 1 100%}
 .mem2 .mfil::-webkit-scrollbar{display:none}
@@ -188,9 +191,15 @@ const CSS = `
 .mem2 .mtq form{display:flex!important;flex-direction:row!important;gap:6px;align-items:stretch}.mem2 .mtq input{flex:1 1 auto;min-width:0;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 10px;font:13px inherit;margin:0;width:auto}
 .mem2 .mtq form button{width:auto!important;flex:0 0 auto;padding:0 14px;background:var(--ink);color:var(--bg)}
 .mem2 .mempty{color:var(--mut);padding:8px 2px}
-.mem2 .mnotes{border:1px solid var(--line);border-radius:16px;padding:12px 14px}
-.mem2 .mnotes>summary{cursor:pointer;font-weight:700}
-.mem2 .mnotes>p{color:var(--mut);font-size:13px;margin:8px 0}
+.mem2 .mnotes{border:1px solid rgba(232,184,74,.5);border-radius:20px;padding:18px 20px;background:linear-gradient(135deg,rgba(232,184,74,.10),rgba(126,240,208,.05))}
+.mem2 .mnotes>summary{cursor:pointer;font-weight:800;font-size:18px;line-height:1.3}
+.mem2 .mnotes>p{color:var(--mut);font-size:14px;margin:8px 0 14px;max-width:760px}
+.mem2 .mnotes .pf{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:560px){.mem2 .mnotes .pf,.mem2 .mnotes .memacts{grid-template-columns:1fr!important}}
+.mem2 .mnotes .pf>p,.mem2 .mnotes .pf>.memacts,.mem2 .mnotes .pf>button{grid-column:1/-1}
+.mem2 .mnotes .pf>p{display:none}
+.mem2 .mnotes .memacts{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:4px}
+.mem2 .mnotes .pf>button{justify-self:start;min-width:180px}
 .mem2 .mflash{animation:mflash 1.6s ease}
 @keyframes mflash{0%{background:rgba(126,240,208,.35)}100%{background:transparent}}
 .memgraph{position:fixed;inset:0;z-index:2147483000}
@@ -246,10 +255,11 @@ export function mountMemory(host: HTMLElement, o: MemOpts) {
   const fil = h('div', 'mfil'), refresh = btn('mref', t.refresh, async () => { refresh.disabled = true; refresh.textContent = t.refreshing; await load(true); refresh.disabled = false; refresh.textContent = t.refresh; paintView(true); });
   tools.append(find, refresh, fil);
   const grid = h('div', 'mgrid');
-  const notes = h('details', 'mnotes'); notes.append(h('summary', '', t.notesH), h('p', '', t.notesP), o.notes);
+  const notes = h('details', 'mnotes') as HTMLDetailsElement; notes.open = true; notes.append(h('summary', '', t.notesH), h('p', '', t.notesP), o.notes);
   // 04.12 (owner: «проще и понятнее, дать узнать больше о себе»): the outside view comes right after the summary; one
   // question at a time; the lists of findings and «recently changed» are gone (the view and the «new» tags say it).
-  root.append(hero, viewBox, gapsBox, factsH, tools, grid, notes);
+  // 04.12 (owner: «заметки почти не видно, а они важные»): the pinned essentials sit right after the questions, open.
+  root.append(hero, viewBox, gapsBox, notes, factsH, tools, grid);
   host.replaceChildren(root);
   grid.append(h('p', 'mempty', t.loading));
 
@@ -340,7 +350,7 @@ export function mountMemory(host: HTMLElement, o: MemOpts) {
         const chips = h('div', 'mchips'); for (const v of opts) chips.append(btn('', v, () => put(v)));
         const f = h('form'), i = h('input') as HTMLInputElement; i.placeholder = t.gapOther; i.setAttribute('aria-label', qq); i.maxLength = 80;
         const sb = h('button', '', t.gapSave); f.append(i, sb); f.onsubmit = (e) => { e.preventDefault(); if (i.value.trim()) put(i.value.trim()); };
-        card.append(chips, f); list.append(card);
+        const row = h('div', 'mgrow'); row.append(chips, f); card.append(row); list.append(card);
       }
       gapsBox.append(h('h4', '', t.gapsH + (gaps.length > 1 ? ` · 1/${gaps.length}` : '')), list);
     }
