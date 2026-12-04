@@ -2514,6 +2514,7 @@ const ico = {
       load: async (rebuild) => { const r = await fetch(`/api/ws/mind?lang=${lang}${rebuild ? '&rebuild=1' : ''}`).catch(() => null); const d = await r?.json().catch(() => null); return d?.ok ? d : null; },
       save: async (b) => { const { d } = await postJ('/api/ws/mind', b); return d?.ok ? (d.node ?? true) : null; },
       say: async (text) => { const { d } = await postJ('/api/ws/mind', { op: 'say', text, lang }); return d?.ok ? d.nodes : null; },
+      view: async (rebuild) => { const r = await fetch(`/api/ws/mind/view?lang=${lang}${rebuild ? '&rebuild=1' : ''}`).catch(() => null); const d = await r?.json().catch(() => null); return d?.ok ? d.view : null; },
       mic: (b, field) => attachMic(b, field, () => lang),
       graphHost: () => prof,
       openChat: (id) => { prof.close(); openChat(id); },

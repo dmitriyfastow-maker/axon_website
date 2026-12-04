@@ -217,15 +217,15 @@ export function mountMind(host: HTMLElement, o: MindOpts): () => void {
       kids.forEach((c, i) => {
         const share = (sp * ws[i]) / sum, ang = cur + share / 2; cur += share;
         // Many leaves on one branch: alternate two rings so labels do not collide.
-        const rr = rad + (kids.length > 6 ? (i % 2) * 58 : 0);
+        const rr = rad + (kids.length > 6 ? (i % 2) * 44 : 0);
         want.set(c.id, { tx: Math.cos(ang) * rr, ty: Math.sin(ang) * rr, parent: pid, depth, r: c.id <= -100 ? 15 : c.kind === 'project' ? 14 : 10, kind: c.kind, label: c.label, n: c.id <= -100 ? null : c, a: ang, kids: (byParent.get(c.id) || []).map((x) => x.id) });
-        place(c.id, ang, share, rr + 150, depth + 1);
+        place(c.id, ang, share, rr + 115, depth + 1);
       });
     };
     for (const k of hubs) {
       const id = hubId(k), share = Math.PI * 2 * hw(k), ang = a0 + share / 2; a0 += share;
       want.set(id, { tx: Math.cos(ang) * R1, ty: Math.sin(ang) * R1, parent: 0, depth: 1, r: 19, kind: k, label: `${t.k[k]} · ${nodes.filter((n) => n.kind === k && !off.has(k)).length}`, n: null, a: ang, kids: byParent.get(id)!.map((x) => x.id) });
-      place(id, ang, share, R1 + 165, 2);
+      place(id, ang, share, R1 + 140, 2);
     }
     for (const [id, w] of want) {
       let v = vs.get(id);
@@ -310,8 +310,8 @@ export function mountMind(host: HTMLElement, o: MindOpts): () => void {
       const [x0, y0] = toS(p.x, p.y), [x1, y1] = toS(v.x, v.y);
       const mx = (x0 + x1) / 2 + (y1 - y0) * 0.12, my = (y0 + y1) / 2 - (x1 - x0) * 0.12;
       const col = COLOR[v.kind] || '#cfe6ff', on = chain.has(v.id);
-      const gr = ctx.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, rgba(COLOR[p.kind] || '#cfe6ff', 0.05 * al)); gr.addColorStop(1, rgba(col, (on ? 0.75 : 0.32) * al));
-      ctx.strokeStyle = gr; ctx.lineWidth = (on ? 2.2 : 1.2) * Math.max(0.7, Math.min(1.4, cam.k));
+      const gr = ctx.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, rgba(COLOR[p.kind] || '#cfe6ff', (on ? 0.7 : 0.4) * al)); gr.addColorStop(1, rgba(col, (on ? 0.85 : 0.55) * al)); // 04.12: visible along the whole branch — nodes no longer look detached
+      ctx.strokeStyle = gr; ctx.lineWidth = (on ? 2.4 : 1.5) * Math.max(0.7, Math.min(1.4, cam.k));
       ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(mx, my, x1, y1); ctx.stroke();
       if (!reduce) for (let i = 0; i < (on ? 3 : 1); i++) {
         const u = ((time * (0.22 + (v.id % 5) * 0.03) + i / 3 + (v.id % 7) / 7) % 1);

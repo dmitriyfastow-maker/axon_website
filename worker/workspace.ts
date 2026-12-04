@@ -27,7 +27,7 @@ import { isEmptyPromise, isFalseClaim, NO_PAGE, NOT_MADE } from './honesty.js';
 import { scriptError } from './jscheck.js';
 import { listActions, logAction, setSetting, undoAction } from './actions.js';
 import { md } from '../src/scripts/md.js';
-import { buildMind, editMind, listMind, mindBrief, mindBuiltAt, sayMind } from './mind.js';
+import { buildMind, editMind, listMind, mindBrief, mindBuiltAt, mindView, sayMind } from './mind.js';
 import { allowed, heldNote, modeOf, policyRows, type Kind } from './autonomy.js';
 import { buildTool, pullChecklist, pullList, READY, tidyReply, WANTS_TOOL } from './tools.js';
 import { checkKeys, cleanCfg, listPayments, loadCfg, newPayment, publicCfg, saveCfg } from './sitepay.js';
@@ -1164,6 +1164,7 @@ export async function handleWorkspace(db: DB, ai: AiBinding | undefined, request
       const chats = (await db.prepare('SELECT id, title FROM ws_chats WHERE client_id = ? ORDER BY updated_at DESC LIMIT 200').bind(me.id).all<{ id: number; title: string }>()).results;
       return out(200, { ok: true, nodes, at: at && !stale ? at : await mindBuiltAt(db, me.id), chats: Object.fromEntries(chats.map((c) => [c.id, c.title])) });
     }
+    if (path === 'mind/view' && m === 'GET') return out(200, { ok: true, view: await mindView(db, ai, me.id, cut(url.searchParams.get('lang'), 2) || 'ru', url.searchParams.get('rebuild') === '1').catch((e) => { console.error('[mind view]', e); return null; }) });
     if (path === 'mind' && m === 'POST' && b.op === 'say') return out(200, { ok: true, nodes: await sayMind(db, ai, me.id, cut(b.lang, 2) || 'ru', cut(b.text, 1500)) });
     if (path === 'mind' && m === 'POST') { const r = await editMind(db, me.id, b); return out(r ? 200 : 404, { ok: !!r, node: r === true ? null : r }); }
     if (path === 'memory' && m === 'POST') { await writeMemory(db, me.id, cleanMemory(b), b.mode === 'deep' ? 'deep' : 'short'); return out(200, { ok: true }); }

@@ -10,11 +10,13 @@
 import type { MKind, MNode } from './mind';
 
 type R = Record<string, any>;
+type VItem = { t: string; d: string; q: string };
 export type MemOpts = {
   lang: string; me?: string;
   load: (rebuild?: boolean) => Promise<{ nodes: MNode[]; chats: Record<string, string>; at?: string | null } | null>;
   save: (b: Record<string, unknown>) => Promise<MNode | null | boolean>;
   say: (text: string) => Promise<MNode[] | null>;
+  view?: (rebuild?: boolean) => Promise<{ see: string; strong: VItem[]; blind: VItem[]; next: VItem[]; at: string } | null>;
   task: (q: string, chat: number | null, project: number | null) => void;
   openChat: (id: number) => void;
   notes: HTMLElement; // the old four fields (a <form>)
@@ -28,6 +30,7 @@ const ICON: Record<string, string> = { goal: '🎯', project: '🚀', person: '�
 
 const TX: Record<string, R> = {
   ru: {
+    viewH: '👁 Взгляд со стороны', viewSub: 'Что Vax видит по вашим целям, проектам и просьбам — честно, с шагом для каждого вывода.', vStrong: '💪 Сильные стороны', vBlind: '🙈 Слепые зоны', vNext: '🧭 Куда идти дальше', vLoading: 'Смотрю на ваши дела со стороны…', vAgain: '↻ Посмотреть заново', vEmpty: 'Расскажите о целях и делах выше — и Vax покажет, что видит со стороны.', vWhen: 'обновлено {d}', more2: 'Действия', factsH: '📚 Всё, что Vax помнит',
     h: 'Что Vax знает о вас', sub: 'Vax опирается на это в каждом разговоре. Всё можно поправить, у каждого факта виден источник.',
     know: 'Vax знает вас на {p}%', knowHint: 'Чем полнее память, тем точнее планы, тексты и сайты — без лишних вопросов.',
     sayPh: 'Расскажите что-то новое: «Мои клиенты — мамы с детьми, бюджет $200 в месяц»', sayBtn: 'Запомнить', saying: 'Раскладываю по памяти…', said: 'Запомнил: {n}',
@@ -54,6 +57,7 @@ const TX: Record<string, R> = {
     },
   },
   ua: {
+    viewH: '👁 Погляд збоку', viewSub: 'Що Vax бачить за вашими цілями, проєктами й проханнями — чесно, з кроком для кожного висновку.', vStrong: '💪 Сильні сторони', vBlind: '🙈 Сліпі зони', vNext: '🧭 Куди йти далі', vLoading: 'Дивлюся на ваші справи збоку…', vAgain: '↻ Подивитися знову', vEmpty: 'Розкажіть про цілі й справи вище — і Vax покаже, що бачить збоку.', vWhen: 'оновлено {d}', more2: 'Дії', factsH: '📚 Усе, що Vax пам\'ятає',
     h: 'Що Vax знає про вас', sub: 'Vax спирається на це в кожній розмові. Усе можна виправити, у кожного факту видно джерело.',
     know: 'Vax знає вас на {p}%', knowHint: 'Що повніша памʼять, то точніші плани, тексти й сайти — без зайвих питань.',
     sayPh: 'Розкажіть щось нове: «Мої клієнти — мами з дітьми, бюджет $200 на місяць»', sayBtn: 'Запамʼятати', saying: 'Розкладаю по памʼяті…', said: 'Запамʼятав: {n}',
@@ -80,6 +84,7 @@ const TX: Record<string, R> = {
     },
   },
   en: {
+    viewH: '👁 An outside view', viewSub: 'What Vax sees in your goals, projects and requests — honestly, with a step for each point.', vStrong: '💪 Strengths', vBlind: '🙈 Blind spots', vNext: '🧭 Where to go next', vLoading: 'Looking at your work from the outside…', vAgain: '↻ Look again', vEmpty: 'Tell Vax about your goals and work above — and it will show what it sees from the outside.', vWhen: 'updated {d}', more2: 'Actions', factsH: '📚 Everything Vax remembers',
     h: 'What Vax knows about you', sub: 'Vax builds on this in every chat. Everything can be fixed, and every fact shows its source.',
     know: 'Vax knows you {p}%', knowHint: 'The fuller the memory, the sharper the plans, texts and sites — with no extra questions.',
     sayPh: 'Tell me something new: “My clients are young parents, budget $200 a month”', sayBtn: 'Remember', saying: 'Putting it into memory…', said: 'Remembered: {n}',
@@ -189,7 +194,24 @@ const CSS = `
 .mem2 .mflash{animation:mflash 1.6s ease}
 @keyframes mflash{0%{background:rgba(126,240,208,.35)}100%{background:transparent}}
 .memgraph{position:fixed;inset:0;z-index:2147483000}
-@media (max-width:640px){.mem2 .mhero{padding:16px}.mem2 .mhero h3{font-size:19px}.mem2 .mgrid{grid-template-columns:1fr}.mem2 .msay .mgo{padding:0 12px;flex:1 1 auto}.mem2 .msay{flex-wrap:wrap!important}.mem2 .msay input{flex:1 1 100%}}
+.mem2 .mview{margin:18px 0 6px;border-radius:20px;padding:20px;background:linear-gradient(180deg,rgba(125,140,255,.08),rgba(126,240,208,.05));border:1px solid rgba(125,140,255,.25)}
+.mem2 .mvh h4{margin:0;font-size:19px}.mem2 .mvh small{display:block;opacity:.7;margin-top:4px;font-size:13.5px;line-height:1.45}
+.mem2 .mvsee{font-size:16px;line-height:1.55;margin:14px 0 4px;font-weight:500}
+.mem2 .mvload{opacity:.7;margin:14px 0 0;font-size:14.5px}
+.mem2 .mvcols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.mem2 .mvc{display:grid;gap:10px;align-content:start}.mem2 .mvt{font-size:14px;letter-spacing:.02em}
+.mem2 .mvi{background:var(--surf,#fff);border:1px solid var(--line,#e5e7ef);border-radius:14px;padding:12px 13px;display:grid;gap:6px;border-top:3px solid #7d8cff}
+.mem2 .mv-strong .mvi{border-top-color:#1fa874}.mem2 .mv-blind .mvi{border-top-color:#e5683e}.mem2 .mv-next .mvi{border-top-color:#7d8cff}
+.mem2 .mvi strong{font-size:14.5px;line-height:1.35}.mem2 .mvi p{margin:0;font-size:13.5px;line-height:1.5;opacity:.8}
+.mem2 .mvs{display:flex;flex-direction:column;gap:8px;align-items:flex-start;background:rgba(125,140,255,.08);border-radius:10px;padding:7px 8px 7px 10px}
+.mem2 .mvs span{font-size:13px;line-height:1.4}
+.mem2 .mvdo{flex:none;border:0;border-radius:999px;padding:7px 14px;font:700 13px/1 inherit;cursor:pointer;background:linear-gradient(135deg,#7ef0d0,#7d8cff);color:#071034}
+.mem2 .mvf{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}.mem2 .mvf small{opacity:.6}
+.mem2 .mvre{border:1px solid var(--line,#e5e7ef);background:none;border-radius:999px;padding:6px 12px;font:600 13px/1 inherit;cursor:pointer;color:inherit}
+.mem2 .mfh{margin:22px 0 8px;font-size:17px}
+.mem2 .mdots{border:0;background:none;cursor:pointer;font-size:16px;line-height:1;padding:0 6px;color:inherit;opacity:.7}.mem2 .macts{display:inline-flex;gap:10px;flex-wrap:wrap}
+@media (max-width:900px){.mem2 .mvcols{grid-template-columns:1fr}}
+@media (max-width:640px){.mem2 .mview{padding:16px}.mem2 .mvs{flex-direction:column;align-items:stretch}.mem2 .mvdo{padding:10px}.mem2 .mhero{padding:16px}.mem2 .mhero h3{font-size:19px}.mem2 .mgrid{grid-template-columns:1fr}.mem2 .msay .mgo{padding:0 12px;flex:1 1 auto}.mem2 .msay{flex-wrap:wrap!important}.mem2 .msay input{flex:1 1 100%}}
 @media (prefers-reduced-motion:reduce){.mem2 .mflash{animation:none}}
 `;
 
@@ -219,13 +241,15 @@ export function mountMemory(host: HTMLElement, o: MemOpts) {
   const h3 = h('h3', '', t.h);
   hero.append(sky, h3, h('p', '', t.sub), kn, stats, sayF, note, exp);
   /* --- sections --- */
-  const gapsBox = h('section'), insBox = h('section'), chgBox = h('section');
+  const gapsBox = h('section'), insBox = h('section'), chgBox = h('section'), viewBox = h('section', 'mview'), factsH = h('h4', 'mfh', t.factsH);
   const tools = h('div', 'mtools'), find = h('input') as HTMLInputElement; find.type = 'search'; find.placeholder = t.find; find.setAttribute('aria-label', t.find);
-  const fil = h('div', 'mfil'), refresh = btn('mref', t.refresh, async () => { refresh.disabled = true; refresh.textContent = t.refreshing; await load(true); refresh.disabled = false; refresh.textContent = t.refresh; });
+  const fil = h('div', 'mfil'), refresh = btn('mref', t.refresh, async () => { refresh.disabled = true; refresh.textContent = t.refreshing; await load(true); refresh.disabled = false; refresh.textContent = t.refresh; paintView(true); });
   tools.append(find, refresh, fil);
   const grid = h('div', 'mgrid');
   const notes = h('details', 'mnotes'); notes.append(h('summary', '', t.notesH), h('p', '', t.notesP), o.notes);
-  root.append(hero, gapsBox, insBox, chgBox, tools, grid, notes);
+  // 04.12 (owner: «проще и понятнее, дать узнать больше о себе»): the outside view comes right after the summary; one
+  // question at a time; the lists of findings and «recently changed» are gone (the view and the «new» tags say it).
+  root.append(hero, viewBox, gapsBox, factsH, tools, grid, notes);
   host.replaceChildren(root);
   grid.append(h('p', 'mempty', t.loading));
 
@@ -246,6 +270,33 @@ export function mountMemory(host: HTMLElement, o: MemOpts) {
     }
     raf = requestAnimationFrame(draw);
   })();
+
+  /* --- the outside view: portrait, strengths, blind spots, where next — each with «Сделать» --- */
+  async function paintView(rebuild = false) {
+    if (!o.view) { viewBox.remove(); return; }
+    const head = h('div', 'mvh'); head.append(h('h4', '', t.viewH), h('small', '', t.viewSub));
+    viewBox.replaceChildren(head, h('p', 'mvload', t.vLoading));
+    const v = await o.view(rebuild).catch(() => null);
+    viewBox.replaceChildren(head);
+    if (!v) { viewBox.append(h('p', 'mvload', t.vEmpty)); return; }
+    if (v.see) viewBox.append(h('p', 'mvsee', v.see));
+    const cols = h('div', 'mvcols');
+    for (const [key, title] of [['strong', t.vStrong], ['blind', t.vBlind], ['next', t.vNext]] as const) {
+      const list = v[key]; if (!list?.length) continue;
+      const col = h('div', 'mvc mv-' + key); col.append(h('b', 'mvt', title));
+      for (const it of list) {
+        const c = h('div', 'mvi'); c.append(h('strong', '', it.t));
+        if (it.d) c.append(h('p', '', it.d));
+        const step = h('div', 'mvs'); step.append(h('span', '', '→ ' + it.q), btn('mvdo', t.doIt, () => o.task(it.q, null, null)));
+        c.append(step); col.append(c);
+      }
+      cols.append(col);
+    }
+    const foot = h('div', 'mvf'); const d = new Date(v.at.replace(' ', 'T') + 'Z');
+    foot.append(h('small', '', isNaN(+d) ? '' : t.vWhen.replace('{d}', d.toLocaleDateString(o.lang === 'ua' ? 'uk' : o.lang, { day: 'numeric', month: 'short' }))), btn('mvre', t.vAgain, () => paintView(true)));
+    viewBox.append(cols, foot);
+  }
+  paintView();
 
   /* --- data --- */
   async function load(rebuild = false) {
@@ -280,7 +331,7 @@ export function mountMemory(host: HTMLElement, o: MemOpts) {
     gapsBox.replaceChildren();
     if (gaps.length) {
       const list = h('div', 'mgaps');
-      for (const g of gaps) {
+      for (const g of gaps.slice(0, 1)) {
         const [qq, opts] = t.gaps[g] as [string, string[]];
         const card = h('div', 'mgap'); card.append(h('b', '', qq));
         const kind: MKind = g === 'place' ? 'fact' : g === 'person' ? 'person' : (g as MKind);
@@ -291,12 +342,12 @@ export function mountMemory(host: HTMLElement, o: MemOpts) {
         const sb = h('button', '', t.gapSave); f.append(i, sb); f.onsubmit = (e) => { e.preventDefault(); if (i.value.trim()) put(i.value.trim()); };
         card.append(chips, f); list.append(card);
       }
-      gapsBox.append(h('h4', '', t.gapsH), list);
+      gapsBox.append(h('h4', '', t.gapsH + (gaps.length > 1 ? ` · 1/${gaps.length}` : '')), list);
     }
     // Vax's findings: connections with a ready action.
     const ins = nodes.filter((n) => n.ins);
     insBox.replaceChildren();
-    if (ins.length) {
+    if (ins.length && !o.view) {
       const list = h('div', 'mins');
       for (const n of ins) {
         const [d, act] = n.detail.split('\n→ ');
@@ -309,7 +360,7 @@ export function mountMemory(host: HTMLElement, o: MemOpts) {
     // What changed lately (newest first).
     const recent = [...nodes].filter((n) => !n.ins && n.kind !== 'doc').sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 8).filter(isNew);
     chgBox.replaceChildren();
-    if (recent.length) {
+    if (recent.length && !o.view) {
       const row = h('div', 'mchg');
       for (const n of recent) row.append(btn('', `${ICON[n.kind]} ${n.label} · ${when(n)}`, () => { filter = 'all'; q = ''; find.value = ''; flashId = n.id; paintGrid(); }));
       chgBox.append(h('h4', '', t.changesH), row);
@@ -359,7 +410,9 @@ export function mountMemory(host: HTMLElement, o: MemOpts) {
     const src = n.chat && chats[n.chat] ? btn('', t.from.replace('{c}', chats[n.chat].slice(0, 40)), () => o.openChat(n.chat!)) : h('span', '', n.src === 'you' ? t.you : t.vax);
     s.append(src, h('span', '', when(n)));
     s.append(btn('mgo', '▶ ' + t.task, () => { tasking.has(n.id) ? tasking.delete(n.id) : tasking.add(n.id); paintGrid(); }));
-    s.append(btn('', t.edit, () => { editing.add(n.id); paintGrid(); }), btn('', t.onMap, () => openGraph(n.id)), btn('', t.del, async () => { if (!confirm(t.delQ)) return; await o.save({ op: 'del', id: n.id }); nodes = nodes.filter((x) => x.id !== n.id); paint(); }));
+    const acts = h('span', 'macts'); acts.hidden = true;
+    s.append(btn('mdots', '⋯', () => { acts.hidden = !acts.hidden; }), acts);
+    acts.append(btn('', t.edit, () => { editing.add(n.id); paintGrid(); }), btn('', t.onMap, () => openGraph(n.id)), btn('', t.del, async () => { if (!confirm(t.delQ)) return; await o.save({ op: 'del', id: n.id }); nodes = nodes.filter((x) => x.id !== n.id); paint(); }));
     box.append(s);
     if (tasking.has(n.id)) {
       const par = n.parent ? nodes.find((x) => x.id === n.parent) : null;

@@ -212,3 +212,47 @@ export async function sayMind(db: DB, ai: AiBinding | undefined, client: number,
   }
   return made;
 }
+
+// ---------- «Взгляд со стороны» (04.12, Dmitry: «дать человеку узнать больше о себе»). One free AI pass over what the tree
+// already knows: a short honest portrait, strengths, blind spots and where to go next — every point with one concrete step
+// Vax can do right now («Сделать»). Cached per person; rebuilt with the tree or on «Посмотреть заново».
+export type ViewItem = { t: string; d: string; q: string };
+export type MindView = { see: string; strong: ViewItem[]; blind: ViewItem[]; next: ViewItem[]; at: string };
+const VIEW_TABLE = 'CREATE TABLE IF NOT EXISTS ws_mind_view (client_id INTEGER PRIMARY KEY, lang TEXT NOT NULL, at TEXT NOT NULL, data TEXT NOT NULL)';
+
+export async function mindView(db: DB, ai: AiBinding | undefined, client: number, lang: string, force = false): Promise<MindView | null> {
+  await db.prepare(VIEW_TABLE).run();
+  const old = await db.prepare('SELECT lang, at, data FROM ws_mind_view WHERE client_id = ?').bind(client).first<{ lang: string; at: string; data: string }>().catch(() => null);
+  const built = await mindBuiltAt(db, client);
+  const fresh = old && old.lang === lang && Date.parse(old.at.replace(' ', 'T') + 'Z') > Date.now() - 3 * 864e5 && (!built || old.at >= built);
+  if (old && fresh && !force) { try { return { ...JSON.parse(old.data), at: old.at }; } catch { /* rebuild */ } }
+  const nodes = await listMind(db, client);
+  if (!nodes.filter((n) => n.kind !== 'doc').length || !ai) return null;
+  const by = (k: string) => nodes.filter((n) => n.kind === k && !n.ins).slice(0, 14).map((n) => n.label + (n.detail && !/^https?:/.test(n.detail) ? ` (${n.detail.slice(0, 90)})` : ''));
+  const docs = nodes.filter((n) => n.kind === 'doc');
+  const names = nodes.filter((n) => n.kind === 'project').map((n) => n.label);
+  const dup = [...new Set(names.filter((x, i) => names.findIndex((y) => norm(y) === norm(x)) !== i))];
+  const said = (await db.prepare(`SELECT m.text AS t FROM ws_msgs m JOIN ws_chats c ON c.id = m.chat_id WHERE c.client_id = ? AND m.role = 'user' ORDER BY m.id DESC LIMIT 30`).bind(client).all<{ t: string }>().catch(() => ({ results: [] }))).results
+    .map((r) => r.t.replace(/📎 \S+ \S+/g, '').replace(/\s+/g, ' ').slice(0, 160)).filter((x) => x.length > 8);
+  const L = lang === 'ua' ? 'Ukrainian' : lang === 'en' ? 'English' : 'Russian';
+  const t = await askAi(ai, `You are a sharp, kind business mentor looking at one person's work from the outside. Write in ${L}, simple words, no jargon, no flattery.
+WHAT THEY TOLD (goals, people, facts, preferences, limits, ideas): ${JSON.stringify({ goals: by('goal'), people: by('person'), facts: by('fact'), prefs: by('pref'), limits: by('limit'), ideas: by('idea') })}
+PROJECTS (${names.length}): ${JSON.stringify(names.slice(0, 20))}${dup.length ? ` — the same name used for several projects: ${JSON.stringify(dup)}` : ''}
+MADE SO FAR: ${docs.length} documents, sites and apps, e.g. ${JSON.stringify(docs.slice(0, 12).map((d) => d.label))}
+THEIR RECENT REQUESTS (newest first): ${JSON.stringify(said.slice(0, 25))}
+Give an honest outside view based ONLY on this data:
+- "see" (REQUIRED, never empty): 2 sentences — what you see about them, their direction and pattern of work (specific: name their niche, goals, what they keep doing).
+- "strong": 2-3 real strengths visible in the data.
+- "blind": 2-3 blind spots or risks they may not notice (e.g. many starts and nothing launched, no paying clients yet, scattered across niches, no budget or deadline, duplicate projects) — tactful but direct.
+- "next": 2-3 directions that move them most toward their goals now.
+Each item: "t" title 3-7 words, "d" one sentence why (with their names and numbers), "q" ONE concrete task the assistant can do right now, starting with a verb, in their language, specific (not "think about"). The assistant itself builds sites, booking, CRM, apps, texts, plans and ads inside this workspace — so tasks ask it to build or do that here, never to find or compare other services or tools.
+Return ONLY compact JSON, no code fence: {"see":"","strong":[{"t":"","d":"","q":""}],"blind":[...],"next":[...]}`, 1300);
+  const j = parse<Record<string, unknown>>(t);
+  if (!j) { if (t) console.error('[mind view]', t.slice(0, 300)); return old ? (() => { try { return { ...JSON.parse(old.data), at: old.at }; } catch { return null; } })() : null; }
+  const items = (x: unknown): ViewItem[] => (Array.isArray(x) ? x : []).map((r) => r as Record<string, unknown>).map((r) => ({ t: cut(r.t, 80), d: cut(r.d, 260), q: cut(r.q, 240) })).filter((r) => r.t && r.q).slice(0, 3);
+  const v = { see: cut(j.see || j.view || j.summary, 600), strong: items(j.strong), blind: items(j.blind), next: items(j.next) };
+  if (!v.see && !v.strong.length && !v.next.length) return null;
+  const at = new Date().toISOString().replace('T', ' ').slice(0, 19);
+  await db.prepare('INSERT INTO ws_mind_view (client_id, lang, at, data) VALUES (?, ?, ?, ?) ON CONFLICT (client_id) DO UPDATE SET lang = excluded.lang, at = excluded.at, data = excluded.data').bind(client, lang, at, JSON.stringify(v)).run();
+  return { ...v, at };
+}
