@@ -189,7 +189,7 @@ const CSS = `
 .mem2 .mflash{animation:mflash 1.6s ease}
 @keyframes mflash{0%{background:rgba(126,240,208,.35)}100%{background:transparent}}
 .memgraph{position:fixed;inset:0;z-index:2147483000}
-@media (max-width:640px){.mem2 .mhero{padding:16px}.mem2 .mhero h3{font-size:19px}.mem2 .mgrid{grid-template-columns:1fr}.mem2 .msay .mgo{padding:0 12px}}
+@media (max-width:640px){.mem2 .mhero{padding:16px}.mem2 .mhero h3{font-size:19px}.mem2 .mgrid{grid-template-columns:1fr}.mem2 .msay .mgo{padding:0 12px;flex:1 1 auto}.mem2 .msay{flex-wrap:wrap!important}.mem2 .msay input{flex:1 1 100%}}
 @media (prefers-reduced-motion:reduce){.mem2 .mflash{animation:none}}
 `;
 

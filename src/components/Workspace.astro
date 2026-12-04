@@ -2059,6 +2059,7 @@ const ico = {
     lyc.type = 'checkbox'; lyc.checked = !!bk.loyal; lyn.value = String(bk.loyal?.n || 5); lyg.value = bk.loyal?.gift || ''; lyg.maxLength = 80; lyg.placeholder = LYS.ph;
     const lySync = () => { lyn.disabled = lyg.disabled = !lyc.checked; bk.loyal = lyc.checked && lyg.value.trim() ? { n: Number(lyn.value), gift: lyg.value.trim() } : undefined; dirty(); };
     lyc.onchange = lySync; lyn.onchange = lySync; lyg.oninput = lySync; lyn.disabled = lyg.disabled = !lyc.checked;
+    lyr.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:nowrap;margin:10px 0'; lyn.style.cssText = 'width:auto;flex:none;min-width:68px'; lyg.style.width = '100%';
     lyl.append(lyc, el('b', '', LYS.on)); lyr.append(el('span', '', LYS.every), lyn, el('span', '', LYS.vis));
     ly.append(el('h3', '', LYS.h), el('p', 'hint', LYS.p), lyl, lyr, lyg);
     const err = el('small', 'bad');
@@ -3121,6 +3122,8 @@ const ico = {
   .wsp .pyr { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
   .wsp .blk code { font-size: 12px; overflow-wrap: anywhere; }
   .wsp .ptabs { display: flex; flex: none; align-items: center; gap: 4px; padding: 12px 16px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+  /* 04.12: on a phone the last tabs were cut with no sign there is more — a soft fade at the edge shows the row scrolls */
+  @media (max-width: 640px) { .wsp .ptabs { padding: 10px 12px; -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); padding-right: 40px; } }
   .wsp .ptabs button { border: 0; background: none; border-radius: 8px; padding: 7px 12px; font-size: 14px; cursor: pointer; color: var(--mut); white-space: nowrap; }
   .wsp .ptabs button.on { background: var(--ink); color: var(--bg); font-weight: 600; }
   .wsp .pbody { flex: 1; min-height: 0; padding: 16px; overflow-y: auto; scrollbar-gutter: stable; }

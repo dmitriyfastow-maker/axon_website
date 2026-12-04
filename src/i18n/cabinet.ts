@@ -10,7 +10,7 @@ const en = {
   auth: {
     h1: 'Earn with Vaxo',
     p: 'Recommend Vax plans and templates — for anyone, from personal tasks to companies. We do the work, you get the commission — every week.',
-    ticks: [`${r.agencyOwn}% on services, ${r.products}% on templates — from the first sale`, 'Free academy and ready AI prompts — no experience needed', 'Clients stay yours for life, weekly payouts'],
+    ticks: [`${r.agencyOwn}% of a client’s first payment, ${r.agencyRenewal}% of every renewal, ${r.products}% on templates`, 'Free academy and ready AI prompts — no experience needed', 'Clients stay yours for life, weekly payouts'],
     how: 'How the program works →',
     create: 'Create account',
     login: 'Log in',
@@ -143,7 +143,7 @@ const ua: CabinetText = {
   auth: {
     h1: 'Заробляйте з Vaxo',
     p: 'Рекомендуйте підписки Vax і шаблони — для будь-кого, від особистих справ до компаній. Роботу робимо ми, комісію отримуєте ви — щотижня.',
-    ticks: [`${r.agencyOwn}% з послуг, ${r.products}% з шаблонів — з першого продажу`, 'Безкоштовне навчання і готові ШІ-промпти — досвід не потрібен', 'Клієнти ваші назавжди, виплати щотижня'],
+    ticks: [`${r.agencyOwn}% першої оплати клієнта, ${r.agencyRenewal}% кожного продовження, ${r.products}% з шаблонів`, 'Безкоштовне навчання і готові ШІ-промпти — досвід не потрібен', 'Клієнти ваші назавжди, виплати щотижня'],
     how: 'Як працює програма →',
     create: 'Створити акаунт',
     login: 'Увійти',
@@ -292,7 +292,7 @@ const ru: CabinetText = {
   auth: {
     h1: 'Зарабатывайте с Vaxo',
     p: 'Рекомендуйте подписки Vax и шаблоны — для любого, от личных дел до компаний. Работу делаем мы, комиссию получаете вы — каждую неделю.',
-    ticks: [`${r.agencyOwn}% с услуг, ${r.products}% с шаблонов — с первой продажи`, 'Бесплатное обучение и готовые ИИ-промпты — опыт не нужен', 'Клиенты ваши навсегда, выплаты каждую неделю'],
+    ticks: [`${r.agencyOwn}% первой оплаты клиента, ${r.agencyRenewal}% каждого продления, ${r.products}% с шаблонов`, 'Бесплатное обучение и готовые ИИ-промпты — опыт не нужен', 'Клиенты ваши навсегда, выплаты каждую неделю'],
     how: 'Как работает программа →',
     create: 'Создать аккаунт',
     login: 'Войти',

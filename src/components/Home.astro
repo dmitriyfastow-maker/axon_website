@@ -406,6 +406,16 @@ const ava = '/mascot/vax-talk.webp';
   }));
   const toTop = () => { window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); setTimeout(() => input?.focus({ preventScroll: true }), 500); };
   if (location.hash === '#contact') setTimeout(() => input?.focus({ preventScroll: true }), 400);
+  // 04.12: /pricing → /#pricing on a phone landed ~1800 px above the plans — the blocks above grow (images, widgets)
+  // after the browser's jump. Keep the anchored section in place until the page settles or the visitor scrolls.
+  const anchor = location.hash.length > 1 && location.hash !== '#contact' ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+  if (anchor) {
+    let moved = false; const stop = () => { moved = true; };
+    ['wheel', 'touchstart', 'keydown'].forEach((e) => addEventListener(e, stop, { once: true, passive: true }));
+    const pin = () => { if (!moved && Math.abs(anchor.getBoundingClientRect().top) > 4) anchor.scrollIntoView({ block: 'start' }); };
+    [150, 500, 1000, 1800, 3000].forEach((t) => setTimeout(pin, t));
+    addEventListener('load', pin, { once: true });
+  }
 
   // The placeholder shows what people can ask.
   if (hq && input && !calm) {
