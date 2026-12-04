@@ -32,9 +32,9 @@ export type CityOpts = {
 };
 
 const TX: Record<string, Record<string, string>> = {
-  ru: { ach: 'Достижения квартала', a_site: '🏗 Сайт работает: +этаж', a_lead: '🪧 Первая заявка: вывеска', a_paid: '👑 Первая оплата: золотая крыша', a_auto: '📡 Задача сделана: антенна', a_none: 'Здание растёт за настоящие результаты: сайт, заявка, оплата, сделанная задача.', fAll: 'Все', fAtt: '🟠 Требует внимания', fErr: '🔴 Ошибки', fRun: '🔵 В работе', bOpen: 'Открыть и управлять →', b_ok: '🟢 Работает', b_warn: '🟠 Требует вашего внимания', b_err: '🔴 Ошибка', b_idle: '⚪ Нет активности 30 дней', allOk: '🟢 Всё работает — нечего исправлять', noSite: 'Сайта в проектах пока нет', cmdNew: '/новая задача,/new,/нове завдання', cmdSite: '/открыть сайт,/site,/відкрити сайт', cmdFix: '/исправить,/fix,/виправити', cmdHint: 'Команды: /исправить · /открыть сайт · /новая задача …', musOn: '♪ Музыка', musOff: '♪ Без музыки', office: 'Офис', enter: '🏢 Зайти в офис', back: '← В город', taskO: 'Задача агентам этого офиса…', working: 'Работаю…', idle: 'Жду задачу', agents: 'агентов', openR: 'Открыть', kd_site: 'Сайт', kd_doc: 'Документ', kd_tool: 'Инструмент', kd_image: 'Картинка', results: 'Результаты на мониторах', reply: 'Ответ', now: 'Сейчас в работе', none: 'Пока без результатов — дайте задачу, и агент сядет за стол.', busy: 'Vax занят другой задачей — подождите пару секунд.', officeHint: 'Нажмите на монитор — откроется результат · задача внизу справа', title: 'Город Vaxo', proj: 'проектов', chats: 'разговоров', res: 'результатов', find: 'Найти здание или квартал…', reset: '⌂ Обзор', hint: 'Тяните — повернуть · колесо — ближе · нажмите на здание, квартал или штаб', solo: 'Отдельные разговоры', hq: 'Ваш штаб', open: 'Открыть разговор', openP: 'Открыть проект', taskC: 'Дать задачу этому разговору…', taskP: 'Новая задача в этом проекте…', taskN: 'Первая задача для Vax…', go: 'Отправить', last: 'Последнее в разговоре', msgs: 'сообщений', made: 'Сделано', mk_site: 'сайтов', mk_doc: 'документов', mk_tool: 'инструментов', mk_img: 'картинок', mem: 'Память проекта', noMem: 'Правил пока нет — Vax запомнит их сам или впишите в обзоре проекта.', inP: 'Разговоры квартала', dist: 'Квартал проекта', empty: 'Город пока пустой. Дайте Vax первую задачу — и здесь вырастет первое здание.', ago: 'активность', loading: 'Строю город…', glErr: 'Ваш браузер не показывает 3D. Ниже — то же самое списком.' },
-  ua: { ach: 'Досягнення кварталу', a_site: '🏗 Сайт працює: +поверх', a_lead: '🪧 Перша заявка: вивіска', a_paid: '👑 Перша оплата: золотий дах', a_auto: '📡 Завдання виконано: антена', a_none: 'Будівля росте за справжні результати: сайт, заявка, оплата, виконане завдання.', fAll: 'Усі', fAtt: '🟠 Потребує уваги', fErr: '🔴 Помилки', fRun: '🔵 У роботі', bOpen: 'Відкрити й керувати →', b_ok: '🟢 Працює', b_warn: '🟠 Потребує вашої уваги', b_err: '🔴 Помилка', b_idle: '⚪ Немає активності 30 днів', allOk: '🟢 Усе працює — нічого виправляти', noSite: 'Сайту в проєктах поки немає', cmdNew: '/нове завдання,/new,/новая задача', cmdSite: '/відкрити сайт,/site,/открыть сайт', cmdFix: '/виправити,/fix,/исправить', cmdHint: 'Команди: /виправити · /відкрити сайт · /нове завдання …', musOn: '♪ Музика', musOff: '♪ Без музики', office: 'Офіс', enter: '🏢 Зайти в офіс', back: '← До міста', taskO: 'Завдання агентам цього офісу…', working: 'Працюю…', idle: 'Чекаю завдання', agents: 'агентів', openR: 'Відкрити', kd_site: 'Сайт', kd_doc: 'Документ', kd_tool: 'Інструмент', kd_image: 'Картинка', results: 'Результати на моніторах', reply: 'Відповідь', now: 'Зараз у роботі', none: 'Поки без результатів — дайте завдання, і агент сяде за стіл.', busy: 'Vax зайнятий іншим завданням — зачекайте кілька секунд.', officeHint: 'Натисніть на монітор — відкриється результат · завдання внизу праворуч', title: 'Місто Vaxo', proj: 'проєктів', chats: 'розмов', res: 'результатів', find: 'Знайти будівлю чи квартал…', reset: '⌂ Огляд', hint: 'Тягніть — повернути · коліщатко — ближче · натисніть на будівлю, квартал чи штаб', solo: 'Окремі розмови', hq: 'Ваш штаб', open: 'Відкрити розмову', openP: 'Відкрити проєкт', taskC: 'Дати завдання цій розмові…', taskP: 'Нове завдання в цьому проєкті…', taskN: 'Перше завдання для Vax…', go: 'Надіслати', last: 'Останнє в розмові', msgs: 'повідомлень', made: 'Зроблено', mk_site: 'сайтів', mk_doc: 'документів', mk_tool: 'інструментів', mk_img: 'картинок', mem: 'Памʼять проєкту', noMem: 'Правил поки немає — Vax запамʼятає їх сам або впишіть в огляді проєкту.', inP: 'Розмови кварталу', dist: 'Квартал проєкту', empty: 'Місто поки порожнє. Дайте Vax перше завдання — і тут виросте перша будівля.', ago: 'активність', loading: 'Будую місто…', glErr: 'Ваш браузер не показує 3D. Нижче — те саме списком.' },
-  en: { ach: 'District achievements', a_site: '🏗 Site is live: +floor', a_lead: '🪧 First request: a sign', a_paid: '👑 First payment: a golden roof', a_auto: '📡 A task done: an antenna', a_none: 'The building grows for real results: a site, a request, a payment, a finished task.', fAll: 'All', fAtt: '🟠 Needs attention', fErr: '🔴 Errors', fRun: '🔵 In progress', bOpen: 'Open and manage →', b_ok: '🟢 Working', b_warn: '🟠 Needs your attention', b_err: '🔴 Error', b_idle: '⚪ No activity for 30 days', allOk: '🟢 Everything works — nothing to fix', noSite: 'No site in your projects yet', cmdNew: '/new,/new task', cmdSite: '/site,/open site', cmdFix: '/fix', cmdHint: 'Commands: /fix · /site · /new …', musOn: '♪ Music', musOff: '♪ No music', office: 'Office', enter: '🏢 Enter the office', back: '← Back to the city', taskO: 'A task for this office’s agents…', working: 'Working…', idle: 'Waiting for a task', agents: 'agents', openR: 'Open', kd_site: 'Site', kd_doc: 'Document', kd_tool: 'Tool', kd_image: 'Image', results: 'Results on the monitors', reply: 'Answer', now: 'In progress', none: 'No results yet — give a task and an agent sits down at a desk.', busy: 'Vax is busy with another task — wait a few seconds.', officeHint: 'Click a monitor to open the result · the task field is on the right', title: 'Vaxo City', proj: 'projects', chats: 'chats', res: 'results', find: 'Find a building or district…', reset: '⌂ Overview', hint: 'Drag to turn · wheel to zoom · click a building, a district or the HQ', solo: 'Separate chats', hq: 'Your HQ', open: 'Open the chat', openP: 'Open the project', taskC: 'Give this chat a task…', taskP: 'A new task in this project…', taskN: 'A first task for Vax…', go: 'Send', last: 'Latest in the chat', msgs: 'messages', made: 'Made', mk_site: 'sites', mk_doc: 'documents', mk_tool: 'tools', mk_img: 'images', mem: 'Project memory', noMem: 'No rules yet — Vax learns them itself, or write them in the project overview.', inP: 'Chats in this district', dist: 'Project district', empty: 'The city is empty so far. Give Vax a first task and the first building grows here.', ago: 'active', loading: 'Building the city…', glErr: 'Your browser cannot show 3D. Below is the same as a list.' },
+  ru: { view: '🎬 Режим просмотра', viewT: 'Только город и плавный облёт камеры — для роликов и просто полюбоваться', viewX: 'Esc или тап — выйти', gH: 'Как читать город', g1: '🏙 Здание — разговор или задача. Чем выше и ярче, тем больше сделано', g2: '📁 Квартал — проект. В центре — ваш штаб', g3: '🟢 готово · 🟠 ждёт вас · 🔴 не получилось · 🔵 в работе', g4: '👆 Нажмите на здание: увидите, что там, и дадите задачу', now: 'Сейчас важно', calm: 'Всё спокойно: нет ошибок и задач, которые ждут вас.', newT: '+ Дать новую задачу', ach: 'Достижения квартала', a_site: '🏗 Сайт работает: +этаж', a_lead: '🪧 Первая заявка: вывеска', a_paid: '👑 Первая оплата: золотая крыша', a_auto: '📡 Задача сделана: антенна', a_none: 'Здание растёт за настоящие результаты: сайт, заявка, оплата, сделанная задача.', fAll: 'Все', fAtt: '🟠 Требует внимания', fErr: '🔴 Ошибки', fRun: '🔵 В работе', bOpen: 'Открыть и управлять →', b_ok: '🟢 Работает', b_warn: '🟠 Требует вашего внимания', b_err: '🔴 Ошибка', b_idle: '⚪ Нет активности 30 дней', allOk: '🟢 Всё работает — нечего исправлять', noSite: 'Сайта в проектах пока нет', cmdNew: '/новая задача,/new,/нове завдання', cmdSite: '/открыть сайт,/site,/відкрити сайт', cmdFix: '/исправить,/fix,/виправити', cmdHint: 'Команды: /исправить · /открыть сайт · /новая задача …', musOn: '♪ Музыка', musOff: '♪ Без музыки', office: 'Офис', enter: '🏢 Зайти в офис', back: '← В город', taskO: 'Задача агентам этого офиса…', working: 'Работаю…', idle: 'Жду задачу', agents: 'агентов', openR: 'Открыть', kd_site: 'Сайт', kd_doc: 'Документ', kd_tool: 'Инструмент', kd_image: 'Картинка', results: 'Результаты на мониторах', reply: 'Ответ', now: 'Сейчас в работе', none: 'Пока без результатов — дайте задачу, и агент сядет за стол.', busy: 'Vax занят другой задачей — подождите пару секунд.', officeHint: 'Нажмите на монитор — откроется результат · задача внизу справа', title: 'Город Vaxo', proj: 'проектов', chats: 'разговоров', res: 'результатов', find: 'Найти здание или квартал…', reset: '⌂ Обзор', hint: 'Тяните — повернуть · колесо — ближе · нажмите на здание, квартал или штаб', solo: 'Отдельные разговоры', hq: 'Ваш штаб', open: 'Открыть разговор', openP: 'Открыть проект', taskC: 'Дать задачу этому разговору…', taskP: 'Новая задача в этом проекте…', taskN: 'Первая задача для Vax…', go: 'Отправить', last: 'Последнее в разговоре', msgs: 'сообщений', made: 'Сделано', mk_site: 'сайтов', mk_doc: 'документов', mk_tool: 'инструментов', mk_img: 'картинок', mem: 'Память проекта', noMem: 'Правил пока нет — Vax запомнит их сам или впишите в обзоре проекта.', inP: 'Разговоры квартала', dist: 'Квартал проекта', empty: 'Город пока пустой. Дайте Vax первую задачу — и здесь вырастет первое здание.', ago: 'активность', loading: 'Строю город…', glErr: 'Ваш браузер не показывает 3D. Ниже — то же самое списком.' },
+  ua: { view: '🎬 Режим перегляду', viewT: 'Лише місто і плавний обліт камери — для роликів і щоб помилуватися', viewX: 'Esc або тап — вийти', gH: 'Як читати місто', g1: '🏙 Будівля — розмова або задача. Чим вища і яскравіша, тим більше зроблено', g2: '📁 Квартал — проєкт. У центрі — ваш штаб', g3: '🟢 готово · 🟠 чекає на вас · 🔴 не вийшло · 🔵 у роботі', g4: '👆 Натисніть на будівлю: побачите, що там, і дасте задачу', now: 'Зараз важливо', calm: 'Усе спокійно: немає помилок і задач, що чекають на вас.', newT: '+ Дати нову задачу', ach: 'Досягнення кварталу', a_site: '🏗 Сайт працює: +поверх', a_lead: '🪧 Перша заявка: вивіска', a_paid: '👑 Перша оплата: золотий дах', a_auto: '📡 Завдання виконано: антена', a_none: 'Будівля росте за справжні результати: сайт, заявка, оплата, виконане завдання.', fAll: 'Усі', fAtt: '🟠 Потребує уваги', fErr: '🔴 Помилки', fRun: '🔵 У роботі', bOpen: 'Відкрити й керувати →', b_ok: '🟢 Працює', b_warn: '🟠 Потребує вашої уваги', b_err: '🔴 Помилка', b_idle: '⚪ Немає активності 30 днів', allOk: '🟢 Усе працює — нічого виправляти', noSite: 'Сайту в проєктах поки немає', cmdNew: '/нове завдання,/new,/новая задача', cmdSite: '/відкрити сайт,/site,/открыть сайт', cmdFix: '/виправити,/fix,/исправить', cmdHint: 'Команди: /виправити · /відкрити сайт · /нове завдання …', musOn: '♪ Музика', musOff: '♪ Без музики', office: 'Офіс', enter: '🏢 Зайти в офіс', back: '← До міста', taskO: 'Завдання агентам цього офісу…', working: 'Працюю…', idle: 'Чекаю завдання', agents: 'агентів', openR: 'Відкрити', kd_site: 'Сайт', kd_doc: 'Документ', kd_tool: 'Інструмент', kd_image: 'Картинка', results: 'Результати на моніторах', reply: 'Відповідь', now: 'Зараз у роботі', none: 'Поки без результатів — дайте завдання, і агент сяде за стіл.', busy: 'Vax зайнятий іншим завданням — зачекайте кілька секунд.', officeHint: 'Натисніть на монітор — відкриється результат · завдання внизу праворуч', title: 'Місто Vaxo', proj: 'проєктів', chats: 'розмов', res: 'результатів', find: 'Знайти будівлю чи квартал…', reset: '⌂ Огляд', hint: 'Тягніть — повернути · коліщатко — ближче · натисніть на будівлю, квартал чи штаб', solo: 'Окремі розмови', hq: 'Ваш штаб', open: 'Відкрити розмову', openP: 'Відкрити проєкт', taskC: 'Дати завдання цій розмові…', taskP: 'Нове завдання в цьому проєкті…', taskN: 'Перше завдання для Vax…', go: 'Надіслати', last: 'Останнє в розмові', msgs: 'повідомлень', made: 'Зроблено', mk_site: 'сайтів', mk_doc: 'документів', mk_tool: 'інструментів', mk_img: 'картинок', mem: 'Памʼять проєкту', noMem: 'Правил поки немає — Vax запамʼятає їх сам або впишіть в огляді проєкту.', inP: 'Розмови кварталу', dist: 'Квартал проєкту', empty: 'Місто поки порожнє. Дайте Vax перше завдання — і тут виросте перша будівля.', ago: 'активність', loading: 'Будую місто…', glErr: 'Ваш браузер не показує 3D. Нижче — те саме списком.' },
+  en: { view: '🎬 Viewing mode', viewT: 'Just the city and a smooth camera flight — for videos or simply to enjoy', viewX: 'Esc or tap to exit', gH: 'How to read the city', g1: '🏙 A building is a chat or a task. Taller and brighter means more done', g2: '📁 A district is a project. Your HQ is in the middle', g3: '🟢 done · 🟠 waiting for you · 🔴 failed · 🔵 in progress', g4: '👆 Tap a building to see what is inside and give it a task', now: 'Needs you now', calm: 'All calm: no errors and nothing waiting for you.', newT: '+ Give a new task', ach: 'District achievements', a_site: '🏗 Site is live: +floor', a_lead: '🪧 First request: a sign', a_paid: '👑 First payment: a golden roof', a_auto: '📡 A task done: an antenna', a_none: 'The building grows for real results: a site, a request, a payment, a finished task.', fAll: 'All', fAtt: '🟠 Needs attention', fErr: '🔴 Errors', fRun: '🔵 In progress', bOpen: 'Open and manage →', b_ok: '🟢 Working', b_warn: '🟠 Needs your attention', b_err: '🔴 Error', b_idle: '⚪ No activity for 30 days', allOk: '🟢 Everything works — nothing to fix', noSite: 'No site in your projects yet', cmdNew: '/new,/new task', cmdSite: '/site,/open site', cmdFix: '/fix', cmdHint: 'Commands: /fix · /site · /new …', musOn: '♪ Music', musOff: '♪ No music', office: 'Office', enter: '🏢 Enter the office', back: '← Back to the city', taskO: 'A task for this office’s agents…', working: 'Working…', idle: 'Waiting for a task', agents: 'agents', openR: 'Open', kd_site: 'Site', kd_doc: 'Document', kd_tool: 'Tool', kd_image: 'Image', results: 'Results on the monitors', reply: 'Answer', now: 'In progress', none: 'No results yet — give a task and an agent sits down at a desk.', busy: 'Vax is busy with another task — wait a few seconds.', officeHint: 'Click a monitor to open the result · the task field is on the right', title: 'Vaxo City', proj: 'projects', chats: 'chats', res: 'results', find: 'Find a building or district…', reset: '⌂ Overview', hint: 'Drag to turn · wheel to zoom · click a building, a district or the HQ', solo: 'Separate chats', hq: 'Your HQ', open: 'Open the chat', openP: 'Open the project', taskC: 'Give this chat a task…', taskP: 'A new task in this project…', taskN: 'A first task for Vax…', go: 'Send', last: 'Latest in the chat', msgs: 'messages', made: 'Made', mk_site: 'sites', mk_doc: 'documents', mk_tool: 'tools', mk_img: 'images', mem: 'Project memory', noMem: 'No rules yet — Vax learns them itself, or write them in the project overview.', inP: 'Chats in this district', dist: 'Project district', empty: 'The city is empty so far. Give Vax a first task and the first building grows here.', ago: 'active', loading: 'Building the city…', glErr: 'Your browser cannot show 3D. Below is the same as a list.' },
 };
 
 const CSS = `
@@ -84,6 +84,22 @@ const CSS = `
 .vxc .c-list small{opacity:.6;white-space:nowrap}
 .vxc .c-empty{position:absolute;left:50%;top:58%;transform:translate(-50%,0);z-index:3;padding:16px;width:min(460px,90vw);display:grid;gap:10px;text-align:center}
 .vxc .c-load{position:absolute;inset:0;display:grid;place-items:center;font:600 14px ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:#57d3e6;z-index:1}
+.vxc .c-flt button{white-space:nowrap}.vxc .c-find{min-width:140px}
+.vxc .c-view{border:0;border-radius:16px;background:linear-gradient(135deg,#f2a93b,#ff7a59);color:#1a1205;box-shadow:0 6px 24px rgba(242,169,59,.45)}
+.vxc .c-view:hover{filter:brightness(1.08)}
+.vxc .c-guide{position:absolute;left:12px;bottom:12px;z-index:3;width:min(330px,calc(100vw - 24px));padding:0;overflow:hidden;font-size:12.5px;line-height:1.45}
+.vxc .c-gh{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:none;color:inherit;font:700 13px Sora,Inter,sans-serif;padding:10px 14px;cursor:pointer}
+.vxc .c-gh span{transition:transform .2s}.vxc .c-guide.min .c-gh span{transform:rotate(-90deg)}
+.vxc .c-gb{padding:0 14px 12px;display:grid;gap:5px}.vxc .c-gb p{margin:0;opacity:.88}
+.vxc .c-guide.min .c-gb{display:none}
+.vxc .c-now{display:grid;gap:5px}.vxc .c-now button{display:flex;gap:8px;align-items:center;text-align:left;border:1px solid rgba(127,127,127,.25);border-radius:10px;background:none;color:inherit;font:500 12.5px Inter,sans-serif;padding:6px 9px;cursor:pointer}
+.vxc .c-now button:hover{border-color:#f2a93b}.vxc .c-now small{opacity:.75}
+.vxc .c-bar{position:absolute;left:0;right:0;height:0;background:#000;z-index:5;transition:height .9s cubic-bezier(.6,0,.2,1);pointer-events:none}.vxc .c-bar1{top:0}.vxc .c-bar2{bottom:0}
+.vxc .c-vx{position:absolute;left:50%;bottom:9vh;transform:translateX(-50%);z-index:6;color:#fff;font:600 13px Inter,sans-serif;letter-spacing:.04em;padding:8px 16px;border-radius:999px;background:rgba(0,0,0,.45);opacity:0;transition:opacity .6s;pointer-events:none}
+.vxc.clean .c-top,.vxc.clean .c-hint,.vxc.clean .c-pan,.vxc.clean .c-tip,.vxc.clean .c-guide,.vxc.clean .c-empty,.vxc.clean .c-lbl{display:none!important}
+.vxc.clean{cursor:none}.vxc.clean canvas.c-gl{cursor:none}
+.vxc.clean .c-bar{height:7vh}.vxc.clean.vxhint .c-vx{opacity:1}
+@media (max-width:760px){.vxc .c-top{gap:6px;left:8px;right:8px}.vxc .c-brand,.vxc .c-reset{display:none}.vxc .c-find{min-width:0;flex:1}.vxc .c-mus{padding:9px 11px;font-size:0}.vxc .c-mus::before{content:'♪';font-size:16px}.vxc .c-x{margin-left:0}.vxc .c-view{padding:9px 10px;font-size:0}.vxc .c-view::before{content:'🎬';font-size:18px}.vxc .c-guide{bottom:auto;top:62px}}
 .vxc .c-sheet .eye{max-width:100%}
 .vxc .c-sheet .eyegrid{grid-template-columns:1fr!important}.vxc .c-sheet .eyerad{max-width:260px;margin:0 auto}
 .vxc .c-sheet button.lnk{background:none;border:0;color:#f2a93b;cursor:pointer;padding:0;font:600 12.5px Inter,sans-serif;text-decoration:underline;justify-self:start}
@@ -135,7 +151,10 @@ export function ambient(): { setOn: (on: boolean) => void; blip: () => void; sto
 export function openCity(o: CityOpts): void {
   const t = TX[o.lang] || TX.en;
   if (!document.getElementById('vxc-css')) { const st = document.createElement('style'); st.id = 'vxc-css'; st.textContent = CSS; document.head.append(st); }
-  const theme = (document.documentElement.getAttribute('data-theme') || 'light') === 'dark' ? 'dark' : 'light', dark = theme === 'dark';
+  const theme = (document.documentElement.getAttribute('data-theme') || 'light') === 'dark' ? 'dark' : 'light';
+  // 04.12 (Dmitry: «jaw-dropping»): the 3D scene is always cinematic — a golden sunset with the light theme, a neon night
+  // with the dark one. `dark` styles the scene's materials (lit windows, glow); `dusk` picks the sky.
+  const dusk = theme !== 'dark', dark = true;
   const chats = (o.data.city || []).map((c) => ({ ...c, msgs: +c.msgs || 0, results: +c.results || 0, site: +c.site || 0, doc: +c.doc || 0, tool: +c.tool || 0, img: +c.img || 0 }));
   const projects = o.data.projects || [];
   const d = document.createElement('dialog'); d.className = 'vxc'; d.dataset.theme = theme;
@@ -144,11 +163,13 @@ export function openCity(o: CityOpts): void {
     <div class="c-top"><div class="c-brand c-glass"><b>${t.title.replace('Vaxo', 'VAXO<i>.</i>')}</b><small>${projects.length} ${t.proj} · ${chats.length} ${t.chats} · ${total} ${t.res}</small></div>
       <label class="c-find c-glass"><input type="search" placeholder="${t.find}" aria-label="${t.find}" title="${t.cmdHint}"></label>
       <div class="c-flt c-glass" role="group"><button type="button" data-f="all" aria-pressed="true">${t.fAll}</button><button type="button" data-f="att" aria-pressed="false">${t.fAtt}</button><button type="button" data-f="err" aria-pressed="false">${t.fErr}</button><button type="button" data-f="run" aria-pressed="false">${t.fRun}</button></div>
-      <button type="button" class="c-btn c-glass c-reset">${t.reset}</button><button type="button" class="c-btn c-glass c-mus" aria-pressed="false"></button>
+      <button type="button" class="c-btn c-view" title="${t.viewT}">${t.view}</button><button type="button" class="c-btn c-glass c-reset">${t.reset}</button><button type="button" class="c-btn c-glass c-mus" aria-pressed="false"></button>
       <button type="button" class="c-x c-glass" aria-label="×">×</button></div>
     <div class="c-hint c-glass">${t.hint}</div>
     <aside class="c-pan c-glass" hidden><div class="c-ph"><div><small class="c-kind"></small><h3 class="c-name"></h3></div><button type="button" class="c-btn c-close" aria-label="×">×</button></div><div class="c-pb"></div></aside>
-    <div class="c-tip c-glass" hidden></div>`;
+    <div class="c-tip c-glass" hidden></div>
+    <section class="c-guide c-glass"><button type="button" class="c-gh" aria-expanded="true">${t.gH}<span>▾</span></button><div class="c-gb"><p>${t.g1}</p><p>${t.g2}</p><p>${t.g3}</p><p>${t.g4}</p><div class="c-sec">${t.now}</div><div class="c-now"></div></div></section>
+    <div class="c-bar c-bar1"></div><div class="c-bar c-bar2"></div><div class="c-vx">${t.viewX}</div>`;
   document.body.append(d); d.showModal();
   const $ = <E extends HTMLElement>(s: string) => d.querySelector<E>(s)!;
   const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -207,20 +228,45 @@ export function openCity(o: CityOpts): void {
   let renderer: THREE.WebGLRenderer;
   try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); }
   catch { $('.c-load').textContent = t.glErr; mus.stop(); hqPanel(); $('.c-x').onclick = () => { d.close(); d.remove(); }; return; }
-  renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.domElement.className = 'c-gl';
+  const weak = Math.min(innerWidth, innerHeight) < 600 || (navigator.hardwareConcurrency || 8) <= 4; // phones: no shadows, lighter post
+  renderer.setPixelRatio(Math.min(weak ? 1.6 : 2, devicePixelRatio)); renderer.domElement.className = 'c-gl';
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = dusk ? 1.05 : 1.15;
+  if (!weak) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
   d.prepend(renderer.domElement);
   const scene = new THREE.Scene();
-  const BG = dark ? 0x04060a : 0xe8edf4;
-  scene.background = new THREE.Color(BG); scene.fog = new THREE.Fog(BG, 70, 190);
-  const cam = new THREE.PerspectiveCamera(48, 1, 0.5, 500);
+  // sky: a gradient dome with a glowing sun (dusk) or a moon haze (night); the fog takes the horizon colour so the city melts into it
+  const SKY = dusk ? { top: 0x141c44, mid: 0x5b3f86, hor: 0xff8f5a, glow: 0xffd28a, haze: 0xa85a6e } : { top: 0x02040b, mid: 0x08102a, hor: 0x16304e, glow: 0x57d3e6, haze: 0x0b1626 };
+  scene.background = new THREE.Color(SKY.top); scene.fog = new THREE.Fog(SKY.haze, 70, 260);
+  let skyMesh: THREE.Mesh;
+  {
+    const sky = skyMesh = new THREE.Mesh(new THREE.SphereGeometry(1800, 48, 24), new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthWrite: false, fog: false,
+      uniforms: { haze: { value: new THREE.Color(SKY.haze) }, top: { value: new THREE.Color(SKY.top) }, mid: { value: new THREE.Color(SKY.mid) }, hor: { value: new THREE.Color(SKY.hor) }, glow: { value: new THREE.Color(SKY.glow) }, sun: { value: new THREE.Vector3(-0.55, 0.12, -0.83).normalize() }, k: { value: dusk ? 1 : 0.45 } },
+      vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+      fragmentShader: 'uniform vec3 haze; uniform vec3 top; uniform vec3 mid; uniform vec3 hor; uniform vec3 glow; uniform vec3 sun; uniform float k; varying vec3 vP;' +
+        'void main(){ float h = vP.y; vec3 c = mix(haze, hor, smoothstep(0.0, 0.05, h)); c = mix(c, mid, smoothstep(0.14, 0.5, h)); c = mix(c, top, smoothstep(0.42, 0.95, h));' +
+        ' float s = max(dot(normalize(vP), sun), 0.0); c += glow * (pow(s, 8.0) * 0.3 + pow(s, 300.0) * 0.9) * k; gl_FragColor = vec4(c, 1.0);' +
+        '\n#include <colorspace_fragment>\n}',
+    }));
+    sky.renderOrder = -1; scene.add(sky);
+    // reflections come from this same sky: glass towers and the wet ground mirror the sunset (or the night glow)
+    const envMat = (sky.material as THREE.ShaderMaterial).clone(); envMat.uniforms.k.value = 0; // no sun disc in reflections: no glare on the ground
+    const envScene = new THREE.Scene(); envScene.add(new THREE.Mesh(sky.geometry, envMat));
+    const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(envScene, 0.02, 0.1, 1000).texture; scene.environmentIntensity = dusk ? 0.9 : 0.6; pm.dispose();
+  }
+  const cam = new THREE.PerspectiveCamera(48, 1, 0.5, 2600);
   const ctl = new OrbitControls(cam, renderer.domElement);
   ctl.enableDamping = true; ctl.dampingFactor = 0.08; ctl.maxPolarAngle = Math.PI * 0.46; ctl.minDistance = 8; ctl.maxDistance = 160; ctl.autoRotate = true; ctl.autoRotateSpeed = 0.35;
-  scene.add(new THREE.HemisphereLight(dark ? 0x7fb6ff : 0xffffff, dark ? 0x0a0c12 : 0xb8c4d4, dark ? 0.55 : 1.15));
-  const sun = new THREE.DirectionalLight(dark ? 0x9fc7ff : 0xfff4e0, dark ? 0.7 : 1.4); sun.position.set(40, 80, 30); scene.add(sun);
+  scene.add(new THREE.HemisphereLight(dusk ? 0xffc9a0 : 0x7fb6ff, dusk ? 0x2a1d3a : 0x0a0c12, dusk ? 0.7 : 0.55));
+  // a low sun from the horizon glow: long warm shadows across the districts
+  const sun = new THREE.DirectionalLight(dusk ? 0xffb070 : 0x9fc7ff, dusk ? 2.2 : 0.45); sun.position.set(-90, 34, -130); scene.add(sun);
+  if (!weak) { sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera; sc.left = sc.bottom = -90; sc.right = sc.top = 90; sc.near = 10; sc.far = 400; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04; }
+  const rim = new THREE.DirectionalLight(dusk ? 0x7c8cff : 0x57d3e6, dusk ? 0.6 : 0.5); rim.position.set(80, 40, 90); scene.add(rim);
   // ground + grid
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(220, 64), new THREE.MeshStandardMaterial({ color: dark ? 0x070b12 : 0xdfe6ef, roughness: 1 }));
-  ground.rotation.x = -Math.PI / 2; scene.add(ground);
-  const grid = new THREE.GridHelper(300, 100, dark ? 0x14364a : 0xb9c8d8, dark ? 0x0c1b26 : 0xcdd7e3); (grid.material as THREE.Material).transparent = true; (grid.material as THREE.Material).opacity = dark ? 0.55 : 0.6; grid.position.y = 0.02; scene.add(grid);
+  // ground: dark wet asphalt that mirrors the sky and the city lights
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(1600, 96), new THREE.MeshStandardMaterial({ color: dusk ? 0x120f1c : 0x04070d, roughness: 0.68, metalness: 0.25, envMapIntensity: 0.9 }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  const grid = new THREE.GridHelper(300, 100, dusk ? 0xffb38a : 0x14364a, dusk ? 0x6a4a7a : 0x0c1b26); (grid.material as THREE.Material).transparent = true; (grid.material as THREE.Material).opacity = dusk ? 0.12 : 0.22; grid.position.y = 0.02; scene.add(grid);
   // stars (dark) / dust (light)
   { const g = new THREE.BufferGeometry(), n = 700, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = (Math.random() - 0.5) * 400; a[i * 3 + 1] = 20 + Math.random() * 120; a[i * 3 + 2] = (Math.random() - 0.5) * 400; } g.setAttribute('position', new THREE.BufferAttribute(a, 3)); scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: dark ? 0x9fd8ff : 0x9ab, size: dark ? 0.5 : 0.25, transparent: true, opacity: dark ? 0.8 : 0.35 }))); }
 
@@ -264,7 +310,8 @@ export function openCity(o: CityOpts): void {
   groups.forEach((g, gi) => {
     const ang = (gi / Math.max(1, N)) * Math.PI * 2 + 0.4, cx = Math.cos(ang) * R, cz = Math.sin(ang) * R;
     const n = Math.max(1, g.list.length), cols = Math.ceil(Math.sqrt(n)), sp = 3.4, size = cols * sp + 2.4;
-    const plate = new THREE.Mesh(new THREE.BoxGeometry(size, 0.3, size), new THREE.MeshStandardMaterial({ color: dark ? 0x0b1420 : 0xf4f7fb, emissive: CYAN, emissiveIntensity: dark ? 0.06 : 0.02, roughness: 0.9 }));
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(size, 0.3, size), new THREE.MeshStandardMaterial({ color: dusk ? 0x2b2840 : 0x0b1420, emissive: CYAN, emissiveIntensity: 0.06, roughness: 0.5, metalness: 0.3 }));
+    plate.receiveShadow = true;
     plate.position.set(cx, 0.15, cz); plate.rotation.y = -ang; plate.userData = { kind: 'proj', pid: g.pid }; scene.add(plate); pickables.push(plate);
     const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(size, 0.32, size)), new THREE.LineBasicMaterial({ color: g.pid ? 0x57d3e6 : 0x9aa7b8, transparent: true, opacity: 0.9 }));
     edge.position.copy(plate.position); edge.rotation.y = -ang; scene.add(edge);
@@ -281,9 +328,10 @@ export function openCity(o: CityOpts): void {
       maxH = Math.max(maxH, h);
       const lit = Math.min(0.92, 0.18 + c.results * 0.12 + c.msgs * 0.01);
       const tex = winTex(lit, c.id); tex.repeat.set(1, Math.max(1, h / 3));
-      const mat = new THREE.MeshStandardMaterial({ color: dark ? 0x101826 : 0xe9eef5, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: dark ? (c.results ? 1.4 : 0.8) : (c.results ? 0.9 : 0.5), metalness: 0.25, roughness: 0.55 });
+      const mat = new THREE.MeshStandardMaterial({ color: dusk ? 0x2a3350 : 0x101826, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: c.results ? 1.4 : 0.8, metalness: 0.75, roughness: 0.22, envMapIntensity: 1.4 });
       const m = new THREE.Mesh(new THREE.BoxGeometry(2.3, h, 2.3), mat);
-      m.position.set(x, h / 2 + 0.3, z); m.rotation.y = -ang; m.userData = { kind: 'chat', id: c.id }; scene.add(m); pickables.push(m);
+      m.position.set(x, h / 2 + 0.3, z); m.rotation.y = -ang; m.userData = { kind: 'chat', id: c.id }; m.castShadow = m.receiveShadow = true; scene.add(m); pickables.push(m);
+      { const roofLine = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2.32, 0.02, 2.32)), new THREE.LineBasicMaterial({ color: c.results ? 0xffc874 : 0x57d3e6, transparent: true, opacity: 0.9 })); roofLine.position.set(x, h + 0.31, z); roofLine.rotation.y = -ang; scene.add(roofLine); }
       buildings.push({ c, mesh: m, mat, base: mat.emissiveIntensity });
       if (c.results || c.st) { const bcn = new THREE.Mesh(new THREE.SphereGeometry(c.st === 'err' || c.st === 'warn' ? 0.45 : 0.32, 12, 12), new THREE.MeshBasicMaterial({ color: c.st ? ST_COLOR[c.st] : c.site ? 0xf2a93b : 0x57d3e6 })); bcn.position.set(x, h + 0.75, z); bcn.userData = { blink: Math.random() * 6 }; scene.add(bcn); beacons.push(bcn); }
     });
@@ -437,13 +485,13 @@ export function openCity(o: CityOpts): void {
     });
   }
   // shooting stars at night
-  if (dark) { const st = new THREE.Mesh(new THREE.BoxGeometry(3, 0.06, 0.06), new THREE.MeshBasicMaterial({ color: 0xcfefff, transparent: true })); scene.add(st); let s0 = -10, from = new THREE.Vector3(), to = new THREE.Vector3();
+  if (dark) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 3), new THREE.MeshBasicMaterial({ color: 0xcfefff, transparent: true })); scene.add(st); let s0 = -10, from = new THREE.Vector3(), to = new THREE.Vector3();
     life.push((tt) => { if (tt - s0 > 7) { s0 = tt; from.set((Math.random() - 0.5) * 200, 70 + Math.random() * 40, -80 - Math.random() * 60); to.copy(from).add(new THREE.Vector3(40, -18, 20)); st.lookAt(to); } const k = (tt - s0) / 1.1; st.visible = k < 1; if (k < 1) { st.position.lerpVectors(from, to, k); (st.material as THREE.MeshBasicMaterial).opacity = 1 - k; st.rotation.y = Math.atan2(-(to.z - from.z), to.x - from.x); } }); }
 
   // ---------- post: a soft glow (bloom) at night
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, cam));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), dark ? 0.95 : 0.35, 0.55, dark ? 0.62 : 0.9); composer.addPass(bloom);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), dusk ? 0.7 : 0.95, 0.55, dusk ? 0.86 : 0.62); composer.addPass(bloom);
   composer.addPass(new OutputPass());
   const size = () => { const w = d.clientWidth, h = d.clientHeight; renderer.setSize(w, h, false); composer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); };
   size(); const ro = new ResizeObserver(size); ro.observe(d);
@@ -725,6 +773,48 @@ export function openCity(o: CityOpts): void {
     crew = []; officePick.length = 0;
   }
 
+  // ---------- «How to read the city» + what needs the person now (04.12: the city must be useful at first glance)
+  {
+    const g = $('.c-guide'), gh = $<HTMLButtonElement>('.c-gh'), now = $('.c-now');
+    const setMin = (m: boolean) => { g.classList.toggle('min', m); gh.setAttribute('aria-expanded', String(!m)); try { localStorage.setItem('vx_city_guide', m ? '0' : '1'); } catch { /* */ } };
+    let stored: string | null = null; try { stored = localStorage.getItem('vx_city_guide'); } catch { /* */ }
+    setMin(stored ? stored === '0' : innerWidth < 760);
+    gh.onclick = () => setMin(!g.classList.contains('min'));
+    const ICON: Record<string, string> = { err: '🔴', warn: '🟠', run: '🔵' }, ORDER = ['err', 'warn', 'run'];
+    const hot = buildings.filter((b) => b.c.st && ORDER.includes(b.c.st)).sort((a, b) => ORDER.indexOf(a.c.st!) - ORDER.indexOf(b.c.st!)).slice(0, 4);
+    if (hot.length) for (const b of hot) { const bt = el('button'); bt.type = 'button'; bt.append(el('span', '', ICON[b.c.st!]), el('span', '', b.c.title.slice(0, 46)), ...(b.c.tk && b.c.tk.title.slice(0, 20) !== b.c.title.slice(0, 20) ? [el('small', '', '· ' + b.c.tk.title.slice(0, 30))] : [])); bt.onclick = () => { flyTo(b.mesh.position, 14); chatPanel(b.c); }; now.append(bt); }
+    else { now.append(el('p', '', t.calm)); const nb = el('button', '', t.newT); nb.type = 'button'; nb.onclick = () => { flyTo(new THREE.Vector3(0, hqH / 2, 0), 22); hqPanel(); setTimeout(() => pb.querySelector<HTMLInputElement>('.c-task input')?.focus(), 400); }; now.append(nb); }
+  }
+
+  // ---------- Viewing mode (04.12): everything but the city disappears, the camera glides on its own — for bloggers,
+  // ads, or just to enjoy. Any tap, any key or Esc brings everything back.
+  let clean = false, cleanT0 = 0, hintTm = 0;
+  const camGoal = new THREE.Vector3(), lookAt = new THREE.Vector3(), lookGoal = new THREE.Vector3();
+  const stops = [new THREE.Vector3(0, hqH * 0.45, 0), ...plates.map((p) => p.center.clone().setY(2))];
+  const enterClean = () => {
+    if (clean) return; leaveOffice(); clean = true; fly = null; pan.hidden = true; tip.hidden = true;
+    ctl.enabled = false; lookAt.copy(ctl.target); cleanT0 = performance.now() - 4000;
+    d.classList.add('clean', 'vxhint'); clearTimeout(hintTm); hintTm = window.setTimeout(() => d.classList.remove('vxhint'), 2600);
+    if (musOn) mus.setOn(true);
+  };
+  const exitClean = () => {
+    if (!clean) return; clean = false; d.classList.remove('clean', 'vxhint'); clearTimeout(hintTm);
+    ctl.target.copy(lookAt); ctl.enabled = true; ctl.update();
+    fly = { p0: cam.position.clone(), p1: home.pos.clone(), t0: lookAt.clone(), t1: home.tgt.clone(), s: performance.now() }; ctl.autoRotate = true;
+  };
+  $<HTMLButtonElement>('.c-view').onclick = (e) => { e.stopPropagation(); enterClean(); };
+  d.addEventListener('pointerdown', (e) => { if (clean) { e.preventDefault(); e.stopPropagation(); exitClean(); } }, true);
+  d.addEventListener('keydown', (e) => { if (clean) { e.preventDefault(); e.stopPropagation(); exitClean(); } }, true);
+  const glide = (now: number) => {
+    const ct = (now - cleanT0) / 1000, a = ct * 0.055 + 0.8;
+    const r = span * (0.55 + 0.25 * (0.5 + 0.5 * Math.sin(ct * 0.043)));
+    const y = span * (0.12 + 0.22 * (0.5 + 0.5 * Math.sin(ct * 0.029 + 1.3)));
+    camGoal.set(Math.cos(a) * r, y, Math.sin(a) * r);
+    cam.position.lerp(camGoal, 0.012);
+    lookGoal.copy(stops[Math.floor(ct / 11) % stops.length]);
+    lookAt.lerp(lookGoal, 0.008); cam.lookAt(lookAt);
+  };
+
   // ---------- loop
   const v = new THREE.Vector3(), t0 = performance.now(); let lastT = t0;
   const loop = (now: number) => {
@@ -732,13 +822,14 @@ export function openCity(o: CityOpts): void {
     const tt = (now - t0) / 1000, dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
     if (!inOffice) for (const f of life) f(tt, dt);
     if (fly) { const k = Math.min(1, (now - fly.s) / 1100), e = 1 - Math.pow(1 - k, 3); cam.position.lerpVectors(fly.p0, fly.p1, e); ctl.target.lerpVectors(fly.t0, fly.t1, e); if (k >= 1) fly = null; }
-    ctl.update();
+    if (clean) glide(now); else ctl.update();
+    skyMesh.position.copy(cam.position); // the sky is always around the eye: the horizon glow stays on the horizon
     rings.forEach((r, i) => { r.rotation.z = tt * (0.3 + i * 0.25) * (i % 2 ? -1 : 1); r.position.y = hqH * (0.45 + i * 0.2) + Math.sin(tt * 1.2 + i) * 0.3; });
     crown.rotation.y = tt * 0.8; crown.position.y = hqH + 1.8 + Math.sin(tt * 1.5) * 0.25;
     for (const b of beacons) (b.material as THREE.MeshBasicMaterial).opacity = 0.55 + 0.45 * Math.sin(tt * 3 + b.userData.blink), (b.material as THREE.MeshBasicMaterial).transparent = true;
     for (const a of agents) { const u = (a.o + tt * a.s) % 2, p = a.path(u > 1 ? 2 - u : u); a.m.position.copy(p); }
     if (inOffice) animOffice(tt, dt);
-    bloom.strength = inOffice ? (dark ? 0.28 : 0.12) : (dark ? 0.95 : 0.35);
+    bloom.strength = inOffice ? 0.28 : (dusk ? 0.7 : 0.95);
     composer.render();
     // labels follow their places on screen
     const w = d.clientWidth, h = d.clientHeight;
@@ -753,5 +844,5 @@ export function openCity(o: CityOpts): void {
     composer.dispose(); renderer.dispose();
     if (d.open) d.close(); d.remove();
   }
-  $('.c-x').onclick = close; d.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
+  $('.c-x').onclick = close; d.addEventListener('cancel', (e) => { e.preventDefault(); if (clean) { exitClean(); return; } close(); });
 }
