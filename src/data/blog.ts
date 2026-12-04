@@ -14,6 +14,51 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'contact-page-easy-to-reach-you',
+    date: '2026-12-04',
+    t: {
+      en: {
+        title: 'A contact page that makes it easy to reach you', seo: 'How to make a contact page for a small business website',
+        desc: 'Someone who is ready to buy opens your contact page — and gives up if it is a bare form. Here is what to put there so people actually get in touch.',
+        body: [
+          ['Why this small page matters', ['People who open the contact page are already close to buying. If they cannot quickly see how to reach you, when you answer and where you are, they simply message someone else.']],
+          ['1. Offer the ways people really use', ['Phone, a messenger and email — the ones you actually check. Make the phone number tappable on a mobile and the messenger open straight in a chat. Fewer channels you answer fast beat many you check once a week.']],
+          ['2. Say when and how fast you reply', ['Opening hours and one honest line like “we reply within a working day”. Knowing what to expect calms people and they are more likely to write.']],
+          ['3. Keep the form short', ['Name, a way to reply and one field “what do you need”. Every extra required field loses some people. Show a clear message after sending, so nobody wonders whether it worked.']],
+          ['4. Address, map and how to find you', ['If customers come to you: the address as text, a map and one or two lines on entrance, parking or the nearest stop. Make sure it matches your profile on maps.']],
+          ['5. Test it like a stranger', ['Open the page on your phone, tap the number, send the form, write in the messenger. Fix anything that is slow, broken or confusing — this five-minute check often finds lost customers.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Make a contact page for my bakery: phone, messenger, hours, address” — Vax will build the page with tappable buttons, a short form and a map, and put it on your site. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Страница контактов, с которой легко связаться', seo: 'Как сделать страницу контактов на сайте малого бизнеса',
+        desc: 'Человек, готовый купить, открывает «Контакты» — и уходит, если там одна голая форма. Что поставить на страницу, чтобы люди правда написали.',
+        body: [
+          ['Почему эта маленькая страница важна', ['Кто открыл «Контакты», тот уже почти готов купить. Если он не видит сразу, как с вами связаться, когда вы ответите и где вы находитесь, — он просто напишет другим.']],
+          ['1. Дайте способы, которыми люди правда пользуются', ['Телефон, мессенджер и почта — те, что вы на самом деле проверяете. На телефоне номер должен набираться одним нажатием, а мессенджер — открываться сразу в чат. Лучше меньше каналов, но с быстрым ответом, чем много, которые смотрите раз в неделю.']],
+          ['2. Напишите, когда и как быстро отвечаете', ['Часы работы и одна честная строка вроде «отвечаем в течение рабочего дня». Когда понятно, чего ждать, людям спокойнее и они чаще пишут.']],
+          ['3. Сделайте форму короткой', ['Имя, способ ответить и одно поле «что нужно». Каждое лишнее обязательное поле отсекает часть людей. После отправки покажите понятное сообщение, чтобы никто не гадал, ушло ли.']],
+          ['4. Адрес, карта и как вас найти', ['Если клиенты приходят к вам: адрес текстом, карта и одна-две строки про вход, парковку или ближайшую остановку. Проверьте, что всё совпадает с вашей карточкой на картах.']],
+          ['5. Проверьте как незнакомый человек', ['Откройте страницу с телефона, нажмите на номер, отправьте форму, напишите в мессенджер. Исправьте всё, что медленно, сломано или непонятно, — эта проверка на пять минут часто находит потерянных клиентов.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Сделай страницу контактов для моей пекарни: телефон, мессенджер, часы, адрес» — Vax соберёт страницу с кнопками в одно нажатие, короткой формой и картой и поставит её на сайт. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Сторінка контактів, з якої легко зв’язатися', seo: 'Як зробити сторінку контактів на сайті малого бізнесу',
+        desc: 'Людина, готова купити, відкриває «Контакти» — і йде, якщо там лише гола форма. Що поставити на сторінку, щоб люди справді написали.',
+        body: [
+          ['Чому ця маленька сторінка важлива', ['Хто відкрив «Контакти», той уже майже готовий купити. Якщо він не бачить одразу, як із вами зв’язатися, коли ви відповісте і де ви є, — він просто напише іншим.']],
+          ['1. Дайте способи, якими люди справді користуються', ['Телефон, месенджер і пошта — ті, що ви насправді перевіряєте. На телефоні номер має набиратися одним натисканням, а месенджер — відкриватися одразу в чат. Краще менше каналів, але зі швидкою відповіддю, ніж багато, які дивитеся раз на тиждень.']],
+          ['2. Напишіть, коли і як швидко відповідаєте', ['Години роботи й один чесний рядок на кшталт «відповідаємо протягом робочого дня». Коли зрозуміло, чого чекати, людям спокійніше і вони частіше пишуть.']],
+          ['3. Зробіть форму короткою', ['Ім’я, спосіб відповісти й одне поле «що потрібно». Кожне зайве обов’язкове поле відсікає частину людей. Після надсилання покажіть зрозуміле повідомлення, щоб ніхто не гадав, чи пішло.']],
+          ['4. Адреса, карта і як вас знайти', ['Якщо клієнти приходять до вас: адреса текстом, карта і один-два рядки про вхід, паркування чи найближчу зупинку. Перевірте, що все збігається з вашою карткою на картах.']],
+          ['5. Перевірте як незнайома людина', ['Відкрийте сторінку з телефона, натисніть на номер, надішліть форму, напишіть у месенджер. Виправте все, що повільно, зламано чи незрозуміло, — ця перевірка на п’ять хвилин часто знаходить втрачених клієнтів.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Зроби сторінку контактів для моєї пекарні: телефон, месенджер, години, адреса» — Vax збере сторінку з кнопками в одне натискання, короткою формою і картою та поставить її на сайт. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'services-and-prices-page-easy-to-choose',
     date: '2026-12-04',
     t: {
