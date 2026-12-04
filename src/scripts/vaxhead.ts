@@ -68,6 +68,7 @@ export function createVaxHead(cv: HTMLCanvasElement, base = '/mascot/rig/'): Vax
   // 03.12: emotions (Dmitry: livelier, brighter, more varied faces): joy, delight, love, surprise, thought, sadness, a wink
   let emo = 'neutral', emoUntil = 0, winkT = -1; const blush = new S(0, 5);
   let blinkAt = 0, blinkT = -1, dbl = false, sacAt = 0, earAt = 0, prevOpen = 0, ringE = 0;
+  let lookAt = 3, lookT = 0, lookDir = 1; // 04.12: now and then he looks around while waiting
   const ph = Array.from({ length: 6 }, () => Math.random() * 100);
   const noise = (t: number, i: number) => Math.sin(t * 0.37 + ph[i]) * 0.6 + Math.sin(t * 0.83 + ph[i] * 1.7) * 0.3 + Math.sin(t * 1.9 + ph[i] * 2.3) * 0.1;
 
@@ -127,7 +128,7 @@ export function createVaxHead(cv: HTMLCanvasElement, base = '/mascot/rig/'): Vax
     const mx = M.cx + dx + mSide.v, hw = ((M.r - M.l) / 2) * (1 + 0.07 * w - 0.34 * r) * (0.86 + 0.14 * s);
     const L = mx - hw, R = mx + hw, cy0 = M.y + dy - 3 * s * o;
     const depth = M.d * (0.35 + 0.65 * s) * (1 - 0.3 * o - 0.25 * r);
-    const J = o * 34 * (1 + r * 0.2); // 03.12: 58 px made the lower jaw slide off the face («he spreads»)
+    const J = o * 38 * (1 + r * 0.2); // 03.12: 58 px made the lower jaw slide off the face («he spreads»)
     const up = (t: number) => cy0 + depth * (1 - Math.abs(2 * t - 1) ** M.p) - r * 6 * (1 - Math.abs(2 * t - 1) ** 2);
     const lowP = 1.5 - r * 0.6;
     const lowY = (t: number) => up(t) + J * (1 - Math.abs(2 * t - 1) ** lowP);
@@ -207,7 +208,7 @@ export function createVaxHead(cv: HTMLCanvasElement, base = '/mascot/rig/'): Vax
         an.getByteFrequencyData(fbuf);
         const v = visemeFrom(fbuf, an.context.sampleRate, an.fftSize); tOpen = v.open; tWide = v.wide; tRound = v.round;
       } else { tOpen = clamp(level * 1.3); tWide = 0.4; }
-      if (tOpen - prevOpen > 0.28 && T.nod <= 0) { nodV += 1.6 + tOpen; T.nod = 0.18; rot.t = (Math.random() - 0.5) * 5; }
+      if (tOpen - prevOpen > 0.24 && T.nod <= 0) { nodV += 2.3 + tOpen; T.nod = 0.16; rot.t = (Math.random() - 0.5) * 8; }
     }
     prevOpen += (tOpen - prevOpen) * 0.5; T.nod -= dt; T.joy -= dt;
     // a fast attack and a softer release reads as real speech, not a flapping jaw
@@ -215,10 +216,13 @@ export function createVaxHead(cv: HTMLCanvasElement, base = '/mascot/rig/'): Vax
 
     // the head: calm noise in every state, a pose per state
     const n0 = noise(tt, 0), n1 = noise(tt, 1), n2 = noise(tt, 2);
-    const amp = mode === 'paused' ? 1 : mode === 'talk' ? 0.9 : 0.7;
-    if (mode !== 'talk' || T.nod < -0.8) rot.t = (mode === 'listen' || mode === 'hear' ? 5 : mode === 'think' ? -5 : 0) + n0 * 2.2 * amp;
-    yaw.t = (mode === 'think' ? 0.25 : 0) + n1 * 0.22 * amp + (mode === 'talk' ? gx.v * 0.12 : gx.v * 0.1);
-    pitch.t = (mode === 'think' ? -0.35 : 0) + n2 * 0.15 * amp;
+    const amp = mode === 'paused' ? 1.1 : mode === 'talk' ? 1 : 0.8;
+    // 04.12 (Dmitry: «Живой Vax is a still picture»): bigger, cartoon-like head motion in every state
+    if (mode === 'paused' && tt > lookAt) { lookT = 1.3 + Math.random() * 0.6; lookDir = Math.random() < 0.5 ? -1 : 1; lookAt = tt + 4 + Math.random() * 4; gx.t = lookDir * 0.7; sacAt = tt + lookT; }
+    lookT -= dt;
+    if (mode !== 'talk' || T.nod < -0.8) rot.t = (mode === 'listen' || mode === 'hear' ? 9 : mode === 'think' ? -8 : 0) + n0 * 4 * amp + (lookT > 0 ? lookDir * 3 : 0);
+    yaw.t = (mode === 'think' ? 0.35 : 0) + n1 * 0.38 * amp + (mode === 'talk' ? gx.v * 0.15 : gx.v * 0.12) + (lookT > 0 ? lookDir * 0.6 : 0);
+    pitch.t = (mode === 'think' ? -0.5 : mode === 'listen' || mode === 'hear' ? 0.15 : 0) + n2 * 0.26 * amp;
     // hearing: small «I see» nods with the user's voice
     if (mode === 'hear' && level > 0.35 && T.nod <= 0) { nodV += 0.9; T.nod = 0.6; }
     nodV += (-nodX * 60 - nodV * 9) * dt; nodX += nodV * dt;
@@ -257,11 +261,11 @@ export function createVaxHead(cv: HTMLCanvasElement, base = '/mascot/rig/'): Vax
     cx.fillStyle = bg; cx.fillRect(0, 0, W, W);
     // the frame: rig pixels → the circle (shows ears to the apron's top)
     const k = (R * 2) / 760; cx.translate(C - 366 * k, C - 400 * k); cx.scale(k, k);
-    const br = Math.sin(tt * 1.7) * 0.006;
+    const br = Math.sin(tt * 1.7) * 0.01 + mOpen.v * 0.012; // breathing, and a little stretch on open vowels
     const ny = rig.neck;
     cx.save(); cx.translate(ny.x, 900); cx.scale(1 + br * 0.5, 1 - br); cx.translate(-ny.x, -900); layer('body'); cx.restore();
     const Y = yaw.v, P = pitch.v + nodX * 0.12;
-    cx.translate(ny.x + Y * 4, ny.y + hy.v + P * 4); cx.rotate((rot.v * Math.PI) / 180); cx.scale(1 - Math.abs(Y) * 0.02, 1 + br); cx.translate(-ny.x, -ny.y);
+    cx.translate(ny.x + Y * 7, ny.y + hy.v + P * 6); cx.rotate((rot.v * Math.PI) / 180); cx.scale(1 - Math.abs(Y) * 0.02, 1 + br); cx.translate(-ny.x, -ny.y);
     for (const [kk, s, sg] of [['earL', earL, -1], ['earR', earR, 1]] as const) {
       const L = rig.layers[kk]; cx.save(); cx.translate(L.px! - Y * 4, L.py! - P * 3); cx.rotate((s.v * Math.PI) / 180); cx.translate(-L.px!, -L.py!); layer(kk); cx.restore(); void sg;
     }

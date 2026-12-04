@@ -138,6 +138,18 @@ const CSS = `
 .vxm[data-face="vax"] .v-lf{display:block}.vxm[data-face="vax"] .v-hv,.vxm[data-face="vax"] .v-halo,.vxm[data-face="vax"] .v-spark,.vxm[data-face="vax"] .v-head,.vxm[data-face="live"] .v-pc{display:none}
 .vxm[data-face="vax"] .v-stage>canvas{opacity:0}.vxm[data-face="vax"] .v-lf canvas{opacity:1}.vxm .v-lf{width:min(84%,52vh)}@media (max-width:980px){.vxm .v-lf{width:min(80%,36vh)}}
 .vxm .v-tip.v-fb{color:#f5a524}
+/* 03.12 (Dmitry: the circle came out of its card over the hint and the answer): the stage is a size container; every face
+   is sized by BOTH its width and height, below the hint, so the answer text under it is never covered, at any window size */
+.vxm .v-stage{container-type:size;overflow:hidden;padding:42px 0 6px;box-sizing:border-box}
+.vxm .v-stage>canvas{width:min(94cqw,100cqh)!important;height:auto}
+.vxm .v-face{top:42px;bottom:6px;height:auto}
+.vxm .v-lf,.vxm[data-face] .v-lf{width:min(94cqw,100cqh)!important;max-width:none}
+.vxm .v-tip{top:8px;line-height:1.35;max-height:34px;overflow:hidden}
+.vxm .v-vx{min-height:1.4em}
+/* 04.12: the voices are one compact list (six buttons ate half of the card at 1024–1280 px); the core's rings stay with the core */
+.vxm .v-vsel{display:inline-flex;align-items:center;gap:6px}.vxm .v-voice{font:600 12.5px Inter,sans-serif;color:var(--tx);background:color-mix(in srgb,var(--tx) 5%,transparent);border:1px solid var(--ln2);border-radius:999px;padding:6px 10px;cursor:pointer}
+.vxm[data-face="vax"] .v-hud,.vxm[data-face="live"] .v-hud{display:none}.vxm[data-face="live"] .v-stage>canvas{opacity:0}
+@media (max-width:1300px){.vxm .v-ctl{gap:5px;padding:8px 10px 10px}.vxm .v-ctl button{padding:6px 10px;font-size:12px}}@media (max-width:980px){.vxm .v-core .v-stage{height:46vh}}
 `;
 
 export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happy.webp', opts: { first?: string; onClose?: () => void; hud?: Hud; mount?: HTMLElement; openResult?: () => void; chat?: () => number; spoken?: (chat: number, q: string, a: string) => void } = {}): void {
@@ -153,7 +165,7 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
       <div class="v-stage"><p class="v-tip">${t.hint}</p><video class="v-cam" playsinline muted hidden></video><div class="v-hud"></div><canvas width="900" height="900" aria-label="VAXO"></canvas><div class="v-face"><canvas class="v-hv" width="640" height="760" aria-label="Vax"></canvas><img class="v-pose" src="${vaxImg}" alt=""><div class="v-lf"><canvas class="v-head" aria-label="Vax"></canvas><canvas class="v-pc" aria-label="Vax"></canvas></div><div class="v-halo"></div><div class="v-spark"></div></div></div>
       <div class="v-cap"><div class="v-me"></div><div class="v-vx" aria-live="polite"></div></div><div class="v-chips"></div><form class="v-type"><input type="text" maxlength="2000" placeholder="${t.typeP}" aria-label="${t.typeP}"><button type="submit" aria-label="OK">➤</button></form>
       <div class="v-ctl"><span class="v-lab">${t.face}</span><button type="button" data-f="core">${t.core}</button><button type="button" data-f="vax">${t.vax}</button><button type="button" data-f="live">${t.live}</button>
-        <span class="v-lab">${t.voice}</span>${voices.map((v) => `<button type="button" data-v="${v}">${t['v_' + v]}</button>`).join('')}
+        <label class="v-vsel"><span class="v-lab">${t.voice}</span><select class="v-voice" aria-label="${t.voice}">${voices.map((v) => `<option value="${v}">${t['v_' + v]}</option>`).join('')}</select></label>
         <button type="button" class="v-lm"></button><button type="button" class="v-camb">📷 ${t.cam}</button><button type="button" class="v-end">${t.end}</button></div></section>
     <section class="v-pan v-board"><h3>${t.board}<em class="v-bname"></em></h3><div class="v-kpis"></div><div class="v-holo"></div></section>
     <aside class="v-pan v-side"><h3>${t.side}</h3><div class="v-tasks"><p class="v-idle">${t.idle}</p></div><h3>${t.talkH}</h3><div class="v-feed"></div><h3 class="v-navh" hidden></h3><div class="v-nav"></div><h3>${t.cmdH}</h3><div class="v-cmds">${t.cmds.split("|").map((c) => `<span>${c}</span>`).join("")}</div></aside></div>`;
@@ -162,12 +174,12 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
   const stEl = $('.v-st'), cv = $<HTMLCanvasElement>('canvas'), cx = cv.getContext('2d')!, me = $('.v-me'), vx = $('.v-vx'), tasks = $('.v-tasks'), video = $<HTMLVideoElement>('.v-cam'), tip = $('.v-tip');
   // 03.12: one constant voice of Vax (male, lively) unless the person picks another; the choice is remembered
   let voice = voices.includes(store.get('vx_voice')) ? store.get('vx_voice') : 'vax';
-  const paintCtl = () => { d.querySelectorAll<HTMLButtonElement>('[data-f]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === d.dataset.face))); d.querySelectorAll<HTMLButtonElement>('[data-v]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === voice))); };
+  const paintCtl = () => { d.querySelectorAll<HTMLButtonElement>('[data-f]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === d.dataset.face))); const vs = d.querySelector<HTMLSelectElement>('.v-voice'); if (vs) vs.value = voice; };
   paintCtl();
   d.querySelectorAll<HTMLButtonElement>('[data-f]').forEach((b) => (b.onclick = () => { d.dataset.face = b.dataset.f!; store.set('vx_face', b.dataset.f!); paintCtl(); paintFace(); setLive(mode); }));
   const paintFace = () => { const n = d.querySelector('.v-fname'); if (n) n.textContent = d.dataset.face === 'vax' ? t.vax : d.dataset.face === 'live' ? t.live : t.core; };
   paintFace();
-  d.querySelectorAll<HTMLButtonElement>('[data-v]').forEach((b) => (b.onclick = () => { voice = b.dataset.v!; store.set('vx_voice', voice); paintCtl(); }));
+  d.querySelector<HTMLSelectElement>('.v-voice')!.onchange = (e) => { voice = (e.target as HTMLSelectElement).value; store.set('vx_voice', voice); paintCtl(); };
   // ---- the panel: this chat's canvas, numbers, conversation and the project's other chats
   const H = opts.hud || {};
   const clock = $('.v-clock'); const tickClock = () => { clock.textContent = new Date().toLocaleString(t.clockL, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }; tickClock(); const clk = setInterval(tickClock, 15000);
@@ -323,6 +335,7 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
   const emote = (e: Emotion, ms = 0) => { pc.emote(e, ms); head.emote?.(e, ms); };
   const emoOf = (text: string): Emotion => /[!]/.test(text) ? (/(ура|отлично|класс|супер|чудово|great|awesome|wow)/i.test(text) ? 'excited' : 'happy') : /\?\s*$/.test(text.trim()) ? 'thinking' : 'happy';
   setLive(mode);
+  (window as unknown as { __vxm?: unknown }).__vxm = { set: (m: Mode) => set(m), emote: (e: Emotion, ms?: number) => emote(e, ms), face: (f: string) => { d.dataset.face = f; paintCtl(); paintFace(); setLive(mode); } };
   const set = (m: Mode) => { if (mode === 'think' && m === 'talk') burst(); mode = m; stEl.textContent = t[m]; setPose(POSE[m]); setLive(m); };
 
   // ---- side column: what VAXO is doing
