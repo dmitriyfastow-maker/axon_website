@@ -109,7 +109,7 @@ export default {
     // Addresses people type by habit: /pricing opens the plans on the home page, /login and /cabinet open the workspace.
     const habit = url.pathname.match(/^\/(ru\/|ua\/)?(pricing|prices|plans|price|login|signin|sign-in|signup|register|cabinet|account|dashboard)\/?$/);
     if (habit && request.method === 'GET') {
-      const to = /^pric|^plan/.test(habit[2]) ? `/${habit[1] ?? ''}${url.search}#pricing` : `/${habit[1] ?? ''}app/${url.search}`;
+      const to = /^pric|^plan/.test(habit[2]) ? `/${habit[1] ?? ''}${url.search}#pricing` : `/${habit[1] ?? ''}app/${url.search}${/^(login|sign|register)/.test(habit[2]) ? '#signin' : ''}`; // 04.12: «sign in» addresses open the sign-in form
       return Response.redirect(url.origin + to, 301);
     }
     // More habit addresses: /faq, /contact, /help open the matching part of the home page; /sitemap.xml and /manifest.json point to the real files.
