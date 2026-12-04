@@ -14,6 +14,51 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'raise-prices-without-losing-customers',
+    date: '2026-12-04',
+    t: {
+      en: {
+        title: 'How to raise your prices without losing customers', seo: 'How to raise prices in a small business without losing customers',
+        desc: 'Check your numbers, choose the new price, tell customers early and honestly, and give regulars a little time — a calm plan for a price change in the new year.',
+        body: [
+          ['Why it is normal', ['Rent, materials and your own time get more expensive. If prices stay the same for years, the business slowly earns less for the same work. A clear, honest price change is normal — most customers understand it when it is explained well.']],
+          ['1. Check your numbers first', ['For each main product or service, write down what it costs you: materials, time, rent share, fees. See which ones barely earn anything — start the change there, not everywhere at once.']],
+          ['2. Choose the new price', ['Look at what similar businesses nearby charge and what customers get from you that others do not: speed, quality, location, personal care. Round to a simple, easy-to-remember price.']],
+          ['3. Tell customers early', ['Announce the change a few weeks ahead: on your website, in a short message to regular customers, at the counter. Say what changes, from which date and why — in two or three plain sentences, without long excuses.']],
+          ['4. Thank your regulars', ['Give loyal customers something small: the old price until a certain date, a chance to book or prepay before the change, or a small extra. It shows respect and keeps them with you.']],
+          ['5. Keep the quality visible', ['After the change, make sure customers feel the value: on time, clean, friendly, the same good result. Listen to questions calmly and answer the same way every time.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “I run a small hair salon. Help me check which services barely earn, suggest new prices and write a short, friendly message about the change for my regular clients” — Vax will prepare the table, the message and an update for your website. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Как поднять цены и не потерять клиентов', seo: 'Как поднять цены в малом бизнесе и не потерять клиентов',
+        desc: 'Проверьте свои цифры, выберите новую цену, предупредите клиентов заранее и честно, дайте постоянным немного времени — спокойный план изменения цен в новом году.',
+        body: [
+          ['Почему это нормально', ['Аренда, материалы и ваше время дорожают. Если цены годами не меняются, бизнес за ту же работу понемногу зарабатывает меньше. Понятное и честное изменение цен — это нормально: большинство клиентов это понимают, если всё хорошо объяснить.']],
+          ['1. Сначала проверьте цифры', ['По каждому главному товару или услуге запишите, во что он вам обходится: материалы, время, доля аренды, комиссии. Посмотрите, что почти ничего не приносит, — начните с этого, а не меняйте всё сразу.']],
+          ['2. Выберите новую цену', ['Посмотрите, сколько берут похожие бизнесы рядом и что клиенты получают у вас, чего нет у других: скорость, качество, удобное место, личное внимание. Округлите до простой, легко запоминающейся цены.']],
+          ['3. Предупредите заранее', ['Сообщите об изменении за несколько недель: на сайте, коротким сообщением постоянным клиентам, на кассе. Скажите, что меняется, с какой даты и почему, — в двух-трёх простых предложениях, без долгих оправданий.']],
+          ['4. Поблагодарите постоянных', ['Дайте постоянным клиентам что-то приятное: старую цену до определённой даты, возможность записаться или оплатить до изменения, небольшой бонус. Это показывает уважение и сохраняет их с вами.']],
+          ['5. Покажите качество', ['После изменения следите, чтобы клиенты чувствовали ценность: вовремя, чисто, дружелюбно, тот же хороший результат. На вопросы отвечайте спокойно и одинаково каждый раз.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «У меня небольшой салон. Помоги понять, какие услуги почти не приносят денег, предложи новые цены и напиши короткое дружелюбное сообщение об изменении для постоянных клиентов» — Vax подготовит таблицу, сообщение и обновление для сайта. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Як підняти ціни й не втратити клієнтів', seo: 'Як підняти ціни в малому бізнесі й не втратити клієнтів',
+        desc: 'Перевірте свої цифри, оберіть нову ціну, попередьте клієнтів заздалегідь і чесно, дайте постійним трохи часу — спокійний план зміни цін у новому році.',
+        body: [
+          ['Чому це нормально', ['Оренда, матеріали і ваш час дорожчають. Якщо ціни роками не змінюються, бізнес за ту саму роботу потроху заробляє менше. Зрозуміла й чесна зміна цін — це нормально: більшість клієнтів це розуміють, якщо все добре пояснити.']],
+          ['1. Спершу перевірте цифри', ['Для кожного головного товару чи послуги запишіть, у що він вам обходиться: матеріали, час, частка оренди, комісії. Подивіться, що майже нічого не приносить, — почніть із цього, а не змінюйте все одразу.']],
+          ['2. Оберіть нову ціну', ['Подивіться, скільки беруть схожі бізнеси поруч і що клієнти отримують у вас, чого немає в інших: швидкість, якість, зручне місце, особиста увага. Округліть до простої, легкої для запам’ятовування ціни.']],
+          ['3. Попередьте заздалегідь', ['Повідомте про зміну за кілька тижнів: на сайті, коротким повідомленням постійним клієнтам, на касі. Скажіть, що змінюється, з якої дати й чому, — у двох-трьох простих реченнях, без довгих виправдань.']],
+          ['4. Подякуйте постійним', ['Дайте постійним клієнтам щось приємне: стару ціну до певної дати, можливість записатися чи оплатити до зміни, невеликий бонус. Це показує повагу і зберігає їх із вами.']],
+          ['5. Покажіть якість', ['Після зміни стежте, щоб клієнти відчували цінність: вчасно, чисто, привітно, той самий добрий результат. На питання відповідайте спокійно й однаково щоразу.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «У мене невеликий салон. Допоможи зрозуміти, які послуги майже не приносять грошей, запропонуй нові ціни й напиши коротке привітне повідомлення про зміну для постійних клієнтів» — Vax підготує таблицю, повідомлення й оновлення для сайту. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'monthly-money-check-small-business-30-minutes',
     date: '2026-12-03',
     t: {
