@@ -399,7 +399,7 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
     const rd = r.body.getReader(), dec = new TextDecoder();
     type End = { work?: number; emo?: string; chat?: number; error?: number; ms?: number; first?: number };
     let raw = '', buf = '', next = 0, first = true, end = null as End | null, emoSet = false;
-    const clean = (x: string) => speakable(x.replace(/\[\[E:[a-z]*\]\]|\[\[WORK\]\]/gi, '').replace(/\[\[[^\]]*$/, '').replace(/[*#_`>]+/g, '')).replace(/^\s+/, '');
+    const clean = (x: string) => speakable(x.replace(/\[\[E:[a-z]*(?:\]\]|\](?=\s|$))|\[\[WORK\]\]/gi, '').replace(/\[\[[^\]]*$/, '').replace(/[*#_`>]+/g, '')).replace(/^\s+/, '');
     const W = (window as unknown as { __vxT?: unknown[] }).__vxT ||= [];
     for (;;) {
       const { value, done } = await rd.read().catch(() => ({ value: undefined, done: true }));
@@ -412,7 +412,7 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
         if (ev.end) { end = ev as unknown as End; continue; }
         if (!ev.d) continue;
         raw += ev.d;
-        const em = raw.match(/\[\[E:([a-z]+)\]\]/i);
+        const em = raw.match(/\[\[E:([a-z]+)\]/i);
         if (em && !emoSet && (EMOTIONS as string[]).includes(em[1].toLowerCase())) { emoSet = true; emote(em[1].toLowerCase() as Emotion); }
         const text = clean(raw);
         vx.textContent = text.slice(-240);

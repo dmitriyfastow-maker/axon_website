@@ -11,6 +11,12 @@ describe('voice brain (03.12)', () => {
     expect(splitReply('[[E:angry]] Привет').emo).toBe('');
     expect(splitReply('Привет! [[E:ha').text).toBe('Привет! ');
   });
+  it('a tag with one closing bracket (seen live 04.12) is read and never shown', () => {
+    expect(splitReply('[[E:thinking]').text).toBe('');
+    const r = splitReply('[[E:thinking] Начните с повторных визитов.');
+    expect(r.emo).toBe('thinking'); expect(r.text).toBe('Начните с повторных визитов.');
+    expect(splitReply('[[E:calm]] Да').text).toBe('Да');
+  });
   it('the voice prompt is short and asks for a male raccoon who speaks briefly', () => {
     const p = voicePrompt('ru', 'Thursday', '');
     expect(p.length).toBeLessThan(2000);

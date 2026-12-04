@@ -32,10 +32,10 @@ Begin EVERY reply with one emotion tag that fits what you say: [[E:happy]], [[E:
 
 /** The emotion and the clean spoken text of a (possibly partial) streamed answer. */
 export function splitReply(raw: string): { emo: string; text: string; work: boolean } {
-  const m = raw.match(/\[\[E:([a-z]+)\]\]/i);
+  const m = raw.match(/\[\[E:([a-z]+)\]/i);
   const emo = m && (EMOTIONS as readonly string[]).includes(m[1].toLowerCase()) ? m[1].toLowerCase() : '';
   const work = /\[\[WORK\]\]/i.test(raw);
-  const text = raw.replace(/\[\[E:[a-z]*\]\]|\[\[WORK\]\]/gi, '').replace(/\[\[[^\]]*$/, '').replace(/[*#_`>]+/g, '').replace(/^\s+/, '');
+  const text = raw.replace(/\[\[E:[a-z]*(?:\]\]|\](?=\s|$))|\[\[WORK\]\]/gi, '').replace(/\[\[[^\]]*$/, '').replace(/[*#_`>]+/g, '').replace(/^\s+/, '');
   return { emo, text, work };
 }
 
