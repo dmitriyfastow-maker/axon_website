@@ -17,19 +17,24 @@ export function makeCtx(): AudioContext | null {
   try { return new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)(); } catch { return null; }
 }
 
-/** Splits a growing text into finished phrases: the first one short (a comma is enough), the rest by sentence. */
+/** Splits a growing text into finished phrases: the first one short (a comma is enough), the rest by sentence.
+ *  04.12: a short opening sentence («Конечно!», «Привет!») goes alone — the server keeps such phrases as ready audio,
+ *  so the first sound comes at once; the phrase after it may again start at its first pause. */
+export const OPENER_MAX = 32;
 export function takePhrases(text: string, from: number, first: boolean, final: boolean): { phrases: string[]; next: number } {
   const out: string[] = []; let i = from;
   for (;;) {
     const rest = text.slice(i);
     if (!rest.trim()) break;
     let m = rest.match(/^[\s\S]*?[.!?…]+(?=\s|$)["»)]*\s*/);
-    if (first && !out.length && !m) m = rest.match(/^[\s\S]{24,}?[,;:—–](?=\s)\s*/); // a long first sentence starts at its first pause
+    const lead = first && out.every((p) => p.length <= OPENER_MAX);
+    if (lead && !m) m = rest.match(/^[\s\S]{24,}?[,;:—–](?=\s)\s*/); // a long first sentence starts at its first pause
     if (m && m[0].trim().length < 3 && !final) break;
     if (m) {
       // tiny pieces («Да.») join the next one so the voice does not stutter
       let piece = m[0];
-      if (piece.trim().length < 14 && !final) { const n = rest.slice(piece.length).match(/^[\s\S]*?[.!?…]+(?=\s|$)\s*/); if (!n) break; piece += n[0]; }
+      const opener = lead && !out.length && /[.!?…]["»)]*\s*$/.test(piece) && piece.trim().length >= 2;
+      if (piece.trim().length < 14 && !final && !opener) { const n = rest.slice(piece.length).match(/^[\s\S]*?[.!?…]+(?=\s|$)\s*/); if (!n) break; piece += n[0]; }
       out.push(piece.trim()); i += piece.length; continue;
     }
     if (final) { out.push(rest.trim()); i = text.length; }

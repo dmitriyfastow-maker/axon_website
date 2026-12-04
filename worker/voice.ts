@@ -24,7 +24,7 @@ export function voicePrompt(lang: string, now: string, memo: string): string {
   return `You are Vax, a kind and lively raccoon, the voice of the Vaxo workspace. You are TALKING out loud with a person right now.
 NOW: ${now}.
 Answer in the language of the person's last message; if unclear, in ${LANGS[lang] ?? 'English'}. In Russian and Ukrainian speak of yourself in the masculine (понял, сделал; зрозумів, зробив).
-Speak like a warm, quick-witted friend: 1–3 short spoken sentences, the answer itself first. No lists, no markdown, no emoji, no links, no headings. Numbers as people say them.
+Speak like a warm, quick-witted friend: 1–3 short spoken sentences, the answer itself first. Start with a very short first sentence of 1–3 words that fits (like «Конечно!», «Привет!», «Да, могу.», «Хороший вопрос.», «Понял.»), then the answer. No lists, no markdown, no emoji, no links, no headings. Numbers as people say them.
 Never invent facts about Vaxo, prices, clients or results; if unsure, say so in a few words.
 If the person asks you to MAKE something that does not fit in a short spoken answer (a site, a document, a table, a plan, a report, an app or game, a picture, research, a long text), say ONE short sentence that you are starting it right now, then write [[WORK]] and nothing else.
 Begin EVERY reply with one emotion tag that fits what you say: [[E:happy]], [[E:excited]], [[E:love]], [[E:surprised]], [[E:thinking]], [[E:calm]], [[E:sad]] or [[E:wink]].${memo}`;
@@ -91,20 +91,23 @@ export async function handleVoice(db: DB, ai: AiBinding | undefined, request: Re
   }
 
   return sse(async (emit) => {
-    let raw = '', first = 0, model = '';
+    let raw = '', first = 0, model = '', hk = '';
     const push = (x: string) => { if (!x) return; if (!first) first = Date.now() - t0; raw += x; emit({ d: x }); };
     if (route?.gate) {
-      const G = route.gate, max = 220;
+      const G = route.gate, max = 320;
       const est = claudeCeiling(HAIKU, system.length + JSON.stringify(turns).length, max);
       const h = await reserve(db, { client: G.client, provider: 'anthropic', op: HAIKU + ' voice', est, grp: G.grp, payer: G.payer, abs: G.abs, g: G.g, per: G.per }).catch(() => null);
       if (h) {
         try {
           const client = new Anthropic({ apiKey: keyFor(G.client) });
-          const s = client.messages.stream({ model: HAIKU, max_tokens: max, system, messages: turns } as never);
+          // 04.12 (live test): Haiku 5.5 thinks by default and spent all 220 tokens on it (stop «max_tokens», no words, ~2 s wait).
+          // A short spoken reply needs no thinking: off (allowed at the default effort), so the first word comes at once.
+          const s = client.messages.stream({ model: HAIKU, max_tokens: max, system, messages: turns, thinking: { type: 'disabled' } } as never);
           for await (const ev of s as unknown as AsyncIterable<{ type: string; delta?: { type?: string; text?: string } }>) {
             if (ev.type === 'content_block_delta' && ev.delta?.type === 'text_delta') push(ev.delta.text || '');
           }
-          const fin = (await (s as unknown as { finalMessage: () => Promise<{ usage: Record<string, number> }> }).finalMessage());
+          const fin = (await (s as unknown as { finalMessage: () => Promise<{ usage: Record<string, number>; stop_reason?: string; content?: { type: string; text?: string }[] }> }).finalMessage());
+          if (!raw) { hk = `${fin.stop_reason}:${(fin.content || []).map((c) => c.type + (c.text ? '=' + c.text.slice(0, 40) : '')).join(',')}`; console.error('[voice] haiku empty', hk); }
           const c = costUsd(HAIKU, fin.usage);
           await settle(db, h, c);
           await db.prepare(`INSERT INTO api_usage (lead_id, month, usd) VALUES (?, ?, ?) ON CONFLICT (lead_id, month) DO UPDATE SET usd = usd + excluded.usd`).bind(route.ledger, new Date().toISOString().slice(0, 7), c).run().catch(() => {});
@@ -119,11 +122,16 @@ export async function handleVoice(db: DB, ai: AiBinding | undefined, request: Re
     if (!raw && ai) {
       for (const m of FREE) {
         try {
-          const st = (await (ai as unknown as { run: (m: string, i: unknown) => Promise<unknown> }).run(m, { messages: [{ role: 'system', content: system }, ...turns], max_tokens: 220, temperature: 0.6, stream: true, chat_template_kwargs: { enable_thinking: false } })) as ReadableStream<Uint8Array>;
+          const st = (await Promise.race([new Promise((_, no) => setTimeout(() => no(new Error('slow start')), m === FREE[0] ? 2200 : 6000)), (ai as unknown as { run: (m: string, i: unknown) => Promise<unknown> }).run(m, { messages: [{ role: 'system', content: system }, ...turns], max_tokens: 220, temperature: 0.6, stream: true, chat_template_kwargs: { enable_thinking: false } })])) as ReadableStream<Uint8Array>;
           const rd = st.getReader(), dec = new TextDecoder();
           let buf = '';
           for (;;) {
-            const { value, done } = await rd.read();
+            // 04.12 (measured: once 18 s to the first word): a model that has not started in time gives way to the next one
+            const lim = !raw ? (m === FREE[0] ? 2200 : 6000) : 15000;
+            const tm = new Promise<{ value?: undefined; done: true; late: true }>((ok) => setTimeout(() => ok({ done: true, late: true }), lim));
+            const rr = await Promise.race([rd.read(), tm]) as { value?: Uint8Array; done: boolean; late?: boolean };
+            if (rr.late) { rd.cancel().catch(() => {}); console.error('[voice] late', m); break; }
+            const { value, done } = rr;
             if (done) break;
             buf += dec.decode(value, { stream: true });
             let i: number;
@@ -146,7 +154,7 @@ export async function handleVoice(db: DB, ai: AiBinding | undefined, request: Re
         .then(() => db.prepare(`INSERT INTO ws_msgs (chat_id, role, text) VALUES (?, 'assistant', ?)`).bind(c, r.text.trim().slice(0, 4000)).run())
         .catch((e: unknown) => console.error('[voice] save', e)));
     }
-    emit({ end: 1, work: r.work ? 1 : 0, emo: r.emo, model, ms: Date.now() - t0, first, chat });
+    emit({ end: 1, work: r.work ? 1 : 0, emo: r.emo, model, ms: Date.now() - t0, first, chat, ...(hk ? { hk } : {}) });
   });
 }
 

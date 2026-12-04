@@ -25,7 +25,7 @@ export async function geminiKey(db: DB, adminToken?: string, envKey?: string): P
   cached = { key: key || '', at: Date.now() };
   return key || null;
 }
-export function forgetGeminiKey() { cached = null; }
+export function forgetGeminiKey() { cached = null; modeCache = null; }
 /** Gemini 2.5 Flash TTS (ai.google.dev pricing, checked 30.11.2026): $0.50 per 1M text tokens in, $10 per 1M audio tokens
  *  out, 25 audio tokens per second. 16-bit mono PCM at 24 kHz = 48,000 bytes per second. Text: ≥ 1 token per 2 chars. */
 export const ttsUsd = (chars: number, pcmBytes: number, rate = 24000, outPerM = 10) => (Math.ceil(chars / 2) * 0.5 + (pcmBytes / (rate * 2)) * 25 * outPerM) / 1e6;
@@ -104,27 +104,50 @@ export async function streamText(key: string, text: string, voice: string, onEnd
 }
 let lastErr = '';
 
-export async function handleTts(db: DB, request: Request, adminToken: string | undefined, signedIn: boolean, envKey?: string): Promise<Response> {
+type KV = { get(k: string, t: 'arrayBuffer'): Promise<ArrayBuffer | null>; put(k: string, v: ArrayBuffer | Uint8Array, o?: { expirationTtl?: number }): Promise<void> };
+/** 04.12 speed: short phrases («Конечно!», «Привет!») are kept as ready audio — they start in ~0.1 s instead of ~1.6 s. */
+export const CACHE_MAX = 48;
+/** The usual openers (the voice prompt asks for one): made once per voice, then always ready. They do not count toward a
+ *  guest's daily phrases — the list is fixed, so this cannot be used to speak anything else. */
+export const OPENERS = ['Конечно!', 'Привет!', 'Да, могу.', 'Хороший вопрос.', 'Понял.', 'Отлично!', 'Да!', 'Хорошо.', 'Смотрите.', 'Сейчас.', 'Ага.', 'Конечно.', 'Да, конечно.', 'Отличный вопрос!', 'Привет-привет!', 'Звучит здорово!',
+  'Звісно!', 'Привіт!', 'Так, можу.', 'Гарне питання.', 'Зрозумів.', 'Чудово!', 'Так!', 'Добре.', 'Дивіться.',
+  'Sure!', 'Hi!', 'Hey there!', 'Yes, I can.', 'Good question.', 'Got it.', 'Great!', 'Of course!', 'Okay.', 'Sure thing!'];
+const OPEN_SET = new Set(OPENERS.map((x) => x.toLowerCase()));
+const cacheKey = async (voice: string, text: string) => 'tts1:' + voice + ':' + Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text.toLowerCase())))).slice(0, 12).map((x) => x.toString(16).padStart(2, '0')).join('');
+let modeCache: { m: string; at: number } | null = null;
+export async function handleTts(db: DB, request: Request, adminToken: string | undefined, signedIn: boolean, envKey?: string, kv?: KV, wait?: (p: Promise<unknown>) => void): Promise<Response> {
   if (request.method !== 'POST') return new Response(null, { status: 405 });
-  // 20.11: guests on the home page get a few live phrases a day (the «wow» before sign-up); after that the browser speaks.
-  if (!signedIn) {
-    const ip = request.headers.get('CF-Connecting-IP') || 'local';
-    const h = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('vaxo-tts:' + ip)))).slice(0, 8).map((x) => x.toString(16).padStart(2, '0')).join('');
-    const k = `tts_g_${new Date().toISOString().slice(0, 10)}_${h}`;
-    const n = Number((await db.prepare('SELECT value FROM settings WHERE key = ?').bind(k).first<{ value: string }>().catch(() => null))?.value || 0);
-    if (n >= 12) return new Response(null, { status: 429 });
-    await db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(k, String(n + 1)).run().catch(() => {});
-  }
-  const key = await geminiKey(db, adminToken, envKey);
-  if (!key) return new Response(null, { status: 501 });
-  // Owner rule 01.12.2026: client texts never go to the Gemini FREE tier (Google may use free-tier data). Until the daily
-  // reading shows a paid tier (ai_balance.mode = prepaid/postpaid), the browser speaks (501 = the client's own fallback).
-  const gm = (await db.prepare(`SELECT mode FROM ai_balance WHERE provider = 'gemini'`).first<{ mode: string | null }>().catch(() => null))?.mode;
-  if (gm !== 'prepaid' && gm !== 'postpaid') return new Response(null, { status: 501 });
   const b = (await request.json().catch(() => ({}))) as { text?: string; voice?: string; lang?: string; stream?: boolean; probe?: boolean };
   const text = String(b.text || '').replace(/\s+/g, ' ').trim().slice(0, 700);
   if (!text) return new Response(null, { status: 400 });
   const voice = VOICES[String(b.voice || DEFAULT_VOICE)] || VOICES[DEFAULT_VOICE];
+  const ck = kv && text.length <= CACHE_MAX ? await cacheKey(voice, text) : '';
+  if (ck && b.stream) {
+    const hit = await kv!.get(ck, 'arrayBuffer').catch(() => null);
+    if (hit && hit.byteLength > 2000) return new Response(hit, { headers: { 'Content-Type': 'audio/l16; rate=24000; channels=1', 'Cache-Control': 'no-store', 'X-Tts': 'cache' } });
+  }
+  // 20.11: guests on the home page get a few live phrases a day (the «wow» before sign-up); after that the browser speaks.
+  const quota = async () => {
+    if (signedIn || (ck && OPEN_SET.has(text.toLowerCase()))) return true;
+    const ip = request.headers.get('CF-Connecting-IP') || 'local';
+    const h = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('vaxo-tts:' + ip)))).slice(0, 8).map((x) => x.toString(16).padStart(2, '0')).join('');
+    const k = `tts_g_${new Date().toISOString().slice(0, 10)}_${h}`;
+    const n = Number((await db.prepare('SELECT value FROM settings WHERE key = ?').bind(k).first<{ value: string }>().catch(() => null))?.value || 0);
+    if (n >= 12) return false;
+    await db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(k, String(n + 1)).run().catch(() => {});
+    return true;
+  };
+  const mode = async () => {
+    if (modeCache && Date.now() - modeCache.at < 60_000) return modeCache.m;
+    const m = (await db.prepare(`SELECT mode FROM ai_balance WHERE provider = 'gemini'`).first<{ mode: string | null }>().catch(() => null))?.mode || '';
+    if (m === "prepaid" || m === "postpaid") modeCache = { m, at: Date.now() }; return m; // only a paid tier is remembered: a free tier is checked every time
+  };
+  const [qok, key, gm] = await Promise.all([quota(), geminiKey(db, adminToken, envKey), mode()]);
+  if (!qok) return new Response(null, { status: 429 });
+  if (!key) return new Response(null, { status: 501 });
+  // Owner rule 01.12.2026: client texts never go to the Gemini FREE tier (Google may use free-tier data). Until the daily
+  // reading shows a paid tier (ai_balance.mode = prepaid/postpaid), the browser speaks (501 = the client's own fallback).
+  if (gm !== 'prepaid' && gm !== 'postpaid') return new Response(null, { status: 501 });
   // Every phrase goes to the ledger at the cost the RESPONSE reports (usageMetadata tokens); without it, from the audio
   // length.
   const book = (model: string, chars: number, pcm: number, inTok?: number | null, outTok?: number | null) => {
@@ -137,6 +160,12 @@ export async function handleTts(db: DB, request: Request, adminToken: string | u
   if (b.stream) {
     const t0 = Date.now();
     const st = await streamText(key, text, voice, (bytes) => { void book(FAST, text.length, bytes); }).catch((e) => { lastErr = String(e).slice(0, 300); return null; });
+    if (st && ck) {
+      // a short phrase: its audio is kept for next time while it streams to the person
+      const [a, c] = st.tee(); const parts: Uint8Array[] = [];
+      wait?.((async () => { const r = c.getReader(); let n = 0; for (;;) { const { value, done } = await r.read(); if (done) break; parts.push(value); n += value.length; if (n > 400_000) return; } const all = new Uint8Array(n); let o = 0; for (const x of parts) { all.set(x, o); o += x.length; } if (n > 2000) await kv!.put(ck, all, { expirationTtl: 60 * 60 * 24 * 90 }); })().catch(() => {}));
+      return new Response(a, { headers: { 'Content-Type': 'audio/l16; rate=24000; channels=1', 'Cache-Control': 'no-store', 'X-Tts': `${FAST} first ${Date.now() - t0}ms` } });
+    }
     if (st) return new Response(st, { headers: { 'Content-Type': 'audio/l16; rate=24000; channels=1', 'Cache-Control': 'no-store', 'X-Tts': `${FAST} first ${Date.now() - t0}ms` } });
   }
   const streamErr = lastErr;

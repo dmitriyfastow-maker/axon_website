@@ -3,9 +3,9 @@
 // the voice; live captions; a side column with what VAXO is doing right now; camera optional (each question then
 // carries a photo). Speech → text: /api/stt (Whisper). Text → speech: /api/tts (live Google voices), else the browser.
 import { speak, stopSpeak, canSpeak, speakable } from './voice';
-import { createVaxHead } from './vaxhead';
+import { createVaxVideo } from './vaxvideo';
 import { createVaxParticles, EMOTIONS, type Emotion } from './vaxparticles';
-import { createSpeaker, makeCtx, takePhrases, type Speaker } from './voiceplay';
+import { createSpeaker, makeCtx, takePhrases, OPENER_MAX, type Speaker } from './voiceplay';
 
 type Reply = { text: string; made?: string } | null;
 // What the voice screen shows about the chat it was opened from (20.11, Dmitry: the same information as the normal screen,
@@ -148,7 +148,7 @@ const CSS = `
 .vxm .v-vx{min-height:1.4em}
 /* 04.12: the voices are one compact list (six buttons ate half of the card at 1024–1280 px); the core's rings stay with the core */
 .vxm .v-vsel{display:inline-flex;align-items:center;gap:6px}.vxm .v-voice{font:600 12.5px Inter,sans-serif;color:var(--tx);background:color-mix(in srgb,var(--tx) 5%,transparent);border:1px solid var(--ln2);border-radius:999px;padding:6px 10px;cursor:pointer}
-.vxm[data-face="vax"] .v-hud,.vxm[data-face="live"] .v-hud{display:none}.vxm[data-face="live"] .v-stage>canvas{opacity:0}
+.vxm[data-face="vax"] .v-hud,.vxm[data-face="live"] .v-hud{display:none}.vxm .v-head{display:none!important}.vxm:not([data-face="live"]) .v-vid{display:none}.vxm[data-face="live"] .v-stage>canvas{opacity:0}
 @media (max-width:1300px){.vxm .v-ctl{gap:5px;padding:8px 10px 10px}.vxm .v-ctl button{padding:6px 10px;font-size:12px}}@media (max-width:980px){.vxm .v-core .v-stage{height:46vh}}
 `;
 
@@ -162,7 +162,7 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
   d.innerHTML = `<div class="v-bg"></div><div class="v-in">
     <header class="v-top"><b class="v-logo">VAXO<i>.</i></b><div class="v-crumb"><small class="v-cr"></small><b class="v-ttl"></b></div><div class="v-wake"><i></i>${t.wake}</div><span class="v-clock"></span><span class="v-st"></span><button type="button" class="v-x" aria-label="${t.end}">×</button></header>
     <section class="v-pan v-core"><h3>${t.coreH}<em class="v-fname"></em></h3>
-      <div class="v-stage"><p class="v-tip">${t.hint}</p><video class="v-cam" playsinline muted hidden></video><div class="v-hud"></div><canvas width="900" height="900" aria-label="VAXO"></canvas><div class="v-face"><canvas class="v-hv" width="640" height="760" aria-label="Vax"></canvas><img class="v-pose" src="${vaxImg}" alt=""><div class="v-lf"><canvas class="v-head" aria-label="Vax"></canvas><canvas class="v-pc" aria-label="Vax"></canvas></div><div class="v-halo"></div><div class="v-spark"></div></div></div>
+      <div class="v-stage"><p class="v-tip">${t.hint}</p><video class="v-cam" playsinline muted hidden></video><div class="v-hud"></div><canvas width="900" height="900" aria-label="VAXO"></canvas><div class="v-face"><canvas class="v-hv" width="640" height="760" aria-label="Vax"></canvas><img class="v-pose" src="${vaxImg}" alt=""><div class="v-lf"><canvas class="v-head" aria-label="Vax"></canvas><div class="v-vid" role="img" aria-label="Vax"></div><canvas class="v-pc" aria-label="Vax"></canvas></div><div class="v-halo"></div><div class="v-spark"></div></div></div>
       <div class="v-cap"><div class="v-me"></div><div class="v-vx" aria-live="polite"></div></div><div class="v-chips"></div><form class="v-type"><input type="text" maxlength="2000" placeholder="${t.typeP}" aria-label="${t.typeP}"><button type="submit" aria-label="OK">➤</button></form>
       <div class="v-ctl"><span class="v-lab">${t.face}</span><button type="button" data-f="core">${t.core}</button><button type="button" data-f="vax">${t.vax}</button><button type="button" data-f="live">${t.live}</button>
         <label class="v-vsel"><span class="v-lab">${t.voice}</span><select class="v-voice" aria-label="${t.voice}">${voices.map((v) => `<option value="${v}">${t['v_' + v]}</option>`).join('')}</select></label>
@@ -324,7 +324,7 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
   const burst = () => { for (let i = 0; i < 14; i++) { const e = document.createElement('i'); const a = (i / 14) * Math.PI * 2, r = 120 + Math.random() * 90; e.style.setProperty('--x', `${Math.cos(a) * r}px`); e.style.setProperty('--y', `${Math.sin(a) * r}px`); spark.append(e); setTimeout(() => e.remove(), 950); } };
   // «Живой Vax» (03.12): a live rigged head of the approved Vax — blinks, looks, moves, speaks in sync with the voice
   // (vaxhead.ts). It only runs while it is on screen.
-  const head = createVaxHead($<HTMLCanvasElement>('.v-head'));
+  const head = createVaxVideo($<HTMLElement>('.v-vid')); // 04.12: the real cartoon Vax in clips (vaxvideo.ts)
   // «Енот Vax» (03.12): the raccoon from glowing particles with emotions (vaxparticles.ts)
   const pc = createVaxParticles($<HTMLCanvasElement>('.v-pc'), lang);
   const setLive = (m: Mode) => {
@@ -416,7 +416,7 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
         if (em && !emoSet && (EMOTIONS as string[]).includes(em[1].toLowerCase())) { emoSet = true; emote(em[1].toLowerCase() as Emotion); }
         const text = clean(raw);
         vx.textContent = text.slice(-240);
-        if (S2) { const tp = takePhrases(text, next, first, false); for (const p of tp.phrases) { S2.sp.push(p); first = false; if (W.length < 40) W.push({ phrase: p, at: Math.round(performance.now() - t0) }); } next = tp.next; }
+        if (S2) { const tp = takePhrases(text, next, first, false); for (const p of tp.phrases) { S2.sp.push(p); if (p.length > OPENER_MAX) first = false; if (W.length < 40) W.push({ phrase: p, at: Math.round(performance.now() - t0) }); } next = tp.next; }
       }
     }
     const text = clean(raw), work = !!end?.work || /\[\[WORK\]\]/i.test(raw);
@@ -588,7 +588,7 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
       const loud = rms > thr && (!spoke || rms > peak * 0.22);
       (window as any).__vxVM = { rms: Math.round(rms * 10) / 10, thr: Math.round(thr * 10) / 10, floor: Math.round(floor * 10) / 10, spoke, ac: mic?.state };
       if (loud) { if (!spoke) { set('hear'); if (!me.textContent) me.textContent = '…'; } spoke = true; quiet = 0; voiced += 60; peak = Math.max(peak * 0.995, rms); }
-      else if (spoke) { quiet ||= now; if (now - quiet > 1100) { clearInterval(iv); r.stop(); } }
+      else if (spoke) { quiet ||= now; if (now - quiet > 750) { clearInterval(iv); r.stop(); } }
       if (now - start > 30000 || (!spoke && now - start > 30000)) { clearInterval(iv); r.stop(); }
     }, 60);
     r.onstop = async () => {

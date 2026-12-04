@@ -38,4 +38,8 @@ describe('phrases for the voice', () => {
     said.push(...takePhrases(full, next, first, true).phrases);
     expect(said.join(' ').replace(/\s+/g, ' ')).toBe(full);
   });
+  it('sends a short opening sentence alone, then cuts the next one at its first pause', () => {
+    const a = takePhrases('Конечно! Я соберу для вас сайт с записью, меню и', 0, true, false);
+    expect(a.phrases).toEqual(['Конечно!', 'Я соберу для вас сайт с записью,']);
+  });
 });
