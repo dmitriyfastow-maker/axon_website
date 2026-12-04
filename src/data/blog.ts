@@ -14,6 +14,51 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'never-miss-customer-messages-simple-routine',
+    date: '2026-12-04',
+    t: {
+      en: {
+        title: 'How to stop missing customer messages: a simple daily routine', seo: 'How to stop missing customer messages in a small business: a simple routine',
+        desc: 'Messages arrive in calls, chats, comments and email — and some get lost. A calm routine: one list, fixed check times, a quick first reply and a note on what comes next.',
+        body: [
+          ['Why messages get lost', ['A small business gets questions everywhere: phone, messengers, social media comments, email, the website. When each lives in its own place, one is always forgotten — and a customer who waited a day often goes to someone who answered in an hour.']],
+          ['1. Write down every place people reach you', ['Make a short list: phone, which messengers, which social pages, email, the form on your site. Close or redirect the ones you never check, so nobody writes into silence.']],
+          ['2. Pick fixed check times', ['Instead of checking all day, choose two or three moments — for example, at opening, after lunch and before closing. Go through every place on the list each time, in the same order.']],
+          ['3. Answer first, solve later', ['If you cannot help right away, send a short reply anyway: “Thank you, I will check and answer by 5 pm.” People are fine with waiting when they know when the answer will come.']],
+          ['4. Keep one simple list of open questions', ['Everything that needs an action goes into one list: who, what they need, by when. Tick it off when done. This one habit stops most “sorry, I forgot” moments.']],
+          ['5. Set an away message for days off', ['When you are closed, an automatic reply should say when you will be back and how to book. Customers feel looked after even when nobody is there.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “I run a small beauty salon. Help me make a daily routine for checking messages, short first replies for common cases and an away message for days off” — Vax will prepare the routine, the replies and a simple list for open questions. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Как перестать терять сообщения клиентов: простой распорядок на день', seo: 'Как не терять сообщения клиентов в малом бизнесе: простой распорядок',
+        desc: 'Сообщения приходят в звонки, мессенджеры, комментарии и почту — и что-то теряется. Спокойный распорядок: один список, проверка в одно и то же время, быстрый первый ответ и запись, что дальше.',
+        body: [
+          ['Почему сообщения теряются', ['Малому бизнесу пишут отовсюду: телефон, мессенджеры, комментарии в соцсетях, почта, сайт. Когда всё в разных местах, что-то обязательно забывается — а клиент, который ждал день, часто уходит к тем, кто ответил за час.']],
+          ['1. Выпишите все места, где вам пишут', ['Составьте короткий список: телефон, какие мессенджеры, какие страницы в соцсетях, почта, форма на сайте. Те, что вы никогда не проверяете, закройте или перенаправьте, чтобы никто не писал в пустоту.']],
+          ['2. Выберите постоянное время проверки', ['Вместо проверки весь день выберите два-три момента — например, при открытии, после обеда и перед закрытием. Каждый раз проходите все места из списка в одном и том же порядке.']],
+          ['3. Сначала ответьте, потом решайте', ['Если не можете помочь сразу, всё равно отправьте короткий ответ: «Спасибо, уточню и отвечу до 17:00». Люди спокойно ждут, когда знают, когда будет ответ.']],
+          ['4. Один простой список открытых вопросов', ['Всё, что требует действия, — в один список: кто, что нужно, к какому сроку. Сделали — отметили. Одна эта привычка убирает большинство «извините, забыл».']],
+          ['5. Автоответ на выходные', ['Когда вы закрыты, автоматический ответ должен говорить, когда вы вернётесь и как записаться. Клиент чувствует заботу, даже когда никого нет на месте.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «У меня небольшой салон красоты. Помоги составить распорядок проверки сообщений на день, короткие первые ответы на частые случаи и автоответ на выходные» — Vax подготовит распорядок, ответы и простой список открытых вопросов. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Як перестати губити повідомлення клієнтів: простий розпорядок на день', seo: 'Як не губити повідомлення клієнтів у малому бізнесі: простий розпорядок',
+        desc: 'Повідомлення приходять у дзвінки, месенджери, коментарі й пошту — і щось губиться. Спокійний розпорядок: один список, перевірка в той самий час, швидка перша відповідь і запис, що далі.',
+        body: [
+          ['Чому повідомлення губляться', ['Малому бізнесу пишуть звідусіль: телефон, месенджери, коментарі в соцмережах, пошта, сайт. Коли все в різних місцях, щось обов’язково забувається — а клієнт, який чекав день, часто йде до тих, хто відповів за годину.']],
+          ['1. Випишіть усі місця, де вам пишуть', ['Складіть короткий список: телефон, які месенджери, які сторінки в соцмережах, пошта, форма на сайті. Ті, що ви ніколи не перевіряєте, закрийте або перенаправте, щоб ніхто не писав у порожнечу.']],
+          ['2. Оберіть постійний час перевірки', ['Замість перевірки цілий день оберіть два-три моменти — наприклад, при відкритті, після обіду й перед закриттям. Щоразу проходьте всі місця зі списку в тому самому порядку.']],
+          ['3. Спершу відповідайте, потім вирішуйте', ['Якщо не можете допомогти одразу, все одно надішліть коротку відповідь: «Дякую, уточню й відповім до 17:00». Люди спокійно чекають, коли знають, коли буде відповідь.']],
+          ['4. Один простий список відкритих питань', ['Усе, що потребує дії, — в один список: хто, що потрібно, до якого терміну. Зробили — позначили. Одна ця звичка прибирає більшість «вибачте, забув».']],
+          ['5. Автовідповідь на вихідні', ['Коли ви зачинені, автоматична відповідь має казати, коли ви повернетеся і як записатися. Клієнт відчуває турботу, навіть коли нікого немає на місці.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «У мене невеликий салон краси. Допоможи скласти розпорядок перевірки повідомлень на день, короткі перші відповіді на часті випадки й автовідповідь на вихідні» — Vax підготує розпорядок, відповіді й простий список відкритих питань. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'win-back-customers-who-stopped-coming',
     date: '2026-12-04',
     t: {
