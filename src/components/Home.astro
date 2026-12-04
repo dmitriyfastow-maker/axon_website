@@ -737,6 +737,23 @@ const ava = '/mascot/vax-talk.webp';
   .per button[aria-selected='true'] { background: var(--tx); color: var(--s1); }
   .per button[aria-selected='true'] i { color: inherit; opacity: .8; }
   .plans.p5 .pt { color: var(--dm); font-size: 12.5px; min-height: 1.2em; margin-top: -6px; }
+  /* 04.12: phone — five plans were 4.5 screens long with an empty band under every price; the period switch broke
+     onto two lines. Now: the switch is one even row, cards are tighter, the price sits next to the plan name. */
+  @media (max-width: 620px) {
+    .per { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; border-radius: 16px; }
+    .per button { flex-direction: column; gap: 1px; padding: 8px 4px; font-size: 13px; border-radius: 12px; justify-content: center; }
+    .per button i { font-size: 11px; }
+    .plans.p5 { gap: 10px; }
+    .plans.p5 .pl { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; padding: 18px 18px 16px; }
+    .plans.p5 .pl > * { grid-column: 1 / -1; }
+    .plans.p5 .pl h3 { grid-column: 1; font-size: 21px; }
+    .plans.p5 .pl .pd { grid-column: 1; min-height: 0; margin: 2px 0 0; font-size: 14px; }
+    .plans.p5 .pl .pr { grid-column: 2; grid-row: 1 / span 2; margin: 0; align-self: center; font-size: 34px; text-align: right; }
+    .plans.p5 .pt:empty { display: none; }
+    .plans.p5 .pt { margin: 4px 0 0; text-align: right; }
+    .plans.p5 .pl ul { margin-top: 12px; gap: 6px; font-size: 14px; }
+    .plans.p5 .pl .pb { margin-top: 14px; }
+  }
   .ask .aic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: var(--mut); cursor: pointer; padding: 0; }
   .ask .aic:hover { color: var(--tx); background: color-mix(in srgb, var(--tx) 8%, transparent); }
   .ask .aic.rec { color: #e5484d; }

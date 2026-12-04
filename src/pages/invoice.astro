@@ -43,7 +43,7 @@ import Base from '../layouts/Base.astro';
         <header><div><h1>${t.inv} ${esc(i.number)}</h1><p>${t.date}: ${date}${i.due ? ` · ${t.due}: ${esc(i.due)}` : ''}</p></div><div class="brand">Vaxo · vaxogroup.com</div></header>
         <div class="parties"><div><small>${t.seller}</small><b>${esc(i.lang === 'en' ? s.name_en : s.name_ua)}</b>${i.lang === 'en' ? `<span>${esc(s.address_en || '')}</span>` : ''}</div><div><small>${t.buyer}</small><b>${esc(i.buyer || '—')}</b></div></div>
         <table class="items"><tr><th>${t.item}</th><th class="r">${t.total}</th></tr><tr><td>${esc(i.description)}</td><td class="r">${sum}</td></tr><tr class="sum"><td>${t.total}</td><td class="r">${sum}</td></tr></table>
-        <section><h2>${t.pay}</h2>${d.card ? `${/^Vaxo .+ subscription/.test(i.description) ? `<label class="note agree"><input type="checkbox" data-start /> ${t.start}</label><label class="note agree"><input type="checkbox" data-agree checked /> ${t.agree}</label>` : ''}<button type="button" class="cardpay" data-card>💳 ${t.card}</button><p class="note">${t.hint}</p><p class="note" data-cardmsg></p><h3>${t.or}</h3>` : ''}${pay}<div class="purpose"><small>${t.purpose}</small><code data-purpose>${esc(purpose)}</code><button type="button" data-copy>Copy</button></div></section>
+        ${i.status === 'cancelled' ? '' : `<section><h2>${t.pay}</h2>${d.card ? `${/^Vaxo .+ subscription/.test(i.description) ? `<label class="note agree"><input type="checkbox" data-start /> ${t.start}</label><label class="note agree"><input type="checkbox" data-agree checked /> ${t.agree}</label>` : ''}<button type="button" class="cardpay" data-card>💳 ${t.card}</button><p class="note">${t.hint}</p><p class="note" data-cardmsg></p><h3>${t.or}</h3>` : ''}${pay}<div class="purpose"><small>${t.purpose}</small><code data-purpose>${esc(purpose)}</code><button type="button" data-copy>${({ ru: 'Скопировать', ua: 'Скопіювати' } as Record<string, string>)[lg] || 'Copy'}</button></div></section>`}
         <p class="note">${t.tax}</p><p class="note">${t.terms}</p>`;
       $('[data-msg]').hidden = true; $('[data-doc]').hidden = false;
       const cm = document.querySelector<HTMLElement>('[data-cardmsg]');
@@ -78,7 +78,11 @@ import Base from '../layouts/Base.astro';
           await new Promise((r) => setTimeout(r, 3000));
         }
       }
-      $('[data-copy]').onclick = async () => { try { await navigator.clipboard.writeText(purpose); $('[data-copy]').textContent = '✓'; } catch {} };
+      // 04.12: a cancelled invoice shows no payment details (nothing to pay); buttons speak the invoice's language.
+      const cpb = document.querySelector<HTMLButtonElement>('[data-copy]');
+      if (cpb) cpb.onclick = async () => { try { await navigator.clipboard.writeText(purpose); cpb.textContent = '✓'; } catch {} };
+      const prb = document.querySelector<HTMLButtonElement>('[data-print]');
+      if (prb) prb.textContent = '⬇️ ' + (({ ru: 'Скачать PDF', ua: 'Завантажити PDF' } as Record<string, string>)[lg] || 'PDF / Print');
     })();
   </script>
 </Base>
@@ -95,7 +99,8 @@ import Base from '../layouts/Base.astro';
   .inv .parties { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 18px 0; } .inv .parties small { display: block; color: #777; } .inv .parties span { display: block; color: #555; font-size: 14px; }
   .inv table { width: 100%; border-collapse: collapse; font-size: 15px; } .inv th, .inv td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #eee; vertical-align: top; } .inv th { color: #666; font-weight: 600; width: 38%; }
   .inv .items th { width: auto; } .inv .r { text-align: right; } .inv .sum td { font-weight: 800; font-size: 18px; border-bottom: 0; }
-  .inv td { word-break: break-all; }
+  .inv td { overflow-wrap: anywhere; }
+  .inv td.r, .inv th.r { white-space: nowrap; }
   .inv .purpose { background: #f6f6f6; border-radius: 10px; padding: 12px; margin-top: 14px; display: grid; gap: 6px; } .inv .purpose small { color: #666; } .inv code { font-size: 14px; word-break: break-word; }
   .inv .note { color: #666; font-size: 13px; margin: 10px 0 0; }
   .inv .stamp { position: absolute; right: 24px; top: 70px; transform: rotate(-12deg); border: 3px solid; border-radius: 10px; padding: 6px 14px; font-weight: 900; font-size: 22px; } .inv .stamp.ok { color: #16a34a; } .inv .rcpt { margin: 0 0 12px; font-weight: 700; } .inv .stamp.no { color: #dc2626; }
