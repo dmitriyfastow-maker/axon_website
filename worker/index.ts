@@ -197,10 +197,12 @@ export default {
       const k = url.searchParams.get('k') || '';
       if (!/^[a-f0-9]{24}$/.test(k)) return new Response('', { status: 400 });
       // The AI chat bubble is added only when the owner filled in "About the business" — it needs facts to answer.
-      const on = env.LEADS ? await env.LEADS.prepare("SELECT id, name FROM biz WHERE key = ? AND about IS NOT NULL AND about != ''").bind(k).first<{ id: number; name: string }>().catch(() => null) : null;
+      // 04.12: a page Vax built carries its own facts (services, menu, hours, booking), so its chat works with no extra setup —
+      // the home page promises an AI consultant with every business site.
+      const on = env.LEADS ? await env.LEADS.prepare('SELECT id, name, about FROM biz WHERE key = ?').bind(k).first<{ id: number; name: string; about: string | null }>().catch(() => null) : null;
       // The chat bubble carries the name of the page it sits on, not the owner's first business.
       const pg = on && env.LEADS ? await pageFacts(env.LEADS, on.id, '/s/' + (url.searchParams.get('p') || '')).catch(() => null) : null;
-      const chatName = on ? pg?.name || on.name : '';
+      const chatName = on && (pg || (on.about || '').trim()) ? pg?.name || on.name : '';
       return new Response(snippet(k, url.origin, chatName), { headers: { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=600', 'Access-Control-Allow-Origin': '*' } });
     }
     if (url.pathname === '/api/factory-sync') return env.LEADS ? handleFactorySync(env.LEADS, request) : json(503, { ok: false });

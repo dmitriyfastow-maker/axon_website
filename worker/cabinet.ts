@@ -153,7 +153,9 @@ export async function handleCabinet(db: DB, env: CabinetEnv, request: Request, p
       const ids = list.map((l) => l.id);
       const paid = await paidUsd(db, ids);
       const history = (await db.prepare(`SELECT at, kind, amount_usd FROM bonuses WHERE client_id = ? OR lead_id IN (${(ids.length ? ids : [0]).join(',')}) ORDER BY id DESC LIMIT 30`).bind(me.id).all()).results;
-      return json(200, { ok: true, signedIn: true, tools: await myTools(db, ids), ways, me: { email: me.email, name: me.name, profile: me.profile ? JSON.parse(me.profile) : null, marketing: !!me.marketing, verified: !!me.email_verified_at }, projects: list, paidUsd: paid, level: [...LEVELS].reverse().find((x) => paid >= x.from)!.id, bonus: await bonusBalance(db, me.id, ids), bonusHistory: history, rules: BONUS, levels: LEVELS, eco: await ecosystem(db, me), invite: await clientInvite(db, me.id), allowance: await allowance(db, ids).catch(() => null), payUrl: await openInvoice(db, ids) });
+      // 04.12: «cancel any time» — the profile shows a one-tap switch for the subscription's autopay (the same one as in the letters).
+      const subInvoice = ids.length ? (await db.prepare(`SELECT token FROM invoices WHERE lead_id IN (${ids.join(',')}) AND status = 'paid' AND description LIKE 'Vaxo % subscription%' ORDER BY id DESC LIMIT 1`).first<{ token: string }>().catch(() => null))?.token ?? null : null;
+      return json(200, { ok: true, signedIn: true, tools: await myTools(db, ids), ways, me: { email: me.email, name: me.name, profile: me.profile ? JSON.parse(me.profile) : null, marketing: !!me.marketing, verified: !!me.email_verified_at }, projects: list, paidUsd: paid, level: [...LEVELS].reverse().find((x) => paid >= x.from)!.id, bonus: await bonusBalance(db, me.id, ids), bonusHistory: history, rules: BONUS, levels: LEVELS, eco: await ecosystem(db, me), invite: await clientInvite(db, me.id), allowance: await allowance(db, ids).catch(() => null), payUrl: await openInvoice(db, ids), subInvoice });
     }
     if (ROOM_RE.test(room)) {
       const list = await projects(db, 'room = ?', room);

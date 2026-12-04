@@ -2355,6 +2355,19 @@ const ico = {
     }));
     else { const a = el('a', 'sec', CT.chgBtn) as HTMLAnchorElement; a.href = `${pre}/#pricing`; head.append(a); }
     box.append(head, msg);
+    // «Cancel any time» (home page promise): autopay off in one tap, right here; the plan works to the end of the paid period.
+    if (!free && ME.subInvoice) {
+      const AP = (({ ru: { h: 'Автопродление', on: 'Включено: тариф продлится сам, за 3 дня до списания придёт напоминание.', off: 'Выключено: тариф работает до конца оплаченного срока и не продлится.', b: 'Отключить автопродление', q: 'Отключить автопродление? Тариф будет работать до конца оплаченного срока.', none: 'Автопродление не включено: тариф не продлится сам.' }, ua: { h: 'Автопродовження', on: 'Увімкнено: тариф продовжиться сам, за 3 дні до списання прийде нагадування.', off: 'Вимкнено: тариф працює до кінця оплаченого строку і не продовжиться.', b: 'Вимкнути автопродовження', q: 'Вимкнути автопродовження? Тариф працюватиме до кінця оплаченого строку.', none: 'Автопродовження не ввімкнено: тариф не продовжиться сам.' } } as R)[lang]) || { h: 'Auto-renewal', on: 'On: the plan renews by itself, a reminder comes 3 days before the charge.', off: 'Off: the plan works to the end of the paid period and will not renew.', b: 'Turn auto-renewal off', q: 'Turn auto-renewal off? The plan keeps working to the end of the paid period.', none: 'Auto-renewal is not on: the plan will not renew by itself.' };
+      const ap = el('section', 'blk'), st = el('p', 'hint', '…'); ap.append(el('h3', '', AP.h), st); box.append(ap);
+      const url = `/api/invoice/${ME.subInvoice}/autopay`;
+      const show = (d: R | null) => {
+        ap.querySelector('button')?.remove();
+        if (!d?.ok) { ap.remove(); return; }
+        st.textContent = d.on ? AP.on + (d.card ? ` (${d.card})` : '') : d.card ? AP.off : AP.none;
+        if (d.on) ap.append(btn('sec', AP.b, async () => { if (!confirm(AP.q)) return; const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ on: false }) }).then((x) => x.json()).catch(() => null); show(r); }));
+      };
+      fetch(url).then((x) => x.json()).then(show).catch(() => ap.remove());
+    }
     if (S.usage) {
       const lim = el('section', 'blk');
       const more = el('a', 'lnk', T.lim.more + ' →') as HTMLAnchorElement; more.href = `${pre}/#pricing`;

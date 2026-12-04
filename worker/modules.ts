@@ -292,7 +292,9 @@ export async function pageFacts(db: DB, bizId: number, path: string): Promise<{ 
   if (!r) return null;
   const s = JSON.parse(r.data) as Site;
   const bk = s.book?.on ? `Online booking on this page: visitors pick a free time themselves (working days ${s.book.days.join(',')} where 1 is Monday, ${s.book.from}–${s.book.to})${s.book.bonus ? `; first visit gift: ${s.book.bonus}` : ''}` : '';
-  return { name: s.title, facts: [s.title, s.sub, s.about, s.services.length ? `Offer: ${s.services.join('; ')}` : '', s.details?.filter(Boolean).join(' '), ...(s.faq ?? []).map((f) => `${f.q} ${f.a}`), bk].filter(Boolean).join('. ') };
+  const menu = (s.menu ?? []).filter((m) => m && m.n).map((m) => `${m.n}${m.p ? ` — ${m.p}` : ''}`).join('; ');
+  const info = [menu ? `Menu and prices: ${menu}` : '', s.hours ? `Opening hours: ${s.hours}` : '', s.address ? `Address: ${s.address}` : '', s.phone ? `Phone: ${s.phone}` : ''].filter(Boolean).join('. ');
+  return { name: s.title, facts: [s.title, s.sub, s.about, s.services.length ? `Offer: ${s.services.join('; ')}` : '', info, s.details?.filter(Boolean).join(' '), ...(s.faq ?? []).map((f) => `${f.q} ${f.a}`), bk].filter(Boolean).join('. ') };
 }
 
 export async function saveSite(db: DB, clientId: number, b: Record<string, unknown>, bizId?: number | null) {
