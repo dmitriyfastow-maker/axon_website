@@ -14,6 +14,54 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'make-website-load-faster-simple-fixes',
+    date: '2026-12-04',
+    t: {
+      en: {
+        title: 'Your website is slow? Simple fixes without a developer', seo: 'How to make a small business website load faster: simple fixes anyone can check',
+        desc: 'People leave a page that keeps them waiting, especially on a phone. Here is how to see what slows your site down and which simple fixes help most.',
+        body: [
+          ['Why speed matters', ['When a page loads slowly, people do not wait — they go back and open the next result. A fast site feels more trustworthy and is easier to find in search.']],
+          ['1. Measure first', ['Open Google PageSpeed Insights, paste your address and look at the mobile result. It lists what slows the page down. Check the home page and your most visited page.']],
+          ['2. Make photos lighter', ['Big photos are the most common reason. A photo for the web rarely needs to be wider than about 1600 pixels. Save it in a modern format such as WebP and compress it — it will look the same but load much faster.']],
+          ['3. Remove what nobody uses', ['Old sliders, autoplay videos, extra fonts, chat widgets you never answer, plugins you installed once. Every extra piece adds waiting time. Keep only what helps a visitor contact you.']],
+          ['4. Show the important part first', ['The first screen should appear quickly: headline, short text, one button. Heavy blocks like maps and video can load a little later, when the person scrolls to them.']],
+          ['5. Check the hosting', ['If even a simple page is slow, the problem may be the hosting itself. A service with servers close to your customers and a content delivery network (CDN) often helps more than any other fix.']],
+          ['6. Check again after each change', ['Change one thing, measure again and write down the result. That way you know what really helped. Repeat the check once a month or after adding new pages.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “My website is slow on a phone — find why and fix it” — Vax will check the pages, show what slows them down and make a light, fast version. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Сайт медленно открывается? Простые исправления без программиста', seo: 'Как ускорить сайт малого бизнеса: простые исправления, которые может проверить каждый',
+        desc: 'Люди уходят со страницы, которая заставляет ждать, особенно на телефоне. Как понять, что тормозит ваш сайт, и какие простые исправления помогают больше всего.',
+        body: [
+          ['Почему важна скорость', ['Если страница грузится долго, люди не ждут — возвращаются назад и открывают следующий результат. Быстрому сайту больше доверяют, и его проще найти в поиске.']],
+          ['1. Сначала измерьте', ['Откройте Google PageSpeed Insights, вставьте адрес сайта и посмотрите результат для телефона. Там перечислено, что замедляет страницу. Проверьте главную и самую посещаемую страницу.']],
+          ['2. Облегчите фото', ['Большие фото — самая частая причина. Фото для сайта редко нужно шире примерно 1600 пикселей. Сохраните его в современном формате, например WebP, и сожмите — выглядеть будет так же, а грузиться намного быстрее.']],
+          ['3. Уберите то, чем никто не пользуется', ['Старые слайдеры, видео с автозапуском, лишние шрифты, чат, в котором никто не отвечает, плагины, поставленные однажды. Каждая лишняя деталь добавляет ожидание. Оставьте то, что помогает человеку с вами связаться.']],
+          ['4. Главное — первым', ['Первый экран должен появляться быстро: заголовок, короткий текст, одна кнопка. Тяжёлые блоки вроде карты и видео могут загрузиться чуть позже, когда человек до них долистает.']],
+          ['5. Проверьте хостинг', ['Если медленно открывается даже простая страница, дело может быть в самом хостинге. Сервис с серверами ближе к вашим клиентам и сетью доставки контента (CDN) часто помогает сильнее любых других исправлений.']],
+          ['6. Проверяйте после каждого изменения', ['Поменяйте одну вещь, снова измерьте и запишите результат. Так вы будете знать, что правда помогло. Повторяйте проверку раз в месяц или после новых страниц.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Сайт медленно открывается на телефоне — найди почему и исправь» — Vax проверит страницы, покажет, что тормозит, и сделает лёгкую быструю версию. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Сайт повільно відкривається? Прості виправлення без програміста', seo: 'Як пришвидшити сайт малого бізнесу: прості виправлення, які може перевірити кожен',
+        desc: 'Люди йдуть зі сторінки, яка змушує чекати, особливо на телефоні. Як зрозуміти, що гальмує ваш сайт, і які прості виправлення допомагають найбільше.',
+        body: [
+          ['Чому важлива швидкість', ['Якщо сторінка вантажиться довго, люди не чекають — повертаються назад і відкривають наступний результат. Швидкому сайту більше довіряють, і його простіше знайти в пошуку.']],
+          ['1. Спершу виміряйте', ['Відкрийте Google PageSpeed Insights, вставте адресу сайту й подивіться результат для телефона. Там перелічено, що сповільнює сторінку. Перевірте головну і найвідвідуванішу сторінку.']],
+          ['2. Полегшіть фото', ['Великі фото — найчастіша причина. Фото для сайту рідко потрібне ширше приблизно 1600 пікселів. Збережіть його в сучасному форматі, наприклад WebP, і стисніть — виглядатиме так само, а вантажитиметься набагато швидше.']],
+          ['3. Приберіть те, чим ніхто не користується', ['Старі слайдери, відео з автозапуском, зайві шрифти, чат, у якому ніхто не відповідає, плагіни, поставлені колись. Кожна зайва деталь додає очікування. Залиште те, що допомагає людині зв’язатися з вами.']],
+          ['4. Головне — першим', ['Перший екран має з’являтися швидко: заголовок, короткий текст, одна кнопка. Важкі блоки на кшталт карти й відео можуть завантажитися трохи пізніше, коли людина до них догорне.']],
+          ['5. Перевірте хостинг', ['Якщо повільно відкривається навіть проста сторінка, справа може бути в самому хостингу. Сервіс із серверами ближче до ваших клієнтів і мережею доставки контенту (CDN) часто допомагає сильніше за будь-які інші виправлення.']],
+          ['6. Перевіряйте після кожної зміни', ['Змініть одну річ, знову виміряйте й запишіть результат. Так ви знатимете, що справді допомогло. Повторюйте перевірку раз на місяць або після нових сторінок.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Сайт повільно відкривається на телефоні — знайди чому й виправ» — Vax перевірить сторінки, покаже, що гальмує, і зробить легку швидку версію. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'check-website-on-phone-10-minutes',
     date: '2026-12-04',
     t: {
