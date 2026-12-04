@@ -103,7 +103,7 @@ export function createVaxParticles(canvas: HTMLCanvasElement, lang = 'en'): VaxP
     line(m(EAR_L), N(190), 0, false, 0.012, 1, ear); line(m(EAR_L), N(50), 1, false, 0.02, 0.8, ear);
     line(m(EAR_IN_L), N(50), 3, false, 0.01, 0.55, ear);
     // the mask: a blue rim around a dark band; white brows above it and white cheeks below it
-    line(m(MASK_L), N(130), 2, true, 0.012, 0.8); fill(m(MASK_L), N(40), 3, 0.2);
+    line(m(MASK_L), N(150), 2, true, 0.012, 0.85); fill(m(MASK_L), N(150), 3, 0.5);
     fill(m(BROW_L), N(170), 5, 0.7); line(m(BROW_L).slice(0, 5), N(60), 5, false, 0.012, 0.9);
     fill(m(CHEEK_L), N(160), 5, 0.6);
     for (const w of WHISK_L) line(m(w), N(12), 5, false, 0.005, 0.35);
@@ -111,9 +111,10 @@ export function createVaxParticles(canvas: HTMLCanvasElement, lang = 'en'): VaxP
     for (let i = 0; i < N(300); i++) { const ring = i < N(90); add('eye', s, rnd(), ring ? 1 : Math.sqrt(rnd()) * 0.94, [0, 0], 5, ring ? 1 : 0.75); }
     for (let i = 0; i < N(60); i++) add('brow', s, rnd(), rnd(), [0, 0], 5, 1);
   }
-  fill(STRIPE, N(30), 3, 0.25);
+  line(STRIPE, N(70), 2, true, 0.008, 0.9); fill(STRIPE, N(30), 3, 0.5);
+  fill(NOSE, N(50), 4, 0.9);
   fill(MUZZLE, N(280), 5, 0.5); line(MUZZLE, N(110), 0, true, 0.014, 0.6);
-  for (let i = 0; i < N(70); i++) add('nose', 0, rnd(), 1, [0, 0], 5, 0.7);
+  for (let i = 0; i < N(70); i++) add('nose', 0, rnd(), 1, [0, 0], 4, 0.9);
   for (let i = 0; i < N(180); i++) add('mouth', 0, rnd(), i % 3, [0, 0], 5, 1);
   for (let i = 0; i < N(70); i++) add('tongue', 0, rnd(), Math.sqrt(rnd()), [0, 0], 4, 0.6);
   for (let i = 0; i < 26; i++) add('star', 0, rnd(), rnd(), [0, 0], i % 2 ? 1 : 5, 0.9);
@@ -127,7 +128,7 @@ export function createVaxParticles(canvas: HTMLCanvasElement, lang = 'en'): VaxP
   let mode: HeadMode = 'paused', level = 0, an: AnalyserNode | null = null, freq: Uint8Array<ArrayBuffer> | null = null;
   let emo: Emotion = 'neutral', prevEmo: Emotion = 'neutral', emoK = 1, emoUntil = 0, label = '', labelAt = 0;
   let open = 0, wide = 0, round = 0, nod = 0, lastOpen = 0;
-  let blink = 0, blinkAt = 1.5, gazeX = 0, gazeY = 0, gazeTX = 0, gazeTY = 0, gazeAt = 0;
+  let blink = 0, blinkSp = 7, blinkAt = 1.5, gazeX = 0, gazeY = 0, gazeTX = 0, gazeTY = 0, gazeAt = 0;
   let earL = 0, earR = 0, twitchAt = 3, tilt = 0, bob = 0, think = 0;
   let raf = 0, running = false, last = 0, W = 0;
   const T0 = performance.now();
@@ -203,8 +204,8 @@ export function createVaxParticles(canvas: HTMLCanvasElement, lang = 'en'): VaxP
     emoK = Math.min(1, emoK + dt * 2.4);
     const ek = ease(emoK);
     // blinks and looks (never during heart or closed eyes)
-    blinkAt -= dt; if (blinkAt <= 0) { blink = 1; blinkAt = 2.2 + rnd() * 3.5; if (rnd() < 0.2) blinkAt = 0.25; }
-    blink = Math.max(0, blink - dt * 7);
+    blinkAt -= dt; if (blinkAt <= 0) { blink = 1; const r0 = rnd(); blinkSp = r0 < 0.15 || emo === 'calm' || emo === 'sad' ? 3.6 : 7.5; blinkAt = r0 > 0.82 ? 0.22 : 1.6 + rnd() * rnd() * 5.5; if (mode === 'hear') blinkAt += 1.5; }
+    blink = Math.max(0, blink - dt * blinkSp);
     const bl = blink > 0 ? Math.sin(blink * Math.PI) : 0;
     if (now > gazeAt) { gazeAt = now + 700 + rnd() * 2200; gazeTX = mode === 'think' ? 0.5 : (rnd() - 0.5) * (mode === 'talk' ? 0.5 : 1.1); gazeTY = mode === 'think' ? -0.7 : (rnd() - 0.5) * 0.5; if (mode === 'listen' || mode === 'hear') { gazeTX *= 0.3; gazeTY = 0.1; } }
     const gk = 1 - Math.exp(-dt * 14); gazeX += (gazeTX - gazeX) * gk; gazeY += (gazeTY - gazeY) * gk;
@@ -254,24 +255,11 @@ export function createVaxParticles(canvas: HTMLCanvasElement, lang = 'en'): VaxP
         if (ear) { const sg = ear === 1 ? 1 : -1, pv = sg > 0 ? EAR_PIVOT_L : [-EAR_PIVOT_L[0], EAR_PIVOT_L[1]], ang = sg > 0 ? earL : -earR; const dx = x - pv[0], dy = y - pv[1]; x = pv[0] + dx * Math.cos(ang) - dy * Math.sin(ang); y = pv[1] + dx * Math.sin(ang) + dy * Math.cos(ang); }
         const hy = y + bob; return [C + (x * cs - hy * sn) * R, cy0 + (x * sn + hy * cs) * R];
       };
-      const shape = (pts: P2[], ear = 0) => { const f = curve(pts, true); cx.beginPath(); for (let k = 0; k <= 40; k++) { const [x, y] = f(k / 40), [px, py] = map(x, y, ear); if (k) cx.lineTo(px, py); else cx.moveTo(px, py); } cx.closePath(); };
-      cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = 1; cx.shadowBlur = R * 0.05;
-      const dark = (pts: P2[], col: string, ear = 0) => { shape(pts, ear); cx.fillStyle = col; cx.shadowColor = col; cx.fill(); };
-      for (const sg of [1, -1]) {
-        const m = (pts: P2[]) => (sg > 0 ? pts : mirror(pts));
-        dark(m(EAR_IN_L), 'rgba(6,8,28,0.85)', sg > 0 ? 1 : 2);
-        dark(m(MASK_L), 'rgba(5,7,24,0.93)');
-      }
-      dark(STRIPE, 'rgba(8,10,32,0.38)');
-      cx.shadowBlur = 0;
-      // the light fur of the brows, cheeks and muzzle (and a blush when happy or in love)
+      // 04.12 (owner: «sparks like the cat, not filled shapes»): the mask, the ears, the stripe and the nose are drawn by
+      // particles only (deep-blue and cyan sparks, a pink nose); just a soft pink blush glows on the cheeks when happy.
       cx.globalCompositeOperation = 'lighter';
-      const light = (pts: P2[], col: string) => { shape(pts); cx.fillStyle = col; cx.shadowColor = col; cx.shadowBlur = R * 0.09; cx.fill(); cx.shadowBlur = 0; };
       const bl2 = (emo === 'love' ? 1 : emo === 'happy' || emo === 'excited' ? 0.5 : 0) * ek;
-      for (const sg of [1, -1]) { const m = (pts: P2[]) => (sg > 0 ? pts : mirror(pts)); light(m(BROW_L), 'rgba(200,215,255,0.05)'); light(m(CHEEK_L), bl2 > 0.02 ? `rgba(255,120,190,${0.05 + 0.13 * bl2})` : 'rgba(200,215,255,0.05)'); }
-      light(MUZZLE, 'rgba(210,222,255,0.06)');
-      // the button nose: dark, shiny
-      cx.globalCompositeOperation = 'source-over'; shape(NOSE); cx.fillStyle = '#05061a'; cx.fill();
+      if (bl2 > 0.02) for (const sg of [1, -1]) { const [bx, by] = map(sg * 0.5, 0.27); const r2 = R * 0.2, bg = cx.createRadialGradient(bx, by, 0, bx, by, r2); bg.addColorStop(0, `rgba(255,120,190,${0.3 * bl2})`); bg.addColorStop(1, 'rgba(255,120,190,0)'); cx.globalAlpha = 1; cx.fillStyle = bg; cx.fillRect(bx - r2, by - r2, r2 * 2, r2 * 2); }
     }
     // the eyes glow from inside (white when open, pink hearts), like the reference
     {

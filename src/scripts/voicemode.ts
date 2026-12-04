@@ -5,7 +5,7 @@
 import { speak, stopSpeak, canSpeak, speakable } from './voice';
 import { createVaxVideo } from './vaxvideo';
 import { createVaxParticles, EMOTIONS, type Emotion } from './vaxparticles';
-import { createSpeaker, makeCtx, takePhrases, OPENER_MAX, type Speaker } from './voiceplay';
+import { createSpeaker, makeCtx, takePhrases, loadPcm, FILLERS, OPENER_MAX, type Speaker } from './voiceplay';
 
 type Reply = { text: string; made?: string } | null;
 // What the voice screen shows about the chat it was opened from (20.11, Dmitry: the same information as the normal screen,
@@ -271,18 +271,24 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
     const disc = hx.createRadialGradient(bx, by, 4, bx, by, 90); disc.addColorStop(0, `rgba(${C1},${0.55 + amp * 0.3})`); disc.addColorStop(1, `rgba(${C1},0)`);
     hx.fillStyle = disc; hx.beginPath(); hx.ellipse(bx, by, 90, 18, 0, 0, Math.PI * 2); hx.fill();
   };
+  // 04.12: the core shows the emotion of the answer too — its own colour and its own way of moving (a bouncy warm gold
+  // for joy, pink for love, a quick swell for surprise, a slow small blue for sadness, a violet gathering for thought).
+  const CEMO: Record<string, [string, number, number]> = { happy: ['255,200,90', 0.18, 1.6], excited: ['255,170,60', 0.32, 2.3], love: ['255,120,190', 0.12, 1.2], surprised: ['120,230,255', 0.4, 2.6], thinking: ['170,140,255', -0.05, 1.8], calm: ['120,210,200', -0.06, 0.6], sad: ['90,130,255', -0.12, 0.45], wink: ['255,190,120', 0.1, 1.4] };
+  let cEmo = 'neutral', cEk = 0;
   const draw = (now: number) => {
     if (!alive) return;
+    const ce = CEMO[cEmo]; cEk += ((ce ? 1 : 0) - cEk) * 0.05;
     const tt = (now - t0) / 1000, W = cv.width, C = W / 2, light = d.dataset.theme === 'light';
     const target = mode === 'talk' ? 0.35 + level * 0.9 : mode === 'hear' ? 0.25 + level * 0.8 : mode === 'think' ? 0.3 : mode === 'paused' ? 0.04 : 0.12 + 0.07 * Math.sin(tt * 1.6);
-    amp += (target - amp) * 0.18;
+    amp += (target + (ce ? ce[1] * cEk * (cEmo === 'surprised' ? Math.max(0, 1 - cEk) * 3 : 1) : 0) - amp) * 0.18;
     cx.clearRect(0, 0, W, W);
     cx.globalCompositeOperation = light ? 'source-over' : 'lighter';
     const g = cx.createRadialGradient(C, C, 0, C, C, C * 0.8);
     g.addColorStop(0, `rgba(242,169,59,${(light ? 0.18 : 0.28) * (0.7 + amp)})`); g.addColorStop(0.5, `rgba(87,211,230,${light ? 0.06 : 0.08})`); g.addColorStop(1, 'rgba(0,0,0,0)');
     cx.fillStyle = g; cx.fillRect(0, 0, W, W);
     // the living blob: five soft layers that breathe, gather while thinking and swell with the voice
-    const sp = mode === 'think' ? 2.4 : 1;
+    const sp = (mode === 'think' ? 2.4 : 1) * (ce ? 1 + (ce[2] - 1) * cEk : 1);
+    if (ce && cEk > 0.02) { const tg = cx.createRadialGradient(C, C, 0, C, C, C * 0.62); tg.addColorStop(0, `rgba(${ce[0]},${0.42 * cEk})`); tg.addColorStop(1, `rgba(${ce[0]},0)`); cx.fillStyle = tg; cx.fillRect(0, 0, W, W); }
     for (let L = 0; L < LAY.length; L++) {
       const [r, gg, bb] = LAY[L], base = C * (0.27 + L * 0.02) * (1 + amp * 0.42);
       cx.beginPath();
@@ -332,7 +338,8 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
     if (d.dataset.face === 'vax' && alive) { pc.setMode(m); pc.start(); } else pc.stop();
   };
   // the emotion of an answer: on both faces (the cartoon head shows joy and surprise its own way)
-  const emote = (e: Emotion, ms = 0) => { pc.emote(e, ms); head.emote?.(e, ms); };
+  let cEmoT = 0;
+  const emote = (e: Emotion, ms = 0) => { pc.emote(e, ms); head.emote?.(e, ms); cEmo = e; clearTimeout(cEmoT); if (e !== 'neutral') cEmoT = window.setTimeout(() => { cEmo = 'neutral'; }, ms || 4000); };
   const emoOf = (text: string): Emotion => /[!]/.test(text) ? (/(ура|отлично|класс|супер|чудово|great|awesome|wow)/i.test(text) ? 'excited' : 'happy') : /\?\s*$/.test(text.trim()) ? 'thinking' : 'happy';
   setLive(mode);
   (window as unknown as { __vxm?: unknown }).__vxm = { set: (m: Mode) => set(m), emote: (e: Emotion, ms?: number) => emote(e, ms), face: (f: string) => { d.dataset.face = f; paintCtl(); paintFace(); setLive(mode); } };
@@ -353,14 +360,40 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
     if (!canSpeak() || !speak(text, lang, done)) done();
     const tick = () => { if (mode === 'talk') { level = 0.3 + 0.3 * Math.random(); setTimeout(tick, 120); } }; tick();
   });
+  // ---- 04.12 speed: the instant reaction. The moment a person stops talking Vax says «Так…» / «Секунду…» (ready audio,
+  // loaded when the mode opens), so the first sound comes in ~0.6 s while the words are recognised and the answer is made.
+  let fills: { f: Float32Array; rate: number }[] = [], fillsFor = '', fillEnd = 0, lastFill = -1, fillSrc: AudioBufferSourceNode | null = null;
+  const loadFills = async () => {
+    if (!actx || fillsFor === voice + lang) return;
+    fillsFor = voice + lang; const want = voice + lang, got: { f: Float32Array; rate: number }[] = [];
+    for (const x of FILLERS[lang] || FILLERS.en) { const a = await loadPcm(actx, x, voice, lang); if (fillsFor !== want) return; if (a) got.push(a); }
+    fills = got;
+  };
+  const stopFill = () => { try { fillSrc?.stop(); } catch { /* */ } fillSrc = null; fillEnd = 0; };
+  function playFill(): boolean {
+    if (!actx || !fills.length) return false;
+    wake();
+    let k = Math.floor(Math.random() * fills.length); if (k === lastFill && fills.length > 1) k = (k + 1) % fills.length; lastFill = k;
+    const { f, rate } = fills[k], b = actx.createBuffer(1, f.length, rate); b.copyToChannel(f as unknown as Float32Array<ArrayBuffer>, 0);
+    const an = actx.createAnalyser(); an.fftSize = 1024; an.connect(actx.destination);
+    const s = actx.createBufferSource(); s.buffer = b; s.connect(an); const t0 = actx.currentTime + 0.02; s.start(t0); fillSrc = s;
+    fillEnd = t0 + b.duration + 0.12; // a short breath before the answer
+    mark('filler'); set('talk'); head.setAnalyser(an); pc.setAnalyser(an);
+    const buf = new Uint8Array(an.fftSize);
+    const loop = () => { if (fillSrc !== s) return; an.getByteTimeDomainData(buf); let q = 0; for (const v of buf) q += (v - 128) ** 2; level = Math.min(1, Math.sqrt(q / buf.length) / 25); requestAnimationFrame(loop); };
+    loop();
+    s.onended = () => { if (fillSrc !== s) return; fillSrc = null; head.setAnalyser(null); pc.setAnalyser(null); level = 0; if (mode === 'talk') set('think'); };
+    return true;
+  }
   /** A speaker wired to the faces: talking starts with the first sound; the core follows the loudness. */
   function startSpeaker(): { sp: Speaker; pushed: string[]; played: () => number; finish: () => Promise<void> } | null {
     if (!actx) return null;
     wake();
-    const sp = createSpeaker(actx, voice, lang), pushed: string[] = []; let played = 0, live = true;
+    const sp = createSpeaker(actx, voice, lang, fillEnd), pushed: string[] = []; let played = 0, live = true;
     const push = sp.push.bind(sp); sp.push = (x: string) => { pushed.push(x); push(x); };
     sp.onPhrase = (x) => { played++; vx.textContent = x; };
     sp.onStart = () => {
+      if (!lat.sound) mark('sound');
       if (!live) return;
       set('talk'); head.setAnalyser(sp.analyser); pc.setAnalyser(sp.analyser);
       const buf = new Uint8Array(sp.analyser.fftSize);
@@ -368,7 +401,7 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
       loop();
     };
     let cancelled = false;
-    stopTalk = () => { cancelled = true; live = false; sp.cancel(); stopSpeak(); head.setAnalyser(null); pc.setAnalyser(null); };
+    stopTalk = () => { cancelled = true; live = false; sp.cancel(); stopFill(); stopSpeak(); head.setAnalyser(null); pc.setAnalyser(null); };
     const finish = async () => {
       const ok = await sp.done();
       live = false; head.setAnalyser(null); pc.setAnalyser(null); level = 0;
@@ -493,7 +526,7 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
     const s1 = task(t.s1);
     const work = WORK.find(([re]) => re.test(said))![1][lang] || WORK[WORK.length - 1][1].en;
     const s2t = setTimeout(() => { s1.classList.add('v-ok'); task(work); }, 900);
-    set('think'); level = 0;
+    if (!fillSrc) { set('think'); level = 0; }
     // The guessed steps above show at once; as soon as the server opens the task, its real steps replace them.
     const real = (tk: { title: string; status: string; steps: { label: string; s: string }[] } | null) => {
       if (!tk) return;
@@ -550,10 +583,15 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
   const LOC: Record<string, string> = { ru: 'ru-RU', ua: 'uk-UA', en: 'en-US' };
   // Whisper invents these on silence or background noise — never treat them as the person's words.
   const FAKE = /ии-помощник|^(\s*(ваксо|vaxo|вакс|vax)[\s,.!?]*){2,}$|субтитр|продолжение следует|спасибо за просмотр|подписывайтесь на канал|редактор субтитров|корректор|amara\.org|thanks for watching|subscribe to|DimaTorzok/i;
+  // 04.12: latency of every spoken turn (end of the phrase → text → first sound), read by tests: window.__vxLat
+  const LAT: Record<string, number | string>[] = ((window as any).__vxLat ||= []);
+  let lat: Record<string, number | string> = {};
+  const mark = (k: string, v?: number | string) => { lat[k] = v ?? Math.round(performance.now()); };
   async function listen() {
     if (!alive) return;
     set('listen'); me.textContent = '';
     if (!(await startMeter())) return;
+    loadFills();
     let srFinal = '';
     if (!srOff) {
       try {
@@ -570,7 +608,21 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
     const chunks: Blob[] = []; r.ondataavailable = (e) => e.data.size && chunks.push(e.data);
     const an = mic!.createAnalyser(); an.fftSize = 1024; const src = mic!.createMediaStreamSource(stream!); src.connect(an);
     const buf = new Uint8Array(an.fftSize);
-    let spoke = false, quiet = 0, noise = 0, n = 0, voiced = 0, floor = 99, peak = 0, dead = 0; const start = Date.now();
+    // 04.12 speed: after ~0.28 s of quiet the words heard so far already go to recognition; if the person goes on, that
+    // guess is thrown away. The phrase ends after 0.6 s of quiet (was 0.75 s).
+    let spec: Promise<{ text?: string; raw?: unknown; segs?: unknown } | null> | null = null;
+    const stt = (blob: Blob) => {
+      const hint = (lang === 'en' ? 'open chat, go to project, new chat, repeat, shorter, more detail, raccoon, core, camera. ' : lang === 'ua' ? 'відкрий чат, перейди в проєкт, нова розмова, повтори, коротше, детальніше, єнот, ядро, камера. ' : 'открой чат, перейди в проект, новый разговор, повтори, короче, подробнее, енот, ядро, камера. ') + (H.vocab?.() || '');
+      return fetch(`/api/stt?lang=${encodeURIComponent(lang)}&hint=${encodeURIComponent(hint.slice(0, 220))}`, { method: 'POST', headers: { 'Content-Type': blob.type }, body: blob })
+        .then((res) => (res.ok ? res.json() : null)).catch(() => null);
+    };
+    const guess = () => new Promise<{ text?: string } | null>((ok) => {
+      const h = () => { r.removeEventListener('dataavailable', h); setTimeout(() => ok(stt(new Blob(chunks, { type: r.mimeType || type || 'audio/webm' }))), 0); };
+      r.addEventListener('dataavailable', h);
+      try { r.requestData(); } catch { r.removeEventListener('dataavailable', h); ok(null); }
+    });
+    let specAt = 0;
+    let lastLoud = 0, spoke = false, quiet = 0, noise = 0, n = 0, voiced = 0, floor = 99, peak = 0, dead = 0; const start = Date.now();
     // setInterval, not requestAnimationFrame: it keeps listening even when the window is not in front.
     const iv = setInterval(() => {
       if (r.state !== 'recording') { clearInterval(iv); return; }
@@ -587,8 +639,12 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
       const thr = Math.max(3, Math.min((noise / Math.max(1, n)) * 2.6 + 1.6, floor * 2.4 + 1.6));
       const loud = rms > thr && (!spoke || rms > peak * 0.22);
       (window as any).__vxVM = { rms: Math.round(rms * 10) / 10, thr: Math.round(thr * 10) / 10, floor: Math.round(floor * 10) / 10, spoke, ac: mic?.state };
-      if (loud) { if (!spoke) { set('hear'); if (!me.textContent) me.textContent = '…'; } spoke = true; quiet = 0; voiced += 60; peak = Math.max(peak * 0.995, rms); }
-      else if (spoke) { quiet ||= now; if (now - quiet > 750) { clearInterval(iv); r.stop(); } }
+      if (loud) { lastLoud = performance.now(); if (!spoke) { set('hear'); if (!me.textContent) me.textContent = '…'; } spoke = true; quiet = 0; spec = null; voiced += 60; peak = Math.max(peak * 0.995, rms); }
+      else if (spoke) {
+        quiet ||= now;
+        if (!spec && voiced >= 650 && now - quiet > 280) { spec = guess(); specAt = performance.now(); }
+        if (now - quiet > 600) { clearInterval(iv); r.stop(); }
+      }
       if (now - start > 30000 || (!spoke && now - start > 30000)) { clearInterval(iv); r.stop(); }
     }, 60);
     r.onstop = async () => {
@@ -599,18 +655,18 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
       if (!alive || mode === 'paused') return;
       if (!spoke || voiced < 650) { listen(); return; } // a cough or a click is not a phrase
       if (talkPeak && peak < talkPeak * 0.42) { me.textContent = ''; tip.textContent = t.far; listen(); return; } // people talking further away
-      set('think');
-      await new Promise((ok) => setTimeout(ok, srOff ? 0 : 350)); // a moment for the live recognition's final words
+      lat = { eos: Math.round(lastLoud), stop: Math.round(performance.now()), ...(spec ? { spec: Math.round(specAt) } : {}) }; LAT.push(lat); if (LAT.length > 20) LAT.shift();
+      // a real phrase (not «стоп» / «да») gets the instant reaction; a short command is just done
+      if (!(voiced >= 900 && playFill())) set('think');
+      await new Promise((ok) => setTimeout(ok, srOff ? 0 : 150)); // a moment for the live recognition's final words
       let said = srFinal;
       if (!said) {
         if (!srOff) srOff = true; // heard speech but no text from the browser → Whisper from now on
-        const blob = new Blob(chunks, { type: r.mimeType || type || 'audio/webm' });
-        const hint = (lang === 'en' ? 'open chat, go to project, new chat, repeat, shorter, more detail, raccoon, core, camera. ' : lang === 'ua' ? 'відкрий чат, перейди в проєкт, нова розмова, повтори, коротше, детальніше, єнот, ядро, камера. ' : 'открой чат, перейди в проект, новый разговор, повтори, короче, подробнее, енот, ядро, камера. ') + (H.vocab?.() || '');
-        const res = await fetch(`/api/stt?lang=${encodeURIComponent(lang)}&hint=${encodeURIComponent(hint.slice(0, 220))}`, { method: 'POST', headers: { 'Content-Type': blob.type }, body: blob }).catch(() => null);
-        const js = res?.ok ? await res.json().catch(() => null) : null;
+        const js = (await (spec || stt(new Blob(chunks, { type: r.mimeType || type || 'audio/webm' })))) as { text?: string; raw?: unknown; segs?: unknown } | null;
         said = (js?.text || '').trim();
         const H2 = ((window as any).__vxHeard ||= []); H2.push({ said, raw: js?.raw, segs: js?.segs, ms: Date.now() - start, voiced }); if (H2.length > 8) H2.shift();
       }
+      mark('text'); mark('said', said);
       if (!said || FAKE.test(said) || said.replace(/[^\p{L}]/gu, '').length < 2) { me.textContent = ''; listen(); return; }
       if (await command(said)) { if (alive && (mode as string) !== 'paused') resume(); return; }
       talkPeak = talkPeak ? talkPeak * 0.7 + peak * 0.3 : peak;

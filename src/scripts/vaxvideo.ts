@@ -15,7 +15,7 @@ const FADE = 0.4; // seconds of cross-fade
 const CSS = `
 .v-vid{position:relative;width:100%;aspect-ratio:1;border-radius:50%;overflow:hidden;background:#e7b24c;
   box-shadow:0 0 0 3px rgba(255,214,140,.35),0 18px 60px rgba(0,0,0,.45);transition:box-shadow .5s,transform .5s cubic-bezier(.3,1.4,.5,1)}
-.v-vid video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity ${FADE}s linear}
+.v-vid video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity ${FADE}s linear;will-change:transform,opacity;transform:scale(1.05)}
 .v-vid video.on{opacity:1}
 .v-vid[data-m="hear"]{box-shadow:0 0 0 4px rgba(126,240,208,.75),0 0 46px rgba(126,240,208,.45),0 18px 60px rgba(0,0,0,.45)}
 .v-vid[data-m="think"]{box-shadow:0 0 0 4px rgba(170,150,255,.7),0 0 46px rgba(170,150,255,.4),0 18px 60px rgba(0,0,0,.45)}
@@ -55,7 +55,7 @@ export function createVaxVideo(box: HTMLElement, base = '/mascot/live2/'): VaxHe
   for (const c of ['idle', 'listen', 'talk'] as Clip[]) { const l = document.createElement('link'); l.rel = 'preload'; l.as = 'video'; l.href = `${base}${c}.mp4`; document.head.append(l); }
 
   let cur = A, clip: Clip | '' = '', mode: HeadMode = 'paused', on = false, level = 0, lvS = 0, raf = 0, an: AnalyserNode | null = null;
-  let tbuf = new Uint8Array(0), emoT = 0, fading = false;
+  let tbuf = new Uint8Array(0), emoT = 0, fading = false, rot = 0, px = 0, py = 0;
   const other = () => (cur === A ? B : A);
 
   /** Starts `c` on the hidden element and cross-fades to it once it really plays. */
@@ -86,6 +86,16 @@ export function createVaxVideo(box: HTMLElement, base = '/mascot/live2/'): VaxHe
     lvS += (level - lvS) * 0.18;
     box.style.setProperty('--lv', lvS.toFixed(3));
     if (mode === 'talk' && clip === 'talk') cur.playbackRate = 0.88 + lvS * 0.3;
+    // 04.12 micro-motion: the head is never frozen — a slow breath and sway, leaning in while listening, a thoughtful
+    // tilt while thinking, small nods on loud syllables while talking. Springs, so a change of state never jumps.
+    const t = performance.now() / 1000;
+    const tr = mode === 'hear' ? 2.2 : mode === 'think' ? -3 + Math.sin(t * 0.9) * 0.8 : mode === 'talk' ? Math.sin(t * 1.9) * 1.1 : Math.sin(t * 0.55) * 0.9;
+    const ty = (mode === 'hear' ? -1.2 : 0) + Math.sin(t * 1.4) * 0.5 + (mode === 'talk' ? lvS * 1.6 : 0);
+    const tx = Math.sin(t * 0.37) * 0.6 + (mode === 'hear' ? 0.8 : 0);
+    const k = 0.06; rot += (tr - rot) * k; py += (ty - py) * 0.15; px += (tx - px) * k;
+    const z = 1.05 + (mode === 'hear' ? 0.02 : 0) + Math.sin(t * 1.4) * 0.006;
+    const tf = `translate(${px.toFixed(2)}%,${py.toFixed(2)}%) rotate(${rot.toFixed(2)}deg) scale(${z.toFixed(3)})`;
+    A.style.transform = tf; B.style.transform = tf;
     // seamless loop: a little before the end the same clip starts again on the other element
     if (!fading && cur.duration && cur.currentTime > cur.duration - FADE - 0.1) show(clip || 'idle', 0);
     if (!fading && clip !== CLIP[mode]) show(CLIP[mode], CLIP[mode] === 'idle' ? Math.random() * 4 : 0);

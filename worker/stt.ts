@@ -17,7 +17,11 @@ export async function handleStt(ai: AiBinding | undefined, request: Request, lan
   try {
     // 20.11 (tested live): on silence or room noise Whisper invents whole phrases («Вакс, ты меня слышишь? Приём», an echo
     // of the hint words). Each piece carries how sure it is that there was speech at all — keep only the confident ones.
-    const r = (await ai.run('@cf/openai/whisper-large-v3-turbo', { audio: b64, ...(LANG[lang] ? { language: LANG[lang] } : {}), initial_prompt: ('Ваксо, VAXO. ' + hint.replace(/[^\p{L}\p{N} ,.\-]/gu, ' ').slice(0, 220)).trim(), vad_filter: true })) as { text?: string; segments?: { text?: string; no_speech_prob?: number; avg_logprob?: number; compression_ratio?: number }[] };
+    // 04.12 speed (measured live): the same clip takes 0.8 s one time and 2.6 s the next. If no text in 0.8 s, a second
+    // identical request starts and the first answer wins — slow cases drop to ~1.2 s, the cost is a fraction of a cent.
+    const job = () => ai.run('@cf/openai/whisper-large-v3-turbo', { audio: b64, ...(LANG[lang] ? { language: LANG[lang] } : {}), initial_prompt: ('Ваксо, VAXO. ' + hint.replace(/[^\p{L}\p{N} ,.\-]/gu, ' ').slice(0, 220)).trim(), vad_filter: true });
+    const first = job();
+    const r = (await Promise.any([first, new Promise((ok, no) => { const t = setTimeout(() => job().then(ok, no), 800); first.then(() => clearTimeout(t), () => clearTimeout(t)); })])) as { text?: string; segments?: { text?: string; no_speech_prob?: number; avg_logprob?: number; compression_ratio?: number }[] };
     const segs = Array.isArray(r?.segments) ? r.segments : null;
     const text = segs ? segs.filter((g) => (g.no_speech_prob ?? 0) < 0.5 && (g.avg_logprob ?? 0) > -1 && (g.compression_ratio ?? 1) < 2.4).map((g) => String(g.text || '').trim()).join(' ') : r?.text;
     return out(200, { ok: true, text: clean(text), raw: String(r?.text || '').slice(0, 300), segs: segs ? segs.map((g) => [Math.round((g.no_speech_prob ?? 0) * 100) / 100, Math.round((g.avg_logprob ?? 0) * 100) / 100]) : null });

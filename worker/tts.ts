@@ -111,7 +111,9 @@ export const CACHE_MAX = 48;
  *  guest's daily phrases — the list is fixed, so this cannot be used to speak anything else. */
 export const OPENERS = ['Конечно!', 'Привет!', 'Да, могу.', 'Хороший вопрос.', 'Понял.', 'Отлично!', 'Да!', 'Хорошо.', 'Смотрите.', 'Сейчас.', 'Ага.', 'Конечно.', 'Да, конечно.', 'Отличный вопрос!', 'Привет-привет!', 'Звучит здорово!',
   'Звісно!', 'Привіт!', 'Так, можу.', 'Гарне питання.', 'Зрозумів.', 'Чудово!', 'Так!', 'Добре.', 'Дивіться.',
-  'Sure!', 'Hi!', 'Hey there!', 'Yes, I can.', 'Good question.', 'Got it.', 'Great!', 'Of course!', 'Okay.', 'Sure thing!'];
+  'Sure!', 'Hi!', 'Hey there!', 'Yes, I can.', 'Good question.', 'Got it.', 'Great!', 'Of course!', 'Okay.', 'Sure thing!',
+  // 04.12: the instant reaction the page plays the moment a person stops talking (voiceplay FILLERS)
+  'Так…', 'Секунду…', 'Ага, так…', 'Сейчас…', 'Зараз…', 'Ага…', 'So…', 'One sec…', 'Okay, so…', 'Hmm, right…'];
 const OPEN_SET = new Set(OPENERS.map((x) => x.toLowerCase()));
 const cacheKey = async (voice: string, text: string) => 'tts1:' + voice + ':' + Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text.toLowerCase())))).slice(0, 12).map((x) => x.toString(16).padStart(2, '0')).join('');
 let modeCache: { m: string; at: number } | null = null;

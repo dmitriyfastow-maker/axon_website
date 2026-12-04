@@ -43,9 +43,34 @@ export function takePhrases(text: string, from: number, first: boolean, final: b
   return { phrases: out.filter(Boolean), next: i };
 }
 
-export function createSpeaker(ctx: AudioContext, voice: string, lang: string): Speaker {
+/** 04.12 speed: the instant reaction («Так…», «Секунду…») heard the moment a person stops talking, while the answer is
+ *  being made. The same short phrases are kept as ready audio on the server (worker/tts.ts OPENERS), and the page loads
+ *  them once when the voice mode opens, so they play with no wait at all. */
+export const FILLERS: Record<string, string[]> = {
+  ru: ['Так…', 'Секунду…', 'Ага, так…', 'Сейчас…'],
+  ua: ['Так…', 'Секунду…', 'Зараз…', 'Ага…'],
+  en: ['So…', 'One sec…', 'Okay, so…', 'Hmm, right…'],
+};
+/** Ready audio of a short phrase as samples (the server's cached L16, else any audio file). */
+export async function loadPcm(ctx: AudioContext, text: string, voice: string, lang: string): Promise<{ f: Float32Array; rate: number } | null> {
+  const r = await fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, voice, lang, stream: true }) }).catch(() => null);
+  if (!r?.ok) return null;
+  const type = r.headers.get('Content-Type') || '', ab = await r.arrayBuffer().catch(() => null);
+  if (!ab || ab.byteLength < 2000) return null;
+  if (/l16|pcm/i.test(type)) {
+    const n = ab.byteLength >> 1, dv = new DataView(ab), f = new Float32Array(n);
+    for (let i = 0; i < n; i++) f[i] = dv.getInt16(i * 2, true) / 32768;
+    // trim the silence Google puts around a phrase, so the reaction is heard at once
+    let a = 0, z = n; while (a < n && Math.abs(f[a]) < 0.01) a++; while (z > a && Math.abs(f[z - 1]) < 0.01) z--;
+    return { f: f.slice(Math.max(0, a - 240), Math.min(n, z + 2400)), rate: Number(/rate=(\d+)/.exec(type)?.[1]) || 24000 };
+  }
+  try { const b = await ctx.decodeAudioData(ab); return { f: b.getChannelData(0), rate: b.sampleRate }; } catch { return null; }
+}
+
+/** `startAt` (AudioContext time): the answer waits for a reaction that is still being heard. */
+export function createSpeaker(ctx: AudioContext, voice: string, lang: string, startAt = 0): Speaker {
   const analyser = ctx.createAnalyser(); analyser.fftSize = 1024; analyser.connect(ctx.destination);
-  let at = 0, ok = true, cancelled = false, started = false;
+  let at = startAt, ok = true, cancelled = false, started = false;
   const sources: AudioBufferSourceNode[] = [];
   const readers: ReadableStreamDefaultReader<Uint8Array>[] = [];
   let chain: Promise<void> = Promise.resolve();
