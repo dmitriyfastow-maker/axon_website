@@ -38,7 +38,10 @@ const T = {
     if ((chromish || safariMac) && !/iphone|ipad|ipod|android/i.test(ua)) setTimeout(show, 8000);
     window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); ev = e; setTimeout(show, 8000); });
     window.addEventListener('appinstalled', () => { box.hidden = true; });
-    if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !standalone) { go.hidden = true; ios.hidden = false; setTimeout(show, 12000); }
+    // 04.12: on an iPhone the tip waited 12 s on every page and piled up with the other floating hints. Now it is for
+    // people who stay: the second page of the visit, or the workspace.
+    let pv = 1; try { pv = Number(sessionStorage.getItem('vx-pv') || 0) + 1; sessionStorage.setItem('vx-pv', String(pv)); } catch {}
+    if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !standalone) { go.hidden = true; ios.hidden = false; if (pv >= 2 || /\/app\//.test(location.pathname)) setTimeout(show, 15000); }
     go.addEventListener('click', async () => {
       if (!ev) { hint.hidden = !hint.hidden; return; }
       ev.prompt();

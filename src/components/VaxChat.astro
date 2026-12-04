@@ -46,13 +46,14 @@ const L = {
     let seen = false; try { seen = sessionStorage.getItem('vc_tip') === '1'; } catch { /* */ }
     // 02.12 (audit issue 8): on a phone the first screen of the home page is the input and the trust line — the floating
     // Vax and its hint covered them. There the hint never shows and Vax appears only after the visitor scrolls.
-    const phoneHome = innerWidth <= 760 && /^\/(ru\/|ua\/)?$/.test(location.pathname);
+    // 04.12: the same on every page of a phone — the hint covered the partner page's main buttons.
+    const phoneHome = innerWidth <= 760;
     if (phoneHome) {
       root.classList.add('vc-late');
       const show = () => { if (scrollY > 280) { root.classList.remove('vc-late'); removeEventListener('scroll', show); } };
       addEventListener('scroll', show, { passive: true });
     }
-    tip.hidden = true; if (!seen && !phoneHome) setTimeout(() => { if (panel.hidden) tip.hidden = false; }, 2500);
+    tip.hidden = true; if (!seen && !phoneHome) setTimeout(() => { if (panel.hidden) { tip.hidden = false; setTimeout(() => { tip.hidden = true; }, 9000); } }, 2500);
     const ask = async (q: string) => {
       q = q.trim(); if (!q) return;
       root.querySelector('.vc-sug')?.remove();
