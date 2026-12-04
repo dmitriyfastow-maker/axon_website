@@ -14,6 +14,54 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'check-website-on-phone-10-minutes',
+    date: '2026-12-04',
+    t: {
+      en: {
+        title: 'Check your website on a phone in 10 minutes', seo: 'How to check a small business website on a mobile phone: simple 10-minute checklist',
+        desc: 'Most visitors open your site on a phone, often on the go. A simple 10-minute check shows what gets in their way — and what to fix first.',
+        body: [
+          ['Why the phone matters', ['People look you up on a phone between other things: in a queue, on the bus, right after a friend mentions you. If the site is hard to use there, they simply leave and open the next one.']],
+          ['1. Open it like a stranger', ['Take your own phone, turn off Wi-Fi and open the site from a Google search, not from a bookmark. Count how long you wait before you can read anything.']],
+          ['2. The first screen', ['Without scrolling, can you tell what you do, for whom and where? Is there one clear button — call, book or ask for a price? If not, that is the first thing to fix.']],
+          ['3. Tap everything with your thumb', ['Phone number, messenger, address, buttons, menu. Each should open with one tap and not be so small that you hit the wrong one.']],
+          ['4. Read without zooming', ['Text should be readable without pinching, with no lines running off the screen and no pop-ups that cover the page and are hard to close.']],
+          ['5. Fill in your own form', ['Send yourself a request from the phone. Is the form short? Does the keyboard switch to numbers for the phone field? Do you see a clear “sent” — and does the message actually arrive?']],
+          ['6. Write down and fix the top three', ['You will notice more than three things. Pick the three that stop people from contacting you and fix those first. Repeat the check once a month.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Check my website on a phone and fix what gets in the way” — Vax will look at it, show what to change and make a fast mobile version. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Проверьте свой сайт на телефоне за 10 минут', seo: 'Как проверить сайт малого бизнеса на телефоне: простой чек-лист на 10 минут',
+        desc: 'Большинство людей открывают ваш сайт с телефона, часто на ходу. Простая проверка за 10 минут покажет, что им мешает, и что исправить в первую очередь.',
+        body: [
+          ['Почему важен телефон', ['Вас ищут с телефона между делом: в очереди, в автобусе, сразу после того, как вас посоветовал друг. Если на телефоне сайтом неудобно пользоваться, человек просто уходит и открывает следующий.']],
+          ['1. Откройте как незнакомец', ['Возьмите свой телефон, выключите Wi-Fi и откройте сайт из поиска Google, а не из закладок. Посчитайте, сколько ждёте, пока можно что-то прочитать.']],
+          ['2. Первый экран', ['Не листая вниз, понятно, что вы делаете, для кого и где? Есть одна заметная кнопка — позвонить, записаться или узнать цену? Если нет, это первое, что стоит исправить.']],
+          ['3. Нажмите всё большим пальцем', ['Номер телефона, мессенджер, адрес, кнопки, меню. Каждое должно открываться одним нажатием и не быть таким мелким, что попадаешь не туда.']],
+          ['4. Читается без увеличения', ['Текст должен читаться без растягивания пальцами, строки не уезжать за край экрана, а всплывающие окна не закрывать страницу так, что их трудно убрать.']],
+          ['5. Заполните свою же форму', ['Отправьте себе заявку с телефона. Форма короткая? Для номера телефона открывается цифровая клавиатура? Видно ли понятное «отправлено» — и приходит ли сообщение на самом деле?']],
+          ['6. Запишите и исправьте три главных', ['Заметите вы больше трёх вещей. Выберите три, которые мешают людям с вами связаться, и исправьте их первыми. Повторяйте проверку раз в месяц.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Проверь мой сайт на телефоне и исправь, что мешает» — Vax посмотрит, покажет, что поменять, и сделает быструю версию для телефона. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Перевірте свій сайт на телефоні за 10 хвилин', seo: 'Як перевірити сайт малого бізнесу на телефоні: простий чек-лист на 10 хвилин',
+        desc: 'Більшість людей відкривають ваш сайт із телефона, часто на ходу. Проста перевірка за 10 хвилин покаже, що їм заважає, і що виправити насамперед.',
+        body: [
+          ['Чому важливий телефон', ['Вас шукають із телефона між справами: у черзі, в автобусі, одразу після того, як вас порадив друг. Якщо на телефоні сайтом незручно користуватися, людина просто йде й відкриває наступний.']],
+          ['1. Відкрийте як незнайомець', ['Візьміть свій телефон, вимкніть Wi-Fi і відкрийте сайт із пошуку Google, а не із закладок. Порахуйте, скільки чекаєте, поки можна щось прочитати.']],
+          ['2. Перший екран', ['Не гортаючи вниз, зрозуміло, що ви робите, для кого і де? Є одна помітна кнопка — зателефонувати, записатися або дізнатися ціну? Якщо ні, це перше, що варто виправити.']],
+          ['3. Натисніть усе великим пальцем', ['Номер телефону, месенджер, адреса, кнопки, меню. Кожне має відкриватися одним натисканням і не бути таким дрібним, що влучаєш не туди.']],
+          ['4. Читається без збільшення', ['Текст має читатися без розтягування пальцями, рядки не з’їжджати за край екрана, а спливні вікна не закривати сторінку так, що їх важко прибрати.']],
+          ['5. Заповніть свою ж форму', ['Надішліть собі заявку з телефона. Форма коротка? Для номера телефону відкривається цифрова клавіатура? Чи видно зрозуміле «надіслано» — і чи приходить повідомлення насправді?']],
+          ['6. Запишіть і виправте три головні', ['Помітите ви більше трьох речей. Виберіть три, які заважають людям зв’язатися з вами, і виправте їх першими. Повторюйте перевірку раз на місяць.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Перевір мій сайт на телефоні й виправ, що заважає» — Vax подивиться, покаже, що змінити, і зробить швидку версію для телефона. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'portfolio-page-show-your-work',
     date: '2026-12-04',
     t: {
