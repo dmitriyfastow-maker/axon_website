@@ -14,6 +14,51 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'about-us-page-that-builds-trust',
+    date: '2026-12-04',
+    t: {
+      en: {
+        title: 'An “About us” page that makes people trust you', seo: 'How to write an About us page for a small business website',
+        desc: 'Before buying, many people open “About us” to see who is behind the business. Here is how to write a short, honest page with real faces, a clear story and a next step.',
+        body: [
+          ['Why people open “About us”', ['Customers want to know they are dealing with real people who care. A good page answers three questions: who you are, why you do this, and why they can rely on you.']],
+          ['1. Start with who you help and how', ['The first lines are about the customer, not about you: “We bake cakes to order for family celebrations in our city.” One or two sentences that say what you do and for whom.']],
+          ['2. Tell a short real story', ['How it started and why you care — a few sentences, in plain words. A real detail (“we started in our home kitchen”) works better than big words like “passion” or “excellence”.']],
+          ['3. Show real people', ['A photo of you or your team at work, with names and roles. A simple, friendly phone photo is better than a stock picture — people trust faces they can recognise.']],
+          ['4. Add proof you can show', ['Only real things: how long you have worked, real customer reviews with permission, certificates or photos of your work. Never invent numbers or customers.']],
+          ['5. Finish with the next step', ['End the page with what to do now: see the menu or prices, book, or write in the chat. Add your address, hours and contacts so nobody has to search.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “I run a small bakery started at home three years ago. Write a short About us page for my website” — Vax will ask a few questions, write the text in your voice and place it on your site. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Страница «О нас», которой хочется доверять', seo: 'Как написать страницу «О нас» для сайта малого бизнеса',
+        desc: 'Перед покупкой многие открывают «О нас», чтобы понять, кто стоит за бизнесом. Как написать короткую честную страницу с живыми лицами, понятной историей и следующим шагом.',
+        body: [
+          ['Зачем люди открывают «О нас»', ['Клиенту важно понять, что за делом стоят живые люди, которым не всё равно. Хорошая страница отвечает на три вопроса: кто вы, почему этим занимаетесь и почему на вас можно положиться.']],
+          ['1. Начните с того, кому и как помогаете', ['Первые строки — о клиенте, а не о вас: «Печём торты на заказ для семейных праздников в нашем городе». Одно-два предложения: что делаете и для кого.']],
+          ['2. Расскажите короткую настоящую историю', ['Как всё началось и почему вам это важно — несколько предложений простыми словами. Живая деталь («начинали на домашней кухне») работает лучше громких слов вроде «страсть» и «качество».']],
+          ['3. Покажите настоящих людей', ['Фото вас или команды за работой, с именами и ролями. Простое тёплое фото с телефона лучше картинки из фотобанка — люди доверяют лицам.']],
+          ['4. Добавьте доказательства, которые можно показать', ['Только настоящее: сколько лет работаете, реальные отзывы с разрешения клиентов, сертификаты или фото работ. Никогда не выдумывайте цифры и клиентов.']],
+          ['5. Закончите следующим шагом', ['В конце — что сделать сейчас: посмотреть меню или цены, записаться, написать в чат. Добавьте адрес, часы работы и контакты, чтобы ничего не приходилось искать.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «У меня небольшая пекарня, начинали дома три года назад. Напиши короткую страницу „О нас“ для сайта» — Vax задаст пару вопросов, напишет текст вашим голосом и поставит его на сайт. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Сторінка «Про нас», якій хочеться довіряти', seo: 'Як написати сторінку «Про нас» для сайту малого бізнесу',
+        desc: 'Перед купівлею багато хто відкриває «Про нас», щоб зрозуміти, хто стоїть за бізнесом. Як написати коротку чесну сторінку з живими обличчями, зрозумілою історією та наступним кроком.',
+        body: [
+          ['Навіщо люди відкривають «Про нас»', ['Клієнтові важливо зрозуміти, що за справою стоять живі люди, яким не байдуже. Добра сторінка відповідає на три питання: хто ви, чому цим займаєтеся і чому на вас можна покластися.']],
+          ['1. Почніть з того, кому й як допомагаєте', ['Перші рядки — про клієнта, а не про вас: «Печемо торти на замовлення для сімейних свят у нашому місті». Одне-два речення: що робите і для кого.']],
+          ['2. Розкажіть коротку справжню історію', ['Як усе почалося і чому вам це важливо — кілька речень простими словами. Жива деталь («починали на домашній кухні») працює краще за гучні слова на кшталт «пристрасть» і «якість».']],
+          ['3. Покажіть справжніх людей', ['Фото вас або команди за роботою, з іменами й ролями. Просте тепле фото з телефона краще за картинку з фотобанку — люди довіряють обличчям.']],
+          ['4. Додайте докази, які можна показати', ['Лише справжнє: скільки років працюєте, реальні відгуки з дозволу клієнтів, сертифікати чи фото робіт. Ніколи не вигадуйте цифри й клієнтів.']],
+          ['5. Завершіть наступним кроком', ['Наприкінці — що зробити зараз: переглянути меню чи ціни, записатися, написати в чат. Додайте адресу, години роботи й контакти, щоб нічого не доводилося шукати.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «У мене невелика пекарня, починали вдома три роки тому. Напиши коротку сторінку „Про нас“ для сайту» — Vax поставить кілька запитань, напише текст вашим голосом і розмістить його на сайті. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'website-faq-page-answers-questions-before-asked',
     date: '2026-12-04',
     t: {
