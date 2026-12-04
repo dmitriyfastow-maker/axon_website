@@ -14,6 +14,51 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'website-first-screen-clear-in-five-seconds',
+    date: '2026-12-04',
+    t: {
+      en: {
+        title: 'The first screen of your website: clear in five seconds', seo: 'How to write the first screen (hero) of a small business website',
+        desc: 'Most visitors decide in a few seconds whether to stay. Here is how to make the top of your homepage say what you do, for whom, and what to do next.',
+        body: [
+          ['Why the first screen matters most', ['The top of the homepage is the part almost everyone sees. If a visitor cannot tell what you offer before scrolling, many simply leave. One clear screen does more than ten pretty sections below it.']],
+          ['1. Say what you do in one plain sentence', ['A headline like “Fresh cakes to order, delivered in our city” beats “Welcome” or “Quality and passion”. Use the words your customers use, not industry terms.']],
+          ['2. Add one line about who it is for and why you', ['Under the headline, one short sentence: who you help and what makes it easy, for example “Order online in two minutes, delivery the same or next day.” Only promises you really keep.']],
+          ['3. One main button', ['Pick the single most useful action — book, order, see prices or write in the chat — and make it one clear button. Two or three equal buttons make people hesitate.']],
+          ['4. A real picture, not decoration', ['Show your product, your work or your place. A real photo tells people they are in the right place faster than any abstract image.']],
+          ['5. Test it on a phone and on a stranger', ['Open the site on your phone and show it to someone who does not know your business for five seconds. Ask: what do we do, and what would you press? If they hesitate, simplify.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “I sell cakes to order in my city. Write the first screen of my homepage: headline, one line and a button” — Vax will suggest a few options in your voice and put the chosen one on your site. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Первый экран сайта: понятно за пять секунд', seo: 'Как сделать первый экран сайта малого бизнеса понятным',
+        desc: 'Большинство посетителей за несколько секунд решают, остаться ли. Как сделать верх главной страницы таким, чтобы сразу было ясно: что вы делаете, для кого и что нажать.',
+        body: [
+          ['Почему первый экран важнее всего', ['Верх главной страницы видят почти все. Если до прокрутки непонятно, что вы предлагаете, многие просто уходят. Один понятный экран работает лучше десяти красивых блоков ниже.']],
+          ['1. Скажите, что делаете, одним простым предложением', ['Заголовок «Торты на заказ с доставкой по городу» сильнее, чем «Добро пожаловать» или «Качество и страсть». Пишите словами клиентов, а не терминами отрасли.']],
+          ['2. Добавьте строку: для кого и почему вы', ['Под заголовком — одно короткое предложение: кому помогаете и чем удобно, например «Заказ онлайн за две минуты, доставка в тот же или на следующий день». Только то, что вы правда выполняете.']],
+          ['3. Одна главная кнопка', ['Выберите одно самое полезное действие — записаться, заказать, посмотреть цены или написать в чат — и сделайте одну заметную кнопку. Две-три равные кнопки заставляют сомневаться.']],
+          ['4. Настоящая картинка, а не украшение', ['Покажите товар, работу или место. Живое фото быстрее любой абстракции говорит человеку: «вы по адресу».']],
+          ['5. Проверьте на телефоне и на незнакомом человеке', ['Откройте сайт с телефона и покажите на пять секунд тому, кто не знает ваш бизнес. Спросите: чем мы занимаемся и что бы вы нажали? Если он задумался — упрощайте.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Делаю торты на заказ в своём городе. Напиши первый экран главной: заголовок, одну строку и кнопку» — Vax предложит несколько вариантов вашим голосом и поставит выбранный на сайт. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Перший екран сайту: зрозуміло за п’ять секунд', seo: 'Як зробити перший екран сайту малого бізнесу зрозумілим',
+        desc: 'Більшість відвідувачів за кілька секунд вирішують, чи залишитися. Як зробити верх головної сторінки таким, щоб одразу було ясно: що ви робите, для кого і що натиснути.',
+        body: [
+          ['Чому перший екран найважливіший', ['Верх головної сторінки бачать майже всі. Якщо до прокручування незрозуміло, що ви пропонуєте, багато хто просто йде. Один зрозумілий екран працює краще за десять гарних блоків нижче.']],
+          ['1. Скажіть, що робите, одним простим реченням', ['Заголовок «Торти на замовлення з доставкою по місту» сильніший за «Ласкаво просимо» чи «Якість і пристрасть». Пишіть словами клієнтів, а не термінами галузі.']],
+          ['2. Додайте рядок: для кого і чому ви', ['Під заголовком — одне коротке речення: кому допомагаєте і чим зручно, наприклад «Замовлення онлайн за дві хвилини, доставка того ж або наступного дня». Лише те, що ви справді виконуєте.']],
+          ['3. Одна головна кнопка', ['Оберіть одну найкориснішу дію — записатися, замовити, переглянути ціни чи написати в чат — і зробіть одну помітну кнопку. Дві-три рівні кнопки змушують вагатися.']],
+          ['4. Справжня картинка, а не прикраса', ['Покажіть товар, роботу чи місце. Живе фото швидше за будь-яку абстракцію каже людині: «ви за адресою».']],
+          ['5. Перевірте на телефоні й на незнайомій людині', ['Відкрийте сайт з телефона і покажіть на п’ять секунд тому, хто не знає ваш бізнес. Запитайте: чим ми займаємося і що б ви натиснули? Якщо людина замислилась — спрощуйте.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Роблю торти на замовлення у своєму місті. Напиши перший екран головної: заголовок, один рядок і кнопку» — Vax запропонує кілька варіантів вашим голосом і поставить обраний на сайт. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'about-us-page-that-builds-trust',
     date: '2026-12-04',
     t: {
