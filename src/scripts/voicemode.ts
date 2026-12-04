@@ -84,6 +84,11 @@ const CSS = `
 .vxm .v-tip{position:absolute;top:0;left:50%;transform:translateX(-50%);color:var(--mt);font-size:12.5px;text-align:center;width:90%;margin:0;z-index:3}
 .vxm .v-cap{padding:4px 18px 10px;text-align:center;display:grid;gap:6px}
 .vxm .v-me{color:var(--mt);min-height:20px;font-size:13.5px}
+.vxm .v-wait{display:flex;align-items:center;gap:8px;justify-content:center;font-size:12.5px;color:var(--mt);margin:0 auto 4px;max-width:340px}
+.vxm .v-wait[hidden]{display:none}
+.vxm .v-wait i{flex:1;height:4px;border-radius:2px;background:rgba(126,200,230,.25);overflow:hidden;position:relative}
+.vxm .v-wait i::after{content:'';position:absolute;inset:0;transform-origin:left;transform:scaleX(var(--w,1));background:#57d3e6;transition:transform .1s linear}
+.vxm .v-wait button{border:1px solid currentColor;background:none;color:inherit;border-radius:99px;padding:2px 10px;font:inherit;cursor:pointer}
 .vxm .v-vx{font:600 clamp(16px,1.6vw,20px)/1.4 Sora,Inter,system-ui,sans-serif;min-height:28px;text-wrap:balance;max-height:4.4em;overflow:hidden}
 .vxm .v-ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;padding:10px 14px 14px;border-top:1px solid var(--ln2)}
 .vxm .v-ctl .v-lab{font:500 10.5px ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--mt);margin-left:4px}
@@ -163,7 +168,7 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
     <header class="v-top"><b class="v-logo">VAXO<i>.</i></b><div class="v-crumb"><small class="v-cr"></small><b class="v-ttl"></b></div><div class="v-wake"><i></i>${t.wake}</div><span class="v-clock"></span><span class="v-st"></span><button type="button" class="v-x" aria-label="${t.end}">×</button></header>
     <section class="v-pan v-core"><h3>${t.coreH}<em class="v-fname"></em></h3>
       <div class="v-stage"><p class="v-tip">${t.hint}</p><video class="v-cam" playsinline muted hidden></video><div class="v-hud"></div><canvas width="900" height="900" aria-label="VAXO"></canvas><div class="v-face"><canvas class="v-hv" width="640" height="760" aria-label="Vax"></canvas><img class="v-pose" src="${vaxImg}" alt=""><div class="v-lf"><canvas class="v-head" aria-label="Vax"></canvas><div class="v-vid" role="img" aria-label="Vax"></div><canvas class="v-pc" aria-label="Vax"></canvas></div><div class="v-halo"></div><div class="v-spark"></div></div></div>
-      <div class="v-cap"><div class="v-me"></div><div class="v-vx" aria-live="polite"></div></div><div class="v-chips"></div><form class="v-type"><input type="text" maxlength="2000" placeholder="${t.typeP}" aria-label="${t.typeP}"><button type="submit" aria-label="OK">➤</button></form>
+      <div class="v-cap"><div class="v-wait" hidden><i></i><span></span><button type="button"></button></div><div class="v-me"></div><div class="v-vx" aria-live="polite"></div></div><div class="v-chips"></div><form class="v-type"><input type="text" maxlength="2000" placeholder="${t.typeP}" aria-label="${t.typeP}"><button type="submit" aria-label="OK">➤</button></form>
       <div class="v-ctl"><span class="v-lab">${t.face}</span><button type="button" data-f="core">${t.core}</button><button type="button" data-f="vax">${t.vax}</button><button type="button" data-f="live">${t.live}</button>
         <label class="v-vsel"><span class="v-lab">${t.voice}</span><select class="v-voice" aria-label="${t.voice}">${voices.map((v) => `<option value="${v}">${t['v_' + v]}</option>`).join('')}</select></label>
         <button type="button" class="v-lm"></button><button type="button" class="v-camb">📷 ${t.cam}</button><button type="button" class="v-end">${t.end}</button></div></section>
@@ -587,6 +592,13 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
   const LAT: Record<string, number | string>[] = ((window as any).__vxLat ||= []);
   let lat: Record<string, number | string> = {};
   const mark = (k: string, v?: number | string) => { lat[k] = v ?? Math.round(performance.now()); };
+  /** The words so far clearly break off: a joining word, a preposition, a «э-э», a comma or «…» at the end. */
+  const unfinished = (x: string) => {
+    const s0 = x.trim().toLowerCase(); if (!s0) return false;
+    if (/[,;:\-–—…]$|\.\.\.$/.test(s0)) return true;
+    const w = s0.replace(/[.!?]+$/, '').split(/\s+/).pop() || '';
+    return /^(и|а|но|или|что|чтобы|потому|если|когда|в|во|на|с|со|к|по|для|о|об|у|от|из|за|про|как|который|которая|которые|то|ещё|еще|э|ээ|эм|ну|мм|хм|і|й|та|але|або|що|щоб|якщо|коли|з|до|від|which|and|but|or|so|because|that|to|of|for|with|in|on|the|a|an|if|when|uh|um|er)$/.test(w);
+  };
   async function listen() {
     if (!alive) return;
     set('listen'); me.textContent = '';
@@ -621,7 +633,15 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
       r.addEventListener('dataavailable', h);
       try { r.requestData(); } catch { r.removeEventListener('dataavailable', h); ok(null); }
     });
-    let specAt = 0;
+    let specAt = 0, specText = '', specDone = false, doneNow = false;
+    // 04.12 (Dmitry: «stops listening too early and interrupts — let the person finish calmly»): the turn ends only after
+    // 1.6 s of quiet; if the words heard so far clearly break off («…и», «…потому что», «…для», «э-э», a comma) it waits
+    // up to 3 s. While it waits a bar shows «listening — take your time» and a «Done» button answers at once.
+    const WT = ({ ru: ['Слушаю — договаривайте спокойно', 'Готово'], ua: ['Слухаю — договорюйте спокійно', 'Готово'], en: ['Listening — take your time', 'Done'] } as Record<string, string[]>)[lang] || ['Listening — take your time', 'Done'];
+    const wait = $('.v-wait'), waitBar = wait.querySelector('i') as HTMLElement;
+    wait.querySelector('span')!.textContent = WT[0];
+    const doneB = wait.querySelector('button')!; doneB.textContent = WT[1] + ' ✓'; doneB.onclick = () => { doneNow = true; };
+    const hideWait = () => { wait.hidden = true; };
     let lastLoud = 0, spoke = false, quiet = 0, noise = 0, n = 0, voiced = 0, floor = 99, peak = 0, dead = 0; const start = Date.now();
     // setInterval, not requestAnimationFrame: it keeps listening even when the window is not in front.
     const iv = setInterval(() => {
@@ -637,18 +657,23 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
       floor = rms < floor ? rms : floor + (rms - floor) * 0.004;
       if (now - start < 450) { noise += rms; n++; return; }
       const thr = Math.max(3, Math.min((noise / Math.max(1, n)) * 2.6 + 1.6, floor * 2.4 + 1.6));
-      const loud = rms > thr && (!spoke || rms > peak * 0.22);
+      const loud = rms > thr && (!spoke || rms > peak * 0.15);
       (window as any).__vxVM = { rms: Math.round(rms * 10) / 10, thr: Math.round(thr * 10) / 10, floor: Math.round(floor * 10) / 10, spoke, ac: mic?.state };
-      if (loud) { lastLoud = performance.now(); if (!spoke) { set('hear'); if (!me.textContent) me.textContent = '…'; } spoke = true; quiet = 0; spec = null; voiced += 60; peak = Math.max(peak * 0.995, rms); }
+      if (loud) { lastLoud = performance.now(); if (!spoke) { set('hear'); if (!me.textContent) me.textContent = '…'; } spoke = true; quiet = 0; spec = null; specText = ''; specDone = false; hideWait(); voiced += 60; peak = Math.max(peak * 0.995, rms); }
       else if (spoke) {
         quiet ||= now;
-        if (!spec && voiced >= 650 && now - quiet > 280) { spec = guess(); specAt = performance.now(); }
-        if (now - quiet > 600) { clearInterval(iv); r.stop(); }
+        const q = now - quiet;
+        if (!spec && voiced >= 650 && q > 280) { const my = guess(); spec = my; specAt = performance.now(); my.then((js) => { if (spec === my) { specText = String(js?.text || ''); specDone = true; } }); }
+        // until the words are recognised it is not known whether the phrase broke off — keep listening (the answer needs
+        // those words anyway, so this adds no delay)
+        const need = !spec || (specDone && !unfinished(specText)) ? 1600 : 3000;
+        if (q > 350 && voiced >= 650) { wait.hidden = false; waitBar.style.setProperty('--w', String(Math.max(0, 1 - q / need))); }
+        if (q > need || (q > 1600 && spec && specDone && !unfinished(specText)) || doneNow) { clearInterval(iv); hideWait(); r.stop(); }
       }
       if (now - start > 30000 || (!spoke && now - start > 30000)) { clearInterval(iv); r.stop(); }
     }, 60);
     r.onstop = async () => {
-      src.disconnect();
+      src.disconnect(); hideWait();
       const live = recog; recog = null; try { live?.stop(); } catch { /* */ }
       if (deadMic) { deadMic = false; meter?.(); meter = null; stream?.getTracks().forEach((x) => x.stop()); stream = null; if (alive && mode !== 'paused') listen(); return; }
       if (skipRec) { skipRec = false; return; }
