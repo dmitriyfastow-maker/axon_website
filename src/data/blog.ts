@@ -14,6 +14,51 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'win-back-customers-who-stopped-coming',
+    date: '2026-12-04',
+    t: {
+      en: {
+        title: 'How to win back customers who stopped coming', seo: 'How to win back lost customers in a small business: a simple plan',
+        desc: 'Find who has not come back, learn why, send one short personal message and make the return easy — a calm plan to bring regulars back without pushy discounts.',
+        body: [
+          ['Why it is worth it', ['A customer who already knows you is easier to bring back than a stranger is to win. Often people do not leave because they were unhappy — they simply got busy, moved or forgot. A friendly reminder at the right time is often enough.']],
+          ['1. Find who stopped coming', ['Look through your bookings, receipts or messages and write down customers who used to come regularly but have not been back for two or three of their usual cycles. Note what they usually bought and when they came last.']],
+          ['2. Learn why', ['Ask a few of them in one short, polite question: “We have not seen you for a while — was everything fine last time?” Some answers will show a real problem: price, waiting time, a mistake. Fix that first, or the same thing will happen again.']],
+          ['3. Send one personal message', ['Write only to people who gave you their contact and agreed to hear from you. Use their name and what they usually took: “Anna, it is time for your usual winter check — we have free slots on Tuesday and Thursday.” One message, no pressure, an easy way to say no.']],
+          ['4. Make coming back easy', ['Give a direct link to book, a phone number or a simple reply like “yes, Tuesday”. If you want, add a small thank-you for returning — not a big discount that teaches people to wait for sales.']],
+          ['5. Do not lose them again', ['After the visit, note the date and set a reminder for their next usual time. A simple list of regulars with “last visit” and “next reminder” keeps most people from quietly drifting away.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “I run a small car service. Help me find regular clients who have not come back in six months, write a short personal message for each and set reminders for their next service” — Vax will prepare the list, the messages and the reminders. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Как вернуть клиентов, которые перестали приходить', seo: 'Как вернуть ушедших клиентов в малом бизнесе: простой план',
+        desc: 'Найдите, кто не возвращается, узнайте почему, отправьте одно короткое личное сообщение и сделайте возвращение простым — спокойный план без навязчивых скидок.',
+        body: [
+          ['Почему это стоит делать', ['Клиента, который вас уже знает, вернуть проще, чем привлечь нового. Часто люди уходят не потому, что недовольны, — просто заняты, переехали или забыли. Иногда достаточно дружеского напоминания в нужный момент.']],
+          ['1. Найдите, кто перестал приходить', ['Посмотрите записи, чеки или переписку и выпишите клиентов, которые раньше приходили регулярно, но не были два-три своих обычных срока. Отметьте, что они обычно брали и когда были в последний раз.']],
+          ['2. Узнайте причину', ['Спросите нескольких одним коротким вежливым вопросом: «Давно вас не видели — всё ли было хорошо в прошлый раз?» Некоторые ответы покажут настоящую проблему: цена, ожидание, ошибка. Сначала исправьте её, иначе всё повторится.']],
+          ['3. Одно личное сообщение', ['Пишите только тем, кто сам оставил контакт и согласился получать от вас сообщения. Назовите по имени и упомяните, что человек обычно брал: «Анна, пора на ваш обычный зимний осмотр — есть свободное время во вторник и четверг». Одно сообщение, без давления, с простой возможностью отказаться.']],
+          ['4. Сделайте возвращение простым', ['Дайте прямую ссылку на запись, телефон или возможность ответить просто «да, вторник». Можно добавить небольшую благодарность за возвращение — но не большую скидку, которая приучит ждать распродаж.']],
+          ['5. Не теряйте их снова', ['После визита запишите дату и поставьте напоминание на следующий обычный срок. Простой список постоянных клиентов с «последним визитом» и «следующим напоминанием» не даст людям тихо уходить.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «У меня небольшой автосервис. Помоги найти постоянных клиентов, которые не приезжали полгода, напиши каждому короткое личное сообщение и поставь напоминания на следующее ТО» — Vax подготовит список, сообщения и напоминания. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Як повернути клієнтів, які перестали приходити', seo: 'Як повернути клієнтів, що пішли, у малому бізнесі: простий план',
+        desc: 'Знайдіть, хто не повертається, дізнайтеся чому, надішліть одне коротке особисте повідомлення й зробіть повернення простим — спокійний план без нав’язливих знижок.',
+        body: [
+          ['Чому це варто робити', ['Клієнта, який вас уже знає, повернути простіше, ніж залучити нового. Часто люди йдуть не тому, що незадоволені, — просто зайняті, переїхали чи забули. Іноді достатньо дружнього нагадування в потрібний момент.']],
+          ['1. Знайдіть, хто перестав приходити', ['Перегляньте записи, чеки чи листування й випишіть клієнтів, які раніше приходили регулярно, але не були два-три свої звичні терміни. Позначте, що вони зазвичай брали і коли були востаннє.']],
+          ['2. Дізнайтеся причину', ['Запитайте кількох одним коротким ввічливим питанням: «Давно вас не бачили — чи все було добре минулого разу?» Деякі відповіді покажуть справжню проблему: ціна, очікування, помилка. Спершу виправте її, інакше все повториться.']],
+          ['3. Одне особисте повідомлення', ['Пишіть лише тим, хто сам залишив контакт і погодився отримувати від вас повідомлення. Назвіть на ім’я та згадайте, що людина зазвичай брала: «Анно, час на ваш звичний зимовий огляд — є вільний час у вівторок і четвер». Одне повідомлення, без тиску, з простою можливістю відмовитися.']],
+          ['4. Зробіть повернення простим', ['Дайте пряме посилання на запис, телефон або можливість відповісти просто «так, вівторок». Можна додати невелику подяку за повернення — але не велику знижку, яка привчить чекати розпродажів.']],
+          ['5. Не втрачайте їх знову', ['Після візиту запишіть дату й поставте нагадування на наступний звичний термін. Простий список постійних клієнтів з «останнім візитом» і «наступним нагадуванням» не дасть людям тихо йти.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «У мене невеликий автосервіс. Допоможи знайти постійних клієнтів, які не приїжджали пів року, напиши кожному коротке особисте повідомлення й постав нагадування на наступне ТО» — Vax підготує список, повідомлення й нагадування. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'raise-prices-without-losing-customers',
     date: '2026-12-04',
     t: {
