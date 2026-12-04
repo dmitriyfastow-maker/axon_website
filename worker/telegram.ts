@@ -43,6 +43,35 @@ export async function botLink(room: string): Promise<string | null> {
   return botName ? `https://t.me/${botName}?start=${room}` : null;
 }
 
+// ---------- Business owners (04.12, home page promise «CRM, messengers and reminders work together»): every request,
+// booking, cancellation and payment of THEIR business comes to their Telegram at once. The link carries a signature,
+// so nobody can subscribe to someone else's business by guessing its number.
+const TG_TABLE = `CREATE TABLE IF NOT EXISTS biz_tg (biz_id INTEGER NOT NULL, chat TEXT NOT NULL, at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (biz_id, chat))`;
+async function bizSig(bizId: number): Promise<string> {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('vaxo-biz-tg:' + token + ':' + bizId));
+  return Array.from(new Uint8Array(h), (b) => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
+}
+/** The owner's «connect Telegram» link and how many chats already get this business's news. */
+export async function bizTgState(db: DB, bizId: number): Promise<{ link: string | null; chats: number }> {
+  await db.prepare(TG_TABLE).run();
+  const n = (await db.prepare('SELECT COUNT(*) AS n FROM biz_tg WHERE biz_id = ?').bind(bizId).first<{ n: number }>())?.n ?? 0;
+  if (!token) return { link: null, chats: n };
+  if (!botName) botName = (await api('getMe', {}))?.result?.username || '';
+  return { link: botName ? `https://t.me/${botName}?start=b${bizId}_${await bizSig(bizId)}` : null, chats: n };
+}
+export async function bizTgOff(db: DB, bizId: number) { await db.prepare(TG_TABLE).run(); await db.prepare('DELETE FROM biz_tg WHERE biz_id = ?').bind(bizId).run(); }
+/** Sends a business's news to every Telegram chat its owner connected. */
+export async function bizTgSend(db: DB, bizId: number, text: string) {
+  if (!token) return;
+  await db.prepare(TG_TABLE).run();
+  const chats = (await db.prepare('SELECT chat FROM biz_tg WHERE biz_id = ?').bind(bizId).all<{ chat: string }>()).results;
+  for (const c of chats) {
+    const r = await api('sendMessage', { chat_id: c.chat, text: text.slice(0, 4000), disable_web_page_preview: true });
+    // the owner blocked the bot: stop writing there
+    if (r && r.ok === false && r.error_code === 403) await db.prepare('DELETE FROM biz_tg WHERE biz_id = ? AND chat = ?').bind(bizId, c.chat).run();
+  }
+}
+
 /** Once, on the production host: point the bot's webhook at /api/tg. */
 export async function ensureWebhook(db: DB, origin: string) {
   if (!token) return;
@@ -106,6 +135,36 @@ export async function handleTelegram(db: DB, request: Request, notify: Notify, o
   if (!chat || m.chat.type !== 'private' || chat === ownerChat || m.from?.is_bot) return ok;
   const text = typeof m.text === 'string' ? m.text.trim().slice(0, 2000) : '';
   const lang = langOf(m.from?.language_code);
+
+  // A business owner connects their notifications: /start b<bizId>_<signature>; /stop switches them off.
+  const bz = text.match(/^\/start\s+b(\d{1,9})_([a-f0-9]{16})$/);
+  if (bz) {
+    const id = Number(bz[1]);
+    if (bz[2] !== (await bizSig(id))) return ok;
+    const biz = await db.prepare('SELECT name FROM biz WHERE id = ?').bind(id).first<{ name: string }>();
+    if (!biz) return ok;
+    await db.prepare(TG_TABLE).run();
+    await db.prepare('INSERT OR IGNORE INTO biz_tg (biz_id, chat) VALUES (?, ?)').bind(id, chat).run();
+    const T: Record<string, string> = { ru: `✅ Готово! Заявки, записи, отмены и оплаты «${biz.name}» будут приходить сюда сразу.\nОтключить: /stop`, ua: `✅ Готово! Заявки, записи, скасування й оплати «${biz.name}» приходитимуть сюди одразу.\nВимкнути: /stop`, en: `✅ Done! Requests, bookings, cancellations and payments of «${biz.name}» will come here at once.\nTurn off: /stop` };
+    await api('sendMessage', { chat_id: chat, text: T[lang] || T.en });
+    return ok;
+  }
+  {
+    await db.prepare(TG_TABLE).run();
+    const mine = await db.prepare('SELECT COUNT(*) AS n FROM biz_tg WHERE chat = ?').bind(chat).first<{ n: number }>();
+    if ((mine?.n ?? 0) > 0) {
+      // an owner's notification chat is not a client conversation: /stop, or a short hint
+      if (/^\/stop\b/.test(text)) {
+        await db.prepare('DELETE FROM biz_tg WHERE chat = ?').bind(chat).run();
+        await api('sendMessage', { chat_id: chat, text: ({ ru: 'Уведомления выключены. Включить снова — в CRM → Команда.', ua: 'Сповіщення вимкнено. Увімкнути знову — у CRM → Команда.' } as Record<string, string>)[lang] || 'Notifications are off. Turn them on again in CRM → Team.' });
+        return ok;
+      }
+      if (!/^\/start\s+[a-f0-9]{24}$/.test(text)) {
+        await api('sendMessage', { chat_id: chat, text: ({ ru: 'Сюда приходят заявки вашего бизнеса. Отвечайте клиенту по контакту из заявки или в CRM на vaxogroup.com/app. Выключить: /stop', ua: 'Сюди приходять заявки вашого бізнесу. Відповідайте клієнту за контактом із заявки або в CRM на vaxogroup.com/app. Вимкнути: /stop' } as Record<string, string>)[lang] || 'Your business requests come here. Reply to the client by the contact in the request or in the CRM at vaxogroup.com/app. Turn off: /stop' });
+        return ok;
+      }
+    }
+  }
 
   // /start <room>: link this Telegram chat to an existing project chat.
   const start = text.match(/^\/start(?:\s+([a-f0-9]{24}))?$/);

@@ -1983,7 +1983,18 @@ const ico = {
       if (d.ok) { mail.value = ''; msg.textContent = ''; draw(); } else msg.textContent = T.depFail;
     });
     const row = el('div', 'tbar'); row.append(mail, role, add);
-    box.append(el('h3', '', T.tmH), el('p', 'hint', T.tmP), row, msg, list);
+    // 04.12: every request, booking, cancellation and payment straight to the owner's Telegram
+    const TG = (({ ru: { h: '🔔 Уведомления в Telegram', p: 'Каждая заявка, запись, отмена и оплата придёт вам в Telegram сразу — даже когда вы не за компьютером.', on: 'Подключено чатов:', b: 'Подключить Telegram', more: 'Подключить ещё один', off: 'Выключить', wait: 'Откройте Telegram и нажмите «Старт» — потом вернитесь сюда.' }, ua: { h: '🔔 Сповіщення в Telegram', p: 'Кожна заявка, запис, скасування й оплата прийде вам у Telegram одразу — навіть коли ви не за комп\'ютером.', on: 'Підключено чатів:', b: 'Підключити Telegram', more: 'Підключити ще один', off: 'Вимкнути', wait: 'Відкрийте Telegram і натисніть «Старт» — потім поверніться сюди.' } } as R)[lang]) || { h: '🔔 Telegram notifications', p: 'Every request, booking, cancellation and payment comes to your Telegram at once — even when you are away from the computer.', on: 'Connected chats:', b: 'Connect Telegram', more: 'Connect one more', off: 'Turn off', wait: 'Open Telegram and press «Start» — then come back here.' };
+    const tg = el('section', 'blk'), tgS = el('p', 'hint'), tgRow = el('div', 'tbar');
+    tg.append(el('h3', '', TG.h), el('p', 'hint', TG.p), tgS, tgRow);
+    const tgDraw = (d: R | null) => {
+      tgRow.replaceChildren(); if (!d?.ok) { tg.remove(); return; }
+      tgS.textContent = d.chats ? `✅ ${TG.on} ${d.chats}` : '';
+      if (d.link) { const a = el('a', d.chats ? 'sec' : 'pri', d.chats ? TG.more : TG.b) as HTMLAnchorElement; a.href = d.link; a.target = '_blank'; a.rel = 'noopener'; a.onclick = () => { tgS.textContent = TG.wait; const t0 = Date.now(); const poll = async () => { const x = await fetch(`/api/biz/${id}/tg`).then((r) => r.json()).catch(() => null); if (x?.chats > (d.chats || 0) || Date.now() - t0 > 120000) tgDraw(x); else setTimeout(poll, 3000); }; setTimeout(poll, 4000); }; tgRow.append(a); }
+      if (d.chats) tgRow.append(btn('sec', TG.off, async () => tgDraw(await fetch(`/api/biz/${id}/tg`, { method: 'DELETE' }).then((r) => r.json()).catch(() => null))));
+    };
+    fetch(`/api/biz/${id}/tg`).then((r) => r.json()).then(tgDraw).catch(() => tg.remove());
+    box.append(tg, el('h3', '', T.tmH), el('p', 'hint', T.tmP), row, msg, list);
     openCv(T.ptabs.team, box); draw();
   }
   /** Staff invited into someone else's business find it in the sidebar. */
@@ -2041,6 +2052,15 @@ const ico = {
     gc.onchange = () => { gt.disabled = !gc.checked; bk.bonus = gc.checked ? gt.value.trim() : ''; dirty(); }; gt.oninput = () => { if (gc.checked) { bk.bonus = gt.value.trim(); dirty(); } };
     gl.append(gc, el('b', '', T.bkGift));
     gift.append(el('h3', '', T.bkGiftH), el('p', 'hint', T.bkGiftP), gl, gt);
+    // 04.12: regular-guest card — every N-th visit a gift; visits are counted by the guest's phone, no app or plastic card
+    const LYS = (({ ru: { h: '🎁 Карта постоянного гостя', p: 'Каждый N-й визит — подарок. Визиты считаются по телефону гостя сами, без приложений и пластиковых карт. Гость видит свои отметки после записи, а вы в заявке — «визит №5, сегодня подарок».', on: 'Включить карту', every: 'Подарок на каждый', vis: '-й визит', ph: 'Например: стрижка бесплатно или −50%' }, ua: { h: '🎁 Картка постійного гостя', p: 'Кожен N-й візит — подарунок. Візити рахуються за телефоном гостя самі, без застосунків і пластикових карток. Гість бачить свої відмітки після запису, а ви в заявці — «візит №5, сьогодні подарунок».', on: 'Увімкнути картку', every: 'Подарунок на кожен', vis: '-й візит', ph: 'Наприклад: стрижка безкоштовно або −50%' } } as R)[lang]) || { h: '🎁 Regular guest card', p: 'Every N-th visit comes with a gift. Visits are counted by the guest\'s phone automatically — no app, no plastic card. The guest sees their stamps after booking, and your request says «visit #5, gift today».', on: 'Turn the card on', every: 'A gift on every', vis: 'th visit', ph: 'E.g. a free haircut or −50%' };
+    const ly = el('section', 'blk'), lyl = el('label', 'cb'), lyc = el('input') as HTMLInputElement, lyn = el('select') as HTMLSelectElement, lyg = el('input') as HTMLInputElement, lyr = el('div', 'tbar');
+    for (const n of [3, 4, 5, 6, 7, 8, 10]) { const o = el('option', '', String(n)) as HTMLOptionElement; o.value = String(n); lyn.append(o); }
+    lyc.type = 'checkbox'; lyc.checked = !!bk.loyal; lyn.value = String(bk.loyal?.n || 5); lyg.value = bk.loyal?.gift || ''; lyg.maxLength = 80; lyg.placeholder = LYS.ph;
+    const lySync = () => { lyn.disabled = lyg.disabled = !lyc.checked; bk.loyal = lyc.checked && lyg.value.trim() ? { n: Number(lyn.value), gift: lyg.value.trim() } : undefined; dirty(); };
+    lyc.onchange = lySync; lyn.onchange = lySync; lyg.oninput = lySync; lyn.disabled = lyg.disabled = !lyc.checked;
+    lyl.append(lyc, el('b', '', LYS.on)); lyr.append(el('span', '', LYS.every), lyn, el('span', '', LYS.vis));
+    ly.append(el('h3', '', LYS.h), el('p', 'hint', LYS.p), lyl, lyr, lyg);
     const err = el('small', 'bad');
     const save = btn('pri', T.bkSave, async () => {
       if (bk.on && !bk.days.length) { err.textContent = T.bkNoDays; return; }
@@ -2090,7 +2110,7 @@ const ico = {
       cal.append(el('h3', '', T.bkFeedH), el('p', 'hint', T.bkFeedP), r);
     };
     fetch(`/api/ws/bookings?biz=${S.proj?.biz || ''}`).then((r) => r.json()).then((d) => { drawList(d?.list || []); drawFeed(d?.feed || null); }).catch(() => drawList([]));
-    box.append(top, err, sch, qa, gift, list, cal);
+    box.append(top, err, sch, qa, gift, ly, list, cal);
     openCv(T.ptabs.book, box);
   }
   /* ---------- Payments on the owner's own site (Decision 49): their own provider account, money never passes Vaxo ---------- */

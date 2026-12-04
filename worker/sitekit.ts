@@ -59,7 +59,11 @@ export function renderSite(s: Kit, o: { key: string; slug: string; index: boolea
   const r = [st.radius, 4, 14, 26][hv % 4];
   const brand = s.color && /^#[0-9a-f]{6}$/i.test(s.color) ? s.color : '';
   const lum = brand ? ((n: number) => 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255))(parseInt(brand.slice(1), 16)) : 0;
-  const acc = brand || st.acc, accInk = brand ? (lum > 150 ? '#111111' : '#ffffff') : st.accInk;
+  // 04.12: a brand colour that melts into the background (a near-black accent on a dark theme) hid headings' kickers and
+  // buttons; then the theme's own accent is used, so every label stays readable.
+  const bgLum = /^#[0-9a-f]{6}$/i.test(st.bg) ? ((n: number) => 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255))(parseInt(st.bg.slice(1), 16)) : -999;
+  const okBrand = brand && Math.abs(lum - bgLum) >= 60 ? brand : '';
+  const acc = okBrand || st.acc, accInk = okBrand ? (lum > 150 ? '#111111' : '#ffffff') : st.accInk;
   const heroV = ['full', 'split', 'center'].includes(s.hero || '') ? s.hero : (['full', 'split', 'center'] as const)[(hv >> 3) % 3];
   // SEO for every site: canonical address, link previews, photo descriptions and schema.org data built only from
   // what the owner wrote (no invented address, hours, prices or ratings).
