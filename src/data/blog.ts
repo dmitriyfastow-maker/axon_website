@@ -14,6 +14,51 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'website-faq-page-answers-questions-before-asked',
+    date: '2026-12-04',
+    t: {
+      en: {
+        title: 'A FAQ page that answers questions before customers ask', seo: 'How to write a FAQ page for a small business website',
+        desc: 'The same questions come again and again: price, hours, delivery, booking. A short FAQ on your site answers them in advance — here is how to collect the questions and write clear answers.',
+        body: [
+          ['Why a FAQ is worth one evening', ['Most customers ask the same few things before they buy or book. When the answers are already on your site, people decide faster, and you spend less time repeating yourself in messages.']],
+          ['1. Collect the real questions', ['Look through the last month of messages, calls and comments and write down every question. Keep the customer’s own words — that is how people will search for them too.']],
+          ['2. Keep the ten that come up most', ['Group similar questions and pick the most frequent. Usually these are price, hours and location, how to book or order, delivery or timing, payment, returns or cancellation.']],
+          ['3. Answer short and concrete', ['One to three sentences per answer. Say exactly what happens: “Delivery in the city takes 1–2 days, the cost is shown before payment.” Avoid vague phrases like “it depends” without saying on what.']],
+          ['4. End each answer with the next step', ['Where it helps, add what to do now: a booking link, a phone number or “write to us in the chat”. A good answer moves the customer forward, not only informs.']],
+          ['5. Put it where people look and keep it fresh', ['Link the FAQ from the main menu and from the booking or order page. When a new question comes up three times, add it. When prices or hours change, update the answers the same day.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “I run a small bakery with delivery. Here are questions customers often ask — make a short FAQ for my website with clear answers” — Vax will group the questions, write the answers and prepare the page. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Страница «Вопросы и ответы», которая отвечает раньше, чем спросят', seo: 'Как написать страницу «Вопросы и ответы» для сайта малого бизнеса',
+        desc: 'Одни и те же вопросы приходят снова и снова: цена, часы работы, доставка, запись. Короткий раздел вопросов на сайте отвечает заранее — как собрать вопросы и написать понятные ответы.',
+        body: [
+          ['Зачем тратить на это один вечер', ['Большинство клиентов перед покупкой или записью спрашивают одно и то же. Когда ответы уже есть на сайте, люди решаются быстрее, а вы меньше повторяете одно и то же в переписке.']],
+          ['1. Соберите настоящие вопросы', ['Пролистайте сообщения, звонки и комментарии за последний месяц и выпишите все вопросы. Сохраняйте слова самих клиентов — так люди их и будут искать.']],
+          ['2. Оставьте десять самых частых', ['Объедините похожие вопросы и выберите самые частые. Обычно это цена, часы работы и адрес, как записаться или заказать, доставка или сроки, оплата, возврат или отмена.']],
+          ['3. Отвечайте коротко и конкретно', ['Одно-три предложения на ответ. Говорите точно, что будет: «Доставка по городу — 1–2 дня, стоимость видна до оплаты». Избегайте «по-разному» без объяснения, от чего зависит.']],
+          ['4. Заканчивайте ответ следующим шагом', ['Где уместно, добавьте, что делать сейчас: ссылку на запись, телефон или «напишите нам в чат». Хороший ответ не только объясняет, но и ведёт клиента дальше.']],
+          ['5. Поставьте там, где ищут, и держите свежим', ['Дайте ссылку на раздел в главном меню и на странице записи или заказа. Новый вопрос пришёл трижды — добавьте. Изменились цены или часы — обновите ответы в тот же день.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «У меня небольшая пекарня с доставкой. Вот вопросы, которые часто задают клиенты, — сделай короткий раздел вопросов и ответов для сайта» — Vax объединит вопросы, напишет ответы и подготовит страницу. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Сторінка «Питання та відповіді», яка відповідає раніше, ніж запитають', seo: 'Як написати сторінку «Питання та відповіді» для сайту малого бізнесу',
+        desc: 'Ті самі питання приходять знову і знову: ціна, години роботи, доставка, запис. Короткий розділ питань на сайті відповідає заздалегідь — як зібрати питання й написати зрозумілі відповіді.',
+        body: [
+          ['Навіщо витратити на це один вечір', ['Більшість клієнтів перед купівлею чи записом питають одне й те саме. Коли відповіді вже є на сайті, люди вирішують швидше, а ви менше повторюєте одне й те саме в листуванні.']],
+          ['1. Зберіть справжні питання', ['Перегляньте повідомлення, дзвінки й коментарі за останній місяць і випишіть усі питання. Зберігайте слова самих клієнтів — саме так люди їх і шукатимуть.']],
+          ['2. Залиште десять найчастіших', ['Об’єднайте схожі питання й оберіть найчастіші. Зазвичай це ціна, години роботи й адреса, як записатися чи замовити, доставка або терміни, оплата, повернення чи скасування.']],
+          ['3. Відповідайте коротко й конкретно', ['Одне-три речення на відповідь. Кажіть точно, що буде: «Доставка містом — 1–2 дні, вартість видно до оплати». Уникайте «по-різному» без пояснення, від чого залежить.']],
+          ['4. Закінчуйте відповідь наступним кроком', ['Де доречно, додайте, що робити зараз: посилання на запис, телефон або «напишіть нам у чат». Добра відповідь не лише пояснює, а й веде клієнта далі.']],
+          ['5. Розмістіть там, де шукають, і тримайте свіжим', ['Дайте посилання на розділ у головному меню та на сторінці запису чи замовлення. Нове питання прийшло тричі — додайте. Змінилися ціни чи години — оновіть відповіді того ж дня.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «У мене невелика пекарня з доставкою. Ось питання, які часто ставлять клієнти, — зроби короткий розділ питань і відповідей для сайту» — Vax об’єднає питання, напише відповіді й підготує сторінку. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'never-miss-customer-messages-simple-routine',
     date: '2026-12-04',
     t: {
