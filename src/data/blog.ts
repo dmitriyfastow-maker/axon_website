@@ -14,6 +14,54 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'where-customers-come-from-simple-tracking',
+    date: '2026-12-05',
+    t: {
+      en: {
+        title: 'Where do your customers come from? A simple way to know', seo: 'How a small business can see where customers come from: simple tracking without complex analytics',
+        desc: 'You spend time on social media, maps, ads and word of mouth — but which of them really brings customers? Here is a simple way to find out without complex analytics.',
+        body: [
+          ['Why it matters', ['When you know which channel brings paying customers, you can put more time there and stop spending effort on what does not work. Without this, every decision is a guess.']],
+          ['1. Ask every new customer', ['The simplest method still works best: “How did you hear about us?” Ask it at the first contact or add one short question to your booking or contact form with a few ready answers.']],
+          ['2. Use a separate link for each place', ['Give your Instagram profile, your maps profile and your ads slightly different links (for example with a short tag at the end). Then you can see which place the visit came from.']],
+          ['3. Turn on free statistics', ['Free tools such as Google Analytics and Google Search Console show how many people visit the site, from which sources and which pages they open. Look at them once a week, not every hour.']],
+          ['4. Count customers, not likes', ['Views and likes are pleasant, but what matters is who wrote, booked or paid. Next to each source, write down how many real requests and purchases it gave this month.']],
+          ['5. Keep it in one simple table', ['One line per month: source, requests, customers, money spent and time spent. After two or three months you will clearly see what deserves more attention.']],
+          ['6. Do more of what works', ['Pick the one or two strongest channels and improve them first. Try a new channel only as a small experiment and compare it with the same table.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Show me where my customers come from and what to do more of” — Vax will set up the question in your form, separate links and a simple monthly table, and explain the results in plain words. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Откуда приходят ваши клиенты? Простой способ узнать', seo: 'Как малому бизнесу понять, откуда приходят клиенты: простой учёт без сложной аналитики',
+        desc: 'Вы тратите время на соцсети, карты, рекламу и сарафанное радио — но что из этого правда приводит клиентов? Простой способ узнать без сложной аналитики.',
+        body: [
+          ['Почему это важно', ['Когда вы знаете, какой канал приводит платящих клиентов, можно вложить туда больше времени и перестать тратить силы на то, что не работает. Без этого каждое решение — догадка.']],
+          ['1. Спрашивайте каждого нового клиента', ['Самый простой способ по-прежнему лучший: «Как вы о нас узнали?» Спросите при первом контакте или добавьте один короткий вопрос в форму записи или связи с готовыми вариантами ответа.']],
+          ['2. Отдельная ссылка для каждого места', ['Дайте профилю в Instagram, карточке на картах и рекламе немного разные ссылки (например, с короткой меткой в конце). Тогда будет видно, откуда пришёл каждый визит.']],
+          ['3. Включите бесплатную статистику', ['Бесплатные инструменты вроде Google Analytics и Google Search Console показывают, сколько людей заходит на сайт, откуда и какие страницы они открывают. Смотрите раз в неделю, а не каждый час.']],
+          ['4. Считайте клиентов, а не лайки', ['Просмотры и лайки приятны, но важно, кто написал, записался или заплатил. Рядом с каждым источником запишите, сколько настоящих заявок и покупок он дал за месяц.']],
+          ['5. Держите всё в одной простой таблице', ['Одна строка на месяц: источник, заявки, клиенты, потраченные деньги и время. Через два-три месяца станет ясно видно, что заслуживает больше внимания.']],
+          ['6. Делайте больше того, что работает', ['Выберите один-два самых сильных канала и улучшайте сначала их. Новый канал пробуйте небольшим опытом и сравнивайте по той же таблице.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Покажи, откуда приходят мои клиенты и чего делать больше» — Vax добавит вопрос в форму, сделает отдельные ссылки и простую таблицу по месяцам и объяснит результаты простыми словами. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Звідки приходять ваші клієнти? Простий спосіб дізнатися', seo: 'Як малому бізнесу зрозуміти, звідки приходять клієнти: простий облік без складної аналітики',
+        desc: 'Ви витрачаєте час на соцмережі, карти, рекламу й сарафанне радіо — але що з цього справді приводить клієнтів? Простий спосіб дізнатися без складної аналітики.',
+        body: [
+          ['Чому це важливо', ['Коли ви знаєте, який канал приводить клієнтів, що платять, можна вкласти туди більше часу й перестати витрачати сили на те, що не працює. Без цього кожне рішення — здогадка.']],
+          ['1. Питайте кожного нового клієнта', ['Найпростіший спосіб досі найкращий: «Як ви про нас дізналися?» Запитайте під час першого контакту або додайте одне коротке питання у форму запису чи зв’язку з готовими варіантами відповіді.']],
+          ['2. Окреме посилання для кожного місця', ['Дайте профілю в Instagram, картці на картах і рекламі трохи різні посилання (наприклад, з короткою міткою в кінці). Тоді буде видно, звідки прийшов кожен візит.']],
+          ['3. Увімкніть безкоштовну статистику', ['Безкоштовні інструменти на кшталт Google Analytics і Google Search Console показують, скільки людей заходить на сайт, звідки і які сторінки вони відкривають. Дивіться раз на тиждень, а не щогодини.']],
+          ['4. Рахуйте клієнтів, а не лайки', ['Перегляди й лайки приємні, але важливо, хто написав, записався чи заплатив. Поруч із кожним джерелом запишіть, скільки справжніх заявок і покупок воно дало за місяць.']],
+          ['5. Тримайте все в одній простій таблиці', ['Один рядок на місяць: джерело, заявки, клієнти, витрачені гроші й час. За два-три місяці стане чітко видно, що заслуговує на більше уваги.']],
+          ['6. Робіть більше того, що працює', ['Оберіть один-два найсильніші канали й покращуйте спершу їх. Новий канал пробуйте невеликим досвідом і порівнюйте за тією ж таблицею.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Покажи, звідки приходять мої клієнти і чого робити більше» — Vax додасть питання у форму, зробить окремі посилання й просту таблицю по місяцях і пояснить результати простими словами. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'make-website-load-faster-simple-fixes',
     date: '2026-12-04',
     t: {
