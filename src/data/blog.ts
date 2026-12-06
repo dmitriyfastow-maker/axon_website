@@ -14,6 +14,57 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'protect-business-accounts-website-simple-security',
+    date: '2026-12-06',
+    t: {
+      en: {
+        title: 'Protect your business accounts and website: a simple one-evening check', seo: 'How a small business can protect its accounts, social media and website: a simple security check without an IT specialist',
+        desc: 'A lost Instagram, email or website can stop a small business for weeks. Here is a simple check you can do in one evening — no IT specialist needed.',
+        body: [
+          ['Why it matters', ['For a small business, the email, social media profiles and website are where customers find you and write to you. Losing access to one of them means lost messages, lost orders and a lot of stress. Most problems can be prevented with a few simple habits.']],
+          ['1. Make a list of everything you use', ['Write down every account: email, social media, maps profile, website hosting, domain, payment service, booking tool. Next to each one, note who has access. You cannot protect what you do not know about.']],
+          ['2. Turn on two-step login everywhere', ['Two-step login (a code from an app or a security key in addition to the password) is the single most useful protection. Turn it on first for email — whoever controls the email can reset everything else.']],
+          ['3. Use a password manager', ['Different long passwords for every account, kept in a password manager, are safer and easier than one password you remember. Never send passwords in chats or keep them in notes on your phone.']],
+          ['4. Keep the domain and email in the business owner’s name', ['The domain and the main email should belong to you, not to a former employee or a freelancer. Check that recovery phone numbers and backup emails are current and yours.']],
+          ['5. Give the team their own access', ['Instead of sharing one login, add each person with their own access and only the rights they need. When someone leaves, remove their access the same day.']],
+          ['6. Have a backup of what matters', ['Make sure the website, customer list and important files have a fresh copy you can restore. Check once that restoring really works — a backup nobody has tested is only a hope.']],
+          ['7. Learn the signs of a fake message', ['Messages like “your account will be blocked, log in here” are the most common way accounts are stolen. Open the service yourself from the app or a bookmark instead of clicking links in such messages.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Help me check the security of my business accounts and website” — Vax will make the list with you, explain step by step where to turn on protection and help you set up regular copies of what matters. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Как защитить аккаунты и сайт бизнеса: простая проверка за один вечер', seo: 'Как малому бизнесу защитить аккаунты, соцсети и сайт: простая проверка безопасности без айтишника',
+        desc: 'Потерянный Instagram, почта или сайт могут остановить малый бизнес на недели. Простая проверка, которую можно сделать за один вечер — без айтишника.',
+        body: [
+          ['Почему это важно', ['Для малого бизнеса почта, соцсети и сайт — это место, где клиенты вас находят и пишут вам. Потерять доступ к чему-то из этого — значит потерять сообщения, заказы и много нервов. Большинство проблем можно предотвратить несколькими простыми привычками.']],
+          ['1. Составьте список всего, чем пользуетесь', ['Запишите все аккаунты: почта, соцсети, карточка на картах, хостинг сайта, домен, платёжный сервис, сервис записи. Рядом с каждым — у кого есть доступ. Нельзя защитить то, о чём не знаешь.']],
+          ['2. Включите вход в два шага везде', ['Вход в два шага (код из приложения или ключ безопасности вдобавок к паролю) — самая полезная защита. Начните с почты: кто управляет почтой, тот может восстановить всё остальное.']],
+          ['3. Пользуйтесь менеджером паролей', ['Разные длинные пароли для каждого аккаунта в менеджере паролей — надёжнее и проще, чем один запомненный пароль. Никогда не отправляйте пароли в чатах и не храните их в заметках телефона.']],
+          ['4. Домен и почта — на имя владельца', ['Домен и главная почта должны принадлежать вам, а не бывшему сотруднику или фрилансеру. Проверьте, что номера и запасные адреса для восстановления актуальные и ваши.']],
+          ['5. Дайте команде свой доступ', ['Вместо одного общего входа добавьте каждого человека с его собственным доступом и только нужными правами. Когда кто-то уходит — уберите его доступ в тот же день.']],
+          ['6. Держите копию важного', ['Убедитесь, что у сайта, списка клиентов и важных файлов есть свежая копия, из которой можно восстановиться. Один раз проверьте, что восстановление правда работает — непроверенная копия это только надежда.']],
+          ['7. Узнавайте поддельные сообщения', ['Сообщения вроде «ваш аккаунт заблокируют, войдите здесь» — самый частый способ украсть аккаунт. Открывайте сервис сами из приложения или закладки, а не по ссылке из такого сообщения.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Помоги проверить безопасность аккаунтов и сайта моего бизнеса» — Vax составит с вами список, по шагам объяснит, где включить защиту, и поможет наладить регулярные копии важного. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Як захистити акаунти й сайт бізнесу: проста перевірка за один вечір', seo: 'Як малому бізнесу захистити акаунти, соцмережі й сайт: проста перевірка безпеки без айтішника',
+        desc: 'Втрачений Instagram, пошта чи сайт можуть зупинити малий бізнес на тижні. Проста перевірка, яку можна зробити за один вечір — без айтішника.',
+        body: [
+          ['Чому це важливо', ['Для малого бізнесу пошта, соцмережі й сайт — це місце, де клієнти вас знаходять і пишуть вам. Втратити доступ до чогось із цього — означає втратити повідомлення, замовлення й багато нервів. Більшість проблем можна попередити кількома простими звичками.']],
+          ['1. Складіть список усього, чим користуєтеся', ['Запишіть усі акаунти: пошта, соцмережі, картка на картах, хостинг сайту, домен, платіжний сервіс, сервіс запису. Поруч із кожним — у кого є доступ. Не можна захистити те, про що не знаєш.']],
+          ['2. Увімкніть вхід у два кроки всюди', ['Вхід у два кроки (код із застосунку або ключ безпеки на додачу до пароля) — найкорисніший захист. Почніть із пошти: хто керує поштою, той може відновити все інше.']],
+          ['3. Користуйтеся менеджером паролів', ['Різні довгі паролі для кожного акаунта в менеджері паролів — надійніше й простіше, ніж один запам’ятований пароль. Ніколи не надсилайте паролі в чатах і не зберігайте їх у нотатках телефона.']],
+          ['4. Домен і пошта — на ім’я власника', ['Домен і головна пошта мають належати вам, а не колишньому працівнику чи фрилансеру. Перевірте, що номери й запасні адреси для відновлення актуальні й ваші.']],
+          ['5. Дайте команді власний доступ', ['Замість одного спільного входу додайте кожну людину з її власним доступом і лише потрібними правами. Коли хтось іде — заберіть його доступ того ж дня.']],
+          ['6. Тримайте копію важливого', ['Переконайтеся, що сайт, список клієнтів і важливі файли мають свіжу копію, з якої можна відновитися. Один раз перевірте, що відновлення справді працює — неперевірена копія це лише надія.']],
+          ['7. Розпізнавайте підроблені повідомлення', ['Повідомлення на кшталт «ваш акаунт заблокують, увійдіть тут» — найчастіший спосіб украсти акаунт. Відкривайте сервіс самі із застосунку чи закладки, а не за посиланням із такого повідомлення.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Допоможи перевірити безпеку акаунтів і сайту мого бізнесу» — Vax складе з вами список, покроково пояснить, де увімкнути захист, і допоможе налагодити регулярні копії важливого. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'where-customers-come-from-simple-tracking',
     date: '2026-12-05',
     t: {
