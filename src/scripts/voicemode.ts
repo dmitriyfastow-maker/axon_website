@@ -643,6 +643,7 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
       r.addEventListener('dataavailable', h);
       try { r.requestData(); } catch { r.removeEventListener('dataavailable', h); ok(null); }
     });
+    let speechAt = 0;
     let specAt = 0, specText = '', specDone = false, doneNow = false;
     // 04.12 (Dmitry: «stops listening too early and interrupts — let the person finish calmly»): the turn ends only after
     // 2.0 s of quiet (05.12; was 1.6); if the words heard so far clearly break off («…и», «…потому что», «…для», «э-э», a comma) it waits
@@ -672,7 +673,7 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
       const thr = Math.max(3, Math.min((noise / Math.max(1, n)) * 2.6 + 1.6, floor * 2.4 + 1.6));
       const loud = rms > thr && (!spoke || rms > peak * 0.08);
       (window as any).__vxVM = { rms: Math.round(rms * 10) / 10, thr: Math.round(thr * 10) / 10, floor: Math.round(floor * 10) / 10, spoke, ac: mic?.state, q: spoke && quiet ? now - quiet : 0, voiced, spec: !!spec, sd: specDone, st: specText.slice(-40) };
-      if (loud) { lastLoud = performance.now(); if (!spoke) { set('hear'); if (!me.textContent) me.textContent = '…'; } spoke = true; quiet = 0; spec = null; specText = ''; specDone = false; hideWait(); voiced += 60; peak = Math.max(peak * 0.995, rms); }
+      if (loud) { lastLoud = performance.now(); if (!spoke) { speechAt = now; set('hear'); if (!me.textContent) me.textContent = '…'; } spoke = true; quiet = 0; spec = null; specText = ''; specDone = false; hideWait(); voiced += 60; peak = Math.max(peak * 0.995, rms); }
       else if (spoke) {
         quiet ||= now;
         const q = now - quiet;
@@ -684,7 +685,9 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
         if (q > 350 && voiced >= 650) { wait.hidden = false; waitBar.style.setProperty('--w', String(Math.max(0, 1 - q / need))); }
         if (q > need || (q > 2000 && spec && specDone && !open2(specText)) || doneNow) { clearInterval(iv); hideWait(); r.stop(); }
       }
-      if (now - start > 30000 || (!spoke && now - start > 30000)) { clearInterval(iv); r.stop(); }
+      // 06.12: the limit counts from the first word (it counted from the start of listening, so thinking 10 s and then
+      // talking 25 s was cut mid-phrase): up to 60 s of talking; 30 s of nobody talking just restarts the recorder.
+      if ((spoke && now - (speechAt || now) > 60000) || (!spoke && now - start > 30000)) { clearInterval(iv); r.stop(); }
     }, 60);
     r.onstop = async () => {
       src.disconnect(); hideWait();
