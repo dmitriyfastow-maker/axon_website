@@ -405,7 +405,27 @@ const ico = {
     return S.chats.flatMap((c) => (c.msgs || []).flatMap((m, i) => (artKind(m) ? [{ id: `g${c.id}-${i}`, chat: c.id, kind: artKind(m), title: artTitle(m), url: m.site?.url, ref: m }] : [])));
   }
   let closed = new Set<number>(); try { closed = new Set(JSON.parse(localStorage.getItem('vaxo_ws_closed') || '[]')); } catch {}
-  const keepClosed = () => { try { localStorage.setItem('vaxo_ws_closed', JSON.stringify([...closed])); } catch {} };
+  let popen = new Set<number>(); try { popen = new Set(JSON.parse(localStorage.getItem('vaxo_ws_popen') || '[]')); } catch {}
+  const keepClosed = () => { try { localStorage.setItem('vaxo_ws_closed', JSON.stringify([...closed])); localStorage.setItem('vaxo_ws_popen', JSON.stringify([...popen])); } catch {} };
+  // 06.12 (Дмитрий): «Проекты» и «Разговоры» сворачиваются целиком, закреплённые разговоры сверху, длинный список проектов —
+  // первые 5 и «Ещё». Состояние — в этом браузере. Разговоры без проекта больше не теряются под проектами.
+  let secs: Record<string, boolean> = {}; try { secs = JSON.parse(localStorage.getItem('vaxo_ws_secs') || '{}'); } catch {}
+  let pinnedChats = new Set<number>(); try { pinnedChats = new Set(JSON.parse(localStorage.getItem('vaxo_ws_pinchats') || '[]')); } catch {}
+  const keepSecs = () => { try { localStorage.setItem('vaxo_ws_secs', JSON.stringify(secs)); localStorage.setItem('vaxo_ws_pinchats', JSON.stringify([...pinnedChats])); } catch {} };
+  let showAllProj = false;
+  const PROJ_SHOWN = 5;
+  const SX = ({
+    ru: { p: 'Проекты', c: 'Разговоры', pin: 'Закреплённые', more: 'Ещё проектов', less: 'Показать меньше', pinC: 'Закрепить', unpinC: 'Открепить', pdf: 'Скачать PDF', word: 'Скачать Word (.doc)', txt: 'Скопировать весь разговор', you: 'Вы', load: 'Готовлю файл…' },
+    ua: { p: 'Проєкти', c: 'Розмови', pin: 'Закріплені', more: 'Ще проєктів', less: 'Показати менше', pinC: 'Закріпити', unpinC: 'Відкріпити', pdf: 'Завантажити PDF', word: 'Завантажити Word (.doc)', txt: 'Скопіювати всю розмову', you: 'Ви', load: 'Готую файл…' },
+    en: { p: 'Projects', c: 'Chats', pin: 'Pinned', more: 'More projects', less: 'Show less', pinC: 'Pin', unpinC: 'Unpin', pdf: 'Download PDF', word: 'Download Word (.doc)', txt: 'Copy the whole chat', you: 'You', load: 'Preparing the file…' },
+  } as Record<string, Record<string, string>>)[lang] || ({} as Record<string, string>);
+  function secHead(key: string, label: string, n: number) {
+    const shut = !!secs[key], b = btn('sech' + (shut ? ' shut' : ''), '', () => { secs[key] = !shut; keepSecs(); drawChats(); });
+    b.setAttribute('aria-expanded', String(!shut));
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    b.append(el('span', '', label), el('i', 'cnt', String(n)));
+    return b;
+  }
 
   // A small menu next to a button: a list of actions, closes on any outside click.
   let menuEl: HTMLElement | null = null;
@@ -439,12 +459,14 @@ const ico = {
     };
     const known = new Set(S.projects.map((p) => p.id));
     const groups: { p: Proj | null; chats: Chat[] }[] = [...S.projects.map((p) => ({ p, chats: S.chats.filter((c) => c.project === p.id) })), { p: null, chats: S.chats.filter((c) => !c.project || !known.has(c.project)) }];
-    for (const g of groups) {
-      if (!g.p && !g.chats.length) continue;
+    const drawGroup = (g: { p: Proj | null; chats: Chat[] }, into: HTMLElement) => {
+      if (!g.p && !g.chats.length) return;
       const sec = el('div', 'proj');
       if (g.p) {
-        const p = g.p, open = !closed.has(p.id), head = el('div', 'phead');
-        const car = btn('car2' + (open ? '' : ' shut'), '', () => { if (open) closed.add(p.id); else closed.delete(p.id); keepClosed(); drawChats(); }); car.setAttribute('aria-label', open ? T.fold : T.unfold); car.title = open ? T.fold : T.unfold; car.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        // 06.12: when there are more than 3 projects, only their names show; the current one and those opened by hand unfold.
+        const p = g.p, many = S.projects.length > 3, isCur = (S.proj?.id ?? S.chats.find((c) => c.id === S.cur)?.project) === p.id;
+        const open = !closed.has(p.id) && (!many || isCur || popen.has(p.id)), head = el('div', 'phead');
+        const car = btn('car2' + (open ? '' : ' shut'), '', () => { if (open) { closed.add(p.id); popen.delete(p.id); } else { closed.delete(p.id); popen.add(p.id); } keepClosed(); drawChats(); }); car.setAttribute('aria-label', open ? T.fold : T.unfold); car.title = open ? T.fold : T.unfold; car.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
         const t = btn('ptitle' + (S.proj?.id === p.id && !S.cur ? ' on' : ''), '', () => { side(false); openSeq++; S.cur = 0; S.msgs = []; S.pendingProject = p.id; drawEmpty(); openProject(p.id, 'home').then(() => drawChats()); });
         t.append(el('span', 'pn', clean(p.name)), el('i', 'cnt', String(g.chats.length)));
         head.append(car);
@@ -453,7 +475,6 @@ const ico = {
         if (open) for (const c of g.chats) sec.append(chatNode(c));
         if (open && !g.chats.length) sec.append(btn('pempty', T.projEmpty, () => { side(false); S.pendingProject = p.id; fresh(); }));
       } else {
-        if (S.projects.length) sec.append(el('div', 'phead plain', T.noProj));
         for (const c of g.chats) sec.append(chatNode(c));
       }
       // Drop a chat on a project (or on «Without a project») to move it there.
@@ -461,7 +482,28 @@ const ico = {
       sec.ondragover = (e) => { if (e.dataTransfer?.types.includes('text/vx-chat')) { e.preventDefault(); sec.classList.add('drop'); } };
       sec.ondragleave = () => sec.classList.remove('drop');
       sec.ondrop = async (e) => { e.preventDefault(); sec.classList.remove('drop'); nav.classList.remove('dnd'); const c = S.chats.find((x) => String(x.id) === e.dataTransfer?.getData('text/vx-chat')); if (c && (c.project ?? null) !== target) { if (target) closed.delete(target); await moveChat(c, target); drawChats(); } };
-      nav.append(sec);
+      into.append(sec);
+    };
+    // Закреплённые разговоры — сверху, где бы они ни лежали.
+    const pins = S.chats.filter((c) => pinnedChats.has(c.id));
+    if (pins.length) {
+      nav.append(secHead('pin', SX.pin, pins.length));
+      if (!secs.pin) { const s2 = el('div', 'proj pins'); pins.forEach((c) => s2.append(chatNode(c))); nav.append(s2); }
+    }
+    const pg = groups.filter((g) => g.p), loose = groups[groups.length - 1];
+    if (pg.length) {
+      nav.append(secHead('proj', SX.p, pg.length));
+      if (!secs.proj) {
+        const curP = S.proj?.id ?? S.chats.find((c) => c.id === S.cur)?.project;
+        const shown = showAllProj || pg.length <= PROJ_SHOWN + 1 ? pg : pg.filter((g, k) => k < PROJ_SHOWN || g.p!.id === curP);
+        shown.forEach((g) => drawGroup(g, nav));
+        if (pg.length > PROJ_SHOWN + 1) nav.append(btn('pmore', showAllProj ? SX.less : `${SX.more}: ${pg.length - shown.length}`, () => { showAllProj = !showAllProj; drawChats(); }));
+      }
+    }
+    const looseG = { p: null, chats: loose.chats.filter((c) => !pinnedChats.has(c.id)) };
+    if (looseG.chats.length) {
+      if (pg.length || pins.length) nav.append(secHead('chats', SX.c, looseG.chats.length));
+      if (!secs.chats || !(pg.length || pins.length)) drawGroup(looseG, nav);
     }
     if (S.projects.length && !groups[groups.length - 1].chats.length) { const z = el('div', 'proj nodrop'); z.append(el('div', 'phead plain', T.noProj)); z.ondragover = (e) => { e.preventDefault(); z.classList.add('drop'); }; z.ondragleave = () => z.classList.remove('drop'); z.ondrop = async (e) => { e.preventDefault(); z.classList.remove('drop'); const c = S.chats.find((x) => String(x.id) === e.dataTransfer?.getData('text/vx-chat')); if (c?.project) { await moveChat(c, null); drawChats(); } }; nav.append(z); }
     if (!S.chats.length && !S.projects.length) nav.append(el('small', '', T.noChats));
@@ -499,7 +541,7 @@ const ico = {
   async function moveChat(c: Chat, proj: number | null) {
     c.project = proj ?? undefined;
     if (S.signed) await post(`/api/ws/chat/${c.id}/move`, { project: proj ?? 0 }); else saveGuest();
-    if (proj) { closed.delete(proj); keepClosed(); }
+    if (proj) { closed.delete(proj); popen.add(proj); keepClosed(); }
     drawChats();
   }
   async function shareChat(c: Chat, off = false) {
@@ -509,11 +551,35 @@ const ico = {
     if (off) { toast(T.share.stopped); return; }
     await copyText(`${location.origin}/c/${d.token}`); toast(T.share.copied);
   }
+  // 06.12: как в Gemini — разговор целиком в PDF (печать → «Сохранить как PDF»), в Word или в буфер обмена.
+  async function exportChat(c: Chat, kind: 'pdf' | 'doc' | 'txt') {
+    let msgs: Msg[] = c.id === S.cur ? S.msgs : c.msgs || [];
+    if (S.signed && c.id !== S.cur) { toast(SX.load); const d = await (await fetch('/api/ws/chat/' + c.id)).json().catch(() => null); msgs = d?.msgs || []; }
+    const title = clean(c.title) || 'Vaxo';
+    const who = (m: Msg) => (m.role === 'user' ? SX.you : 'Vax');
+    const body = (m: Msg) => plain(m.content) || (artTitle(m) ? `[${artTitle(m)}]` : '');
+    if (kind === 'txt') { await copyText(`${title}\n\n` + msgs.map((m) => `${who(m)}:\n${body(m)}`).join('\n\n')); toast(T.copied); return; }
+    const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const html = `<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><title>${esc(title)}</title><style>body{font:15px/1.55 -apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#111;max-width:720px;margin:32px auto;padding:0 20px}h1{font-size:22px;margin:0 0 4px}small{color:#666}.m{margin:18px 0;page-break-inside:avoid}.m b{display:block;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#a15c00;margin-bottom:4px}.m.me b{color:#555}.m div{white-space:normal}pre,code{white-space:pre-wrap;font-size:13px}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 6px}img{max-width:100%}</style></head><body><h1>${esc(title)}</h1><small>Vaxo · ${new Date().toLocaleDateString(lang)}</small>` +
+      msgs.map((m) => `<div class="m${m.role === 'user' ? ' me' : ''}"><b>${who(m)}</b><div>${m.role === 'user' ? esc(body(m)).replace(/\n/g, '<br>') : md(body(m))}</div></div>`).join('') + '</body></html>';
+    const name = title.replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 60) || 'vaxo-chat';
+    if (kind === 'doc') {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + html], { type: 'application/msword' })); a.download = name + '.doc'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return;
+    }
+    const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0';
+    document.body.append(f);
+    const w = f.contentWindow!; w.document.open(); w.document.write(html); w.document.close();
+    setTimeout(() => { try { w.focus(); w.print(); } finally { setTimeout(() => f.remove(), 60000); } }, 300);
+  }
   function chatMenu(c: Chat, at: HTMLElement) {
     menu(at, [
+      [pinnedChats.has(c.id) ? SX.unpinC : SX.pinC, () => { if (pinnedChats.has(c.id)) pinnedChats.delete(c.id); else { pinnedChats.add(c.id); secs.pin = false; } keepSecs(); drawChats(); }],
       [T.share.menu, () => shareChat(c)],
       [T.share.off, () => shareChat(c, true)],
       [T.rename, async () => { const t = (prompt(T.rename, c.title) || '').trim().slice(0, 60); if (!t) return; c.title = t; if (S.signed) await post(`/api/ws/chat/${c.id}/rename`, { title: t }); else saveGuest(); drawChats(); }],
+      [SX.pdf, () => exportChat(c, 'pdf')],
+      [SX.word, () => exportChat(c, 'doc')],
+      [SX.txt, () => exportChat(c, 'txt')],
       [T.moveTo + '…', () => menu(at, [...S.projects.filter((p) => p.id !== c.project).map((p) => [p.name, () => moveChat(c, p.id)] as [string, () => void]), ...(c.project ? [[T.noProj, () => moveChat(c, null)] as [string, () => void]] : []), [T.newProj, async () => { const p = await newProject(); if (p) moveChat(c, p.id); }]])],
       [T.del, async () => { if (!confirm(T.delQ)) return; if (S.signed) await post('/api/ws/chat/' + c.id, {}); S.chats = S.chats.filter((x) => x.id !== c.id); S.objects = S.objects.filter((o) => o.chat !== c.id); saveGuest(); if (S.cur === c.id) fresh(); else drawChats(); }],
     ]);
@@ -1050,7 +1116,7 @@ const ico = {
           let pj = S.projects.find((x) => x.id === d.project.id);
           if (!pj) { pj = { id: d.project.id, name: d.project.name, biz: d.project.biz }; S.projects.push(pj); } else pj.biz = d.project.biz;
           const ch = S.chats.find((c) => c.id === S.cur); if (ch) ch.project = pj.id;
-          closed.delete(pj.id); keepClosed();
+          closed.delete(pj.id); popen.add(pj.id); keepClosed();
           await useProject(pj.id);
         }
         baseTier = d.tier === 'base' && (!S.plan || S.plan === 'start');
@@ -3186,6 +3252,14 @@ const ico = {
   .wsp .addp:hover { color: var(--ink); border-color: var(--ink); }
   .wsp .mapbtn { margin-top: 6px; }
   .wsp .proj { display: grid; gap: 1px; margin-bottom: 6px; }
+  .wsp .sech { display: flex; align-items: center; gap: 6px; width: 100%; margin: 10px 0 2px; padding: 6px 8px; border: 0; border-radius: 8px; background: none; color: var(--mut); font: inherit; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; text-align: left; }
+  .wsp .chats > .sech { position: sticky; top: 0; z-index: 2; background: var(--surf); }
+  .wsp .sech:hover { background: var(--hov, rgba(127,127,127,.12)); color: var(--txt, inherit); }
+  .wsp .sech svg { transition: transform .18s ease; flex: none; }
+  .wsp .sech.shut svg { transform: rotate(-90deg); }
+  .wsp .sech .cnt { margin-left: auto; font-style: normal; font-weight: 500; letter-spacing: 0; opacity: .8; }
+  .wsp .pmore { display: block; width: 100%; margin: 2px 0 6px; padding: 6px 8px 6px 30px; border: 0; background: none; color: var(--accText); font: inherit; font-size: 13px; text-align: left; cursor: pointer; border-radius: 8px; }
+  .wsp .pmore:hover { background: var(--hov, rgba(127,127,127,.12)); }
   .wsp .phead { display: flex; align-items: center; gap: 2px; }
   .wsp .phead.plain { padding: 8px 8px 2px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
   .wsp .ptitle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; background: none; border: 0; border-radius: 8px; padding: 7px 8px; font-size: 14px; font-weight: 600; cursor: pointer; text-align: left; color: var(--ink); }
