@@ -281,6 +281,7 @@ const ico = {
   import { initTheme } from '../scripts/theme';
   import { md, chatMd } from '../scripts/md';
   import type { ToolSpec } from '../../worker/toolcore';
+  import { storageShim } from '../../worker/appstore';
 
   type R = Record<string, any>;
   type Doc = { title: string; body: string; app?: boolean };
@@ -672,6 +673,9 @@ const ico = {
     for (const [name, chats] of groups) {
       if (!chats.length && name === T.noProj) continue;
       const col = el('div', 'mcol'); col.append(el('h3', '', name), el('small', '', `${chats.length} · ${new Set(objs.filter((o) => chats.some((c) => c.id === o.chat)).map((o) => o.chat + '|' + o.kind + '|' + (o.url || o.title || o.id))).size}`));
+      // 05.12: a project made from a site has no chats yet — show the way in, not «0 · 0»
+      const pr = S.projects.find((x) => x.name === name);
+      if (!chats.length && pr) { const card = el('div', 'mcard'); card.append(btn('mct', (({ ru: 'Открыть проект →', ua: 'Відкрити проєкт →' } as R)[lang] || 'Open the project →'), () => { dlg.close(); openSeq++; S.cur = 0; S.msgs = []; S.pendingProject = pr.id; drawEmpty(); openProject(pr.id, 'home').then(() => drawChats()); })); col.append(card); }
       for (const c of chats) {
         const card = el('div', 'mcard');
         card.append(btn('mct', c.title, () => { dlg.close(); openChat(c.id); }));
@@ -936,13 +940,14 @@ const ico = {
   }
 
   /* ---------- VAX Core-1: the task card — the same server task the voice panel and the city show ---------- */
-  const TK = (({ ru: { understand: 'Понять задачу', write: 'Написать', photos: 'Подобрать фото', publish: 'Опубликовать', check: 'Проверить результат', change: 'Внести изменения', save: 'Сохранить версию', code: 'Написать код', assemble: 'Собрать', build: 'Собрать инструмент', draw: 'Нарисовать', brief: 'Подготовить бриф', handoff: 'Передать в производство', done: 'Готово и проверено', failed: 'Не получилось', waiting: 'Ждёт вашего решения', running: 'В работе', cut: 'Прервано', again: '↻ Продолжить', steps: 'Шаги', why: { promise: 'был только текст без результата', cut: 'результат оборвался', 'no change': 'изменение не применилось', 'no page': 'нет сайта в Vaxo', cannot: 'этого нельзя сделать здесь', interrupted: 'связь или сервер прервались', cancelled: 'отменено вами' } },
-    ua: { understand: 'Зрозуміти завдання', write: 'Написати', photos: 'Підібрати фото', publish: 'Опублікувати', check: 'Перевірити результат', change: 'Внести зміни', save: 'Зберегти версію', code: 'Написати код', assemble: 'Зібрати', build: 'Зібрати інструмент', draw: 'Намалювати', brief: 'Підготувати бриф', handoff: 'Передати у виробництво', done: 'Готово й перевірено', failed: 'Не вийшло', waiting: 'Чекає вашого рішення', running: 'У роботі', cut: 'Перервано', again: '↻ Продовжити', steps: 'Кроки', why: { promise: 'був лише текст без результату', cut: 'результат обірвався', 'no change': 'зміна не застосувалася', 'no page': 'немає сайту у Vaxo', cannot: 'цього не можна зробити тут', interrupted: 'звʼязок або сервер перервалися' } } } as R)[lang]) || { understand: 'Understand the task', write: 'Write', photos: 'Pick photos', publish: 'Publish', check: 'Check the result', change: 'Make the change', save: 'Save a version', code: 'Write the code', assemble: 'Assemble', build: 'Build the tool', draw: 'Draw', brief: 'Prepare the brief', handoff: 'Hand over to production', done: 'Done and checked', failed: 'Did not work', waiting: 'Waits for your decision', running: 'In progress', cut: 'Interrupted', again: '↻ Continue', steps: 'Steps', why: { promise: 'there was only text, no result', cut: 'the result was cut off', 'no change': 'the change did not apply', 'no page': 'no site in Vaxo', cannot: 'this cannot be done here', interrupted: 'the connection or the server dropped' } };
+  const TK = (({ ru: { understand: 'Понять задачу', write: 'Написать', photos: 'Подобрать фото', publish: 'Опубликовать', check: 'Проверить результат', change: 'Внести изменения', save: 'Сохранить версию', code: 'Написать код', assemble: 'Собрать', build: 'Собрать инструмент', draw: 'Нарисовать', brief: 'Подготовить бриф', handoff: 'Передать в производство', done: 'Готово и проверено', failed: 'Не получилось', waiting: 'Ждёт вашего решения', running: 'В работе', cut: 'Прервано', again: '↻ Продолжить', steps: 'Шаги', why: { promise: 'был только текст без результата', cut: 'результат оборвался', 'no change': 'изменение не применилось', 'no page': 'нет сайта в Vaxo', cannot: 'этого нельзя сделать здесь', interrupted: 'связь или сервер прервались', cancelled: 'отменено вами', run: 'при проверке запуска нашлась ошибка — откройте результат, Vax исправит', 'strong down': 'сильная модель была недоступна' } },
+    ua: { understand: 'Зрозуміти завдання', write: 'Написати', photos: 'Підібрати фото', publish: 'Опублікувати', check: 'Перевірити результат', change: 'Внести зміни', save: 'Зберегти версію', code: 'Написати код', assemble: 'Зібрати', build: 'Зібрати інструмент', draw: 'Намалювати', brief: 'Підготувати бриф', handoff: 'Передати у виробництво', done: 'Готово й перевірено', failed: 'Не вийшло', waiting: 'Чекає вашого рішення', running: 'У роботі', cut: 'Перервано', again: '↻ Продовжити', steps: 'Кроки', why: { promise: 'був лише текст без результату', cut: 'результат обірвався', 'no change': 'зміна не застосувалася', 'no page': 'немає сайту у Vaxo', cannot: 'цього не можна зробити тут', interrupted: 'звʼязок або сервер перервалися', cancelled: 'скасовано вами', run: 'під час перевірки запуску знайшлася помилка — відкрийте результат, Vax виправить', 'strong down': 'сильна модель була недоступна' } } } as R)[lang]) || { understand: 'Understand the task', write: 'Write', photos: 'Pick photos', publish: 'Publish', check: 'Check the result', change: 'Make the change', save: 'Save a version', code: 'Write the code', assemble: 'Assemble', build: 'Build the tool', draw: 'Draw', brief: 'Prepare the brief', handoff: 'Hand over to production', done: 'Done and checked', failed: 'Did not work', waiting: 'Waits for your decision', running: 'In progress', cut: 'Interrupted', again: '↻ Continue', steps: 'Steps', why: { promise: 'there was only text, no result', cut: 'the result was cut off', 'no change': 'the change did not apply', 'no page': 'no site in Vaxo', cannot: 'this cannot be done here', interrupted: 'the connection or the server dropped', cancelled: 'cancelled by you', run: 'the start check found an error — open the result and Vax will fix it', 'strong down': 'the strong model was down' } };
   function taskCard(t: VTask) {
     const st = t.note === 'interrupted' ? 'cut' : t.status;
     const box = el('details', 'tcard t-' + st);
     const sum = el('summary', '');
-    const why = t.status === 'failed' && t.note ? ` — ${(TK.why as R)[t.note] || t.note}` : '';
+    const nk = t.note && /^run:/.test(t.note) ? 'run' : t.note; // 05.12: never the raw technical text («run: SecurityError…»)
+    const why = t.status === 'failed' && nk ? ` — ${(TK.why as R)[nk] || ((TK.why as R).run && /error|Error|undefined|null/.test(nk) ? (TK.why as R).run : nk)}` : '';
     sum.append(el('span', 'tdot'), el('b', '', (TK as R)[st] || st), el('span', 'tsteps', `${why} · ${t.steps.filter((x) => x.s === 'done').length}/${t.steps.length}`));
     const ol = el('ol', '');
     for (const x of t.steps) ol.append(el('li', 's-' + x.s, (x.s === 'done' ? '✓ ' : x.s === 'failed' ? '✕ ' : x.s === 'doing' ? '… ' : '○ ') + ((TK as R)[x.k] || x.k)));
@@ -1393,10 +1398,14 @@ const ico = {
     // Audit (27.11, real browser runs): a closed HTML can still crash on start. The page reports its own errors; on the
     // first one Vax says so and fixes it once by itself (the newest result only), otherwise a «Fix» button stays.
     const GUARD = '<scr' + 'ipt>(function(){var s=0;function r(m){if(s++>2)return;try{parent.postMessage({vxAppErr:String(m).slice(0,240)},"*")}catch(e){}}addEventListener("error",function(e){r(e.message||e.error)});addEventListener("unhandledrejection",function(e){r(e.reason)})})()</scr' + 'ipt>';
-    const run = () => { const b = m.doc!.body; f.srcdoc = /<head[^>]*>/i.test(b) ? b.replace(/<head[^>]*>/i, (h) => h + GUARD) : GUARD + b; };
+    // 05.12: the frame has no storage of its own — the shim gives the app one, and its records are kept here per result
+    const lsKey = 'vx_app_ls_' + (m.id || m.doc!.title.slice(0, 40));
+    const lsInit = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(lsKey) || '{}'); } catch { return {}; } };
+    const run = () => { const b = m.doc!.body, head = storageShim(lsInit()) + GUARD; f.srcdoc = /<head[^>]*>/i.test(b) ? b.replace(/<head[^>]*>/i, (h) => h + head) : head + b; };
     const errNote = el('div', 'apperr'); errNote.hidden = true;
     const onErr = (e: MessageEvent) => {
       if (!f.isConnected) { removeEventListener('message', onErr); return; }
+      if (e.source === f.contentWindow && typeof e.data?.vxAppLs === 'string') { try { localStorage.setItem(lsKey, e.data.vxAppLs); } catch { /* full */ } return; }
       if (e.source !== f.contentWindow || !e.data?.vxAppErr || !errNote.hidden) return;
       const err = String(e.data.vxAppErr);
       const fixQ = (({ ru: `В «${m.doc!.title}» ошибка при запуске: ${err}. Найди причину, исправь и пришли полную исправленную версию целиком.`, ua: `У «${m.doc!.title}» помилка під час запуску: ${err}. Знайди причину, виправ і надішли повну виправлену версію цілком.` } as R)[lang] || `«${m.doc!.title}» crashes on start: ${err}. Find the cause, fix it and send the full corrected version.`);
@@ -1836,7 +1845,9 @@ const ico = {
     if (k === 'memory') { openProf('memory'); return; }
     if (k === 'earn') { openProf('earn'); return; }
     // 19.11: only the CURRENT chat's project — never another business's site beside an unrelated chat.
-    const pid = S.proj?.id;
+    // 05.12: a link straight to the CRM (/app/#crm, a letter, the results map) with no chat open showed a site instead —
+    // now it opens that tab of the latest business project.
+    const pid = S.proj?.id ?? (PTABS.includes(k) && k !== 'site' ? [...S.projects].reverse().find((x) => x.biz)?.id : undefined);
     if (pid && PTABS.includes(k)) { openProject(pid, k); return; }
     if (k === 'partner') { openProf('earn'); return; }
     sitePanel();
@@ -2323,7 +2334,7 @@ const ico = {
     if (!S.signed) { openSign(); return; }
     if (!prof.open) prof.showModal();
     if (!ME.signedIn) await loadMe();
-    const tabs = ['plan', 'earn', 'memory', 'actions', ...((ME.projects || []).length ? ['projects'] : []), 'account'];
+    const tabs = ['plan', 'earn', 'memory', 'actions', ...((ME.projects || []).length || S.projects.length ? ['projects'] : []), 'account'];
     if (!tabs.includes(tab)) tab = 'plan';
     prof.classList.toggle('wide', tab === 'eye' || tab === 'memory'); // the eye needs room for the radar and the bars side by side
     $('[data-ptabs]').replaceChildren(...tabs.map((k) => { const b = btn(k === tab ? 'on' : '', T.pTabs[k], () => openProf(k)); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k === tab)); return b; }));
@@ -2544,7 +2555,22 @@ const ico = {
   }
   function projectsTab() {
     const box = el('div', 'pf');
-    for (const p of ME.projects as R[]) {
+    // 05.12: this tab showed only old orders («#25 Ваша задача · 0%») while the sidebar had a dozen projects. Now it is
+    // the same projects as in the sidebar — chats, things made, one tap to open — and the orders below them.
+    const PT = (({ ru: { h: 'Ваши проекты', p: 'Те же проекты, что в меню слева. Откройте — и продолжайте с того места, где остановились.', open: 'Открыть', chats: 'разговоров', made: 'результатов', site: 'есть сайт и CRM', orders: 'Заказы' }, ua: { h: 'Ваші проєкти', p: 'Ті самі проєкти, що в меню ліворуч. Відкрийте — і продовжуйте з того місця, де зупинилися.', open: 'Відкрити', chats: 'розмов', made: 'результатів', site: 'є сайт і CRM', orders: 'Замовлення' } } as R)[lang]) || { h: 'Your projects', p: 'The same projects as in the left menu. Open one and carry on where you stopped.', open: 'Open', chats: 'chats', made: 'results', site: 'has a site and CRM', orders: 'Orders' };
+    if (S.projects.length) {
+      box.append(el('h3', '', PT.h), el('p', 'hint', PT.p));
+      const objs = objectsOf();
+      for (const p of S.projects) {
+        const chats = S.chats.filter((c) => c.project === p.id), made = objs.filter((o) => chats.some((c) => c.id === o.chat)).length;
+        const c = el('section', 'blk prow'), txt = el('div');
+        txt.append(el('b', '', p.name), el('small', 'hint', [`${chats.length} ${PT.chats}`, made ? `${made} ${PT.made}` : '', p.biz ? PT.site : ''].filter(Boolean).join(' · ')));
+        c.append(txt, btn('sec', PT.open + ' →', () => { prof.close(); if (chats.length) openChat(chats[0].id); else { openSeq++; S.cur = 0; S.msgs = []; S.pendingProject = p.id; drawEmpty(); openProject(p.id, 'home').then(() => drawChats()); } }));
+        box.append(c);
+      }
+    }
+    if ((ME.projects || []).length) box.append(el('h3', '', PT.orders));
+    for (const p of (ME.projects || []) as R[]) {
       const won = p.status === 'won', key = won ? (p.stage || 'work') : p.status, pct = won ? (p.stage === 'delivered' ? 100 : (p.progress ?? 0)) : 0;
       const c = el('section', 'blk');
       c.append(el('small', '', `#${p.id}`), el('h3', '', projTitle(p)), el('p', 'hint', [CT.next[key] && `${CT.nextStep}: ${CT.next[key]}`, `${CT.progress} ${pct}%`].filter(Boolean).join(' · ')));
@@ -2734,9 +2760,18 @@ const ico = {
   root.querySelectorAll<HTMLButtonElement>('[data-panel]').forEach((b) => (b.onclick = () => panel(b.dataset.panel!)));
   root.querySelectorAll<HTMLButtonElement>('[data-prof]').forEach((b) => (b.onclick = () => { side(false); openProf(b.dataset.prof!); }));
   // 21.11: «Всевидящее око» opens the city of your projects (3D): chats are buildings, projects districts, the HQ is you.
+  // 05.12 (Dmitry: «the Eye glitches»): a click showed nothing for seconds and a second click opened the city twice.
+  // Now: an instant «opening…» on the button, one city at a time, and the 3D code is fetched ahead while the workspace idles.
+  let cityBusy = false;
+  const cityMod = () => import('../scripts/city');
+  setTimeout(() => { if (S.signed) ('requestIdleCallback' in window ? (window as any).requestIdleCallback : setTimeout)(() => cityMod().catch(() => {})); }, 4000);
   async function openCityView() {
     if (!S.signed) { openSign(); return; }
-    const [m, d] = await Promise.all([import('../scripts/city'), fetch(`/api/ws/eye?lang=${lang}`).then((r) => r.json()).catch(() => null)]);
+    if (cityBusy || document.querySelector('dialog.vxc')) return;
+    cityBusy = true;
+    const btns = [...root.querySelectorAll<HTMLElement>('[data-city]')];
+    btns.forEach((x) => { x.setAttribute('aria-busy', 'true'); x.classList.add('busy'); });
+    const [m, d] = await Promise.all([cityMod(), fetch(`/api/ws/eye?lang=${lang}`).then((r) => r.json()).catch(() => null)]).finally(() => { cityBusy = false; btns.forEach((x) => { x.removeAttribute('aria-busy'); x.classList.remove('busy'); }); });
     if (!d?.ok) { toast(T.err); return; }
     m.openCity({
       lang, data: d, level: G ? { n: G.level, name: (T.game?.names || [])[G.level - 1] || '', xp: G.xp } : undefined,
@@ -3232,6 +3267,13 @@ const ico = {
   .wsp .mcol { flex: 0 0 280px; display: grid; gap: 8px; background: var(--surf); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
   .wsp .mcol h3 { margin: 0; font-size: 15px; }
   .wsp .mcol > small { color: var(--mut); font-size: 12px; margin-top: -6px; }
+  .wsp .blk.prow, .prow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .prow > div { display: grid; gap: 3px; min-width: 0; }
+  [data-city].busy { opacity: .7; cursor: progress; }
+  [data-city].busy::after { content: ''; width: 12px; height: 12px; margin-left: auto; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: vxspin .8s linear infinite; }
+  @keyframes vxspin { to { transform: rotate(360deg); } }
+  .prow b { overflow-wrap: anywhere; }
+  .prow > button { flex: none; white-space: nowrap; }
   .wsp .mcard { display: grid; gap: 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
   .wsp .mct { background: none; border: 0; padding: 0; text-align: left; font: 600 14px var(--font); color: var(--ink); cursor: pointer; }
   .wsp .chips2 { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -3571,7 +3613,8 @@ const ico = {
   .tcard summary::-webkit-details-marker { display: none; }
   .tcard .tdot { width: 8px; height: 8px; border-radius: 50%; background: #9aa0a6; flex: none; }
   .tcard.t-done .tdot { background: #2e9e5b; } .tcard.t-failed .tdot, .tcard.t-cut .tdot { background: #d64545; } .tcard.t-waiting .tdot { background: #e08a1e; } .tcard.t-running .tdot { background: #3b82f6; }
-  .tcard .tsteps { opacity: .65; }
+  .tcard .tsteps { opacity: .65; min-width: 0; }
+  .tcard summary b { flex: none; white-space: nowrap; } /* 05.12: «Не получилось» broke into «получил / ось» */
   .tcard ol { margin: 6px 0 4px; padding-left: 18px; } .tcard li { margin: 2px 0; opacity: .85; } .tcard li.s-failed { color: #d64545; } .tcard li.s-todo { opacity: .5; }
   .tcard .pri { margin: 4px 0; }
   .appv .apperr { margin: 0 0 8px; padding: 8px 12px; border-radius: 10px; background: #fff4e5; color: #8a4b00; display: flex; gap: 10px; align-items: center; font-size: 14px; }

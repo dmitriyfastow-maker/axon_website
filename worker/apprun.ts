@@ -25,7 +25,8 @@ export async function runApp(env: Env, html: string): Promise<{ ok: boolean; err
     await page.setViewport({ width: 420, height: 760 });
     page.on('pageerror', (e: unknown) => errors.push(String((e as Error)?.message || e).slice(0, 160)));
     page.on('console', (m: { type(): string; text(): string }) => { if (m.type() === 'error') errors.push(m.text().slice(0, 160)); });
-    await page.setContent(html, { waitUntil: 'load', timeout: 15000 });
+    // the same storage the workspace gives the page (a sandboxed frame has none of its own)
+    await page.setContent((await import('./appstore.js')).withStorage(html), { waitUntil: 'load', timeout: 15000 });
     await new Promise((r) => setTimeout(r, 600));
     const snap = () => page.evaluate(() => { const c = document.querySelector('canvas'); let px = ''; try { px = c ? c.toDataURL().slice(-400) : ''; } catch { px = 't'; } return px + '|' + document.body.innerText.slice(0, 400); });
     const before = await snap();

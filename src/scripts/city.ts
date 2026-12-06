@@ -31,6 +31,15 @@ export type CityOpts = {
   districtExtra?: (project: number, closeCity: () => void) => Node | null;
 };
 
+// 05.12: «1 разговоров» → «1 разговор»: numbers with the right word form (ru/ua: 1 / 2–4 / 5+; en: 1 / many)
+const PL: Record<string, Record<string, string>> = {"ru": {"proj": "проект|проекта|проектов", "chats": "разговор|разговора|разговоров", "res": "результат|результата|результатов", "agents": "агент|агента|агентов", "msgs": "сообщение|сообщения|сообщений"}, "ua": {"proj": "проєкт|проєкти|проєктів", "chats": "розмова|розмови|розмов", "res": "результат|результати|результатів", "agents": "агент|агенти|агентів", "msgs": "повідомлення|повідомлення|повідомлень"}, "en": {"proj": "project|projects", "chats": "chat|chats", "res": "result|results", "agents": "agent|agents", "msgs": "message|messages"}};
+const nw = (lang: string, k: string, n: number): string => {
+  const f = (PL[lang] || PL.en)[k]?.split('|'); if (!f) return `${n} ${k}`;
+  if (f.length === 2) return `${n} ${n === 1 ? f[0] : f[1]}`;
+  const a = Math.abs(n) % 100, b = a % 10;
+  return `${n} ${a > 10 && a < 20 ? f[2] : b === 1 ? f[0] : b >= 2 && b <= 4 ? f[1] : f[2]}`;
+};
+
 const TX: Record<string, Record<string, string>> = {
   ru: { view: '🎬 Режим просмотра', viewT: 'Только город и плавный облёт камеры — для роликов и просто полюбоваться', viewX: 'Esc или тап — выйти', gH: 'Как читать город', g1: '🏙 Здание — разговор или задача. Чем выше и ярче, тем больше сделано', g2: '📁 Квартал — проект. В центре — ваш штаб', g3: '🟢 готово · 🟠 ждёт вас · 🔴 не получилось · 🔵 в работе', g4: '👆 Нажмите на здание: увидите, что там, и дадите задачу', needH: 'Сейчас важно', calm: 'Всё спокойно: нет ошибок и задач, которые ждут вас.', newT: '+ Дать новую задачу', ach: 'Достижения квартала', a_site: '🏗 Сайт работает: +этаж', a_lead: '🪧 Первая заявка: вывеска', a_paid: '👑 Первая оплата: золотая крыша', a_auto: '📡 Задача сделана: антенна', a_none: 'Здание растёт за настоящие результаты: сайт, заявка, оплата, сделанная задача.', fAll: 'Все', fAtt: '🟠 Требует внимания', fErr: '🔴 Ошибки', fRun: '🔵 В работе', bOpen: 'Открыть и управлять →', b_ok: '🟢 Работает', b_warn: '🟠 Требует вашего внимания', b_err: '🔴 Ошибка', b_idle: '⚪ Нет активности 30 дней', allOk: '🟢 Всё работает — нечего исправлять', noSite: 'Сайта в проектах пока нет', cmdNew: '/новая задача,/new,/нове завдання', cmdSite: '/открыть сайт,/site,/відкрити сайт', cmdFix: '/исправить,/fix,/виправити', cmdHint: 'Команды: /исправить · /открыть сайт · /новая задача …', musOn: '♪ Музыка', musOff: '♪ Без музыки', office: 'Офис', enter: '🏢 Зайти в офис', back: '← В город', taskO: 'Задача агентам этого офиса…', working: 'Работаю…', idle: 'Жду задачу', agents: 'агентов', openR: 'Открыть', kd_site: 'Сайт', kd_doc: 'Документ', kd_tool: 'Инструмент', kd_image: 'Картинка', results: 'Результаты на мониторах', reply: 'Ответ', now: 'Сейчас в работе', none: 'Пока без результатов — дайте задачу, и агент сядет за стол.', busy: 'Vax занят другой задачей — подождите пару секунд.', officeHint: 'Нажмите на монитор — откроется результат · задача внизу справа', title: 'Город Vaxo', proj: 'проектов', chats: 'разговоров', res: 'результатов', find: 'Найти здание или квартал…', reset: '⌂ Обзор', hint: 'Тяните — повернуть · колесо — ближе · нажмите на здание, квартал или штаб', solo: 'Отдельные разговоры', hq: 'Ваш штаб', open: 'Открыть разговор', openP: 'Открыть проект', taskC: 'Дать задачу этому разговору…', taskP: 'Новая задача в этом проекте…', taskN: 'Первая задача для Vax…', go: 'Отправить', last: 'Последнее в разговоре', msgs: 'сообщений', made: 'Сделано', mk_site: 'сайтов', mk_doc: 'документов', mk_tool: 'инструментов', mk_img: 'картинок', mem: 'Память проекта', noMem: 'Правил пока нет — Vax запомнит их сам или впишите в обзоре проекта.', inP: 'Разговоры квартала', dist: 'Квартал проекта', empty: 'Город пока пустой. Дайте Vax первую задачу — и здесь вырастет первое здание.', ago: 'активность', loading: 'Строю город…', glErr: 'Ваш браузер не показывает 3D. Ниже — то же самое списком.' },
   ua: { view: '🎬 Режим перегляду', viewT: 'Лише місто і плавний обліт камери — для роликів і щоб помилуватися', viewX: 'Esc або тап — вийти', gH: 'Як читати місто', g1: '🏙 Будівля — розмова або задача. Чим вища і яскравіша, тим більше зроблено', g2: '📁 Квартал — проєкт. У центрі — ваш штаб', g3: '🟢 готово · 🟠 чекає на вас · 🔴 не вийшло · 🔵 у роботі', g4: '👆 Натисніть на будівлю: побачите, що там, і дасте задачу', needH: 'Зараз важливо', calm: 'Усе спокійно: немає помилок і задач, що чекають на вас.', newT: '+ Дати нову задачу', ach: 'Досягнення кварталу', a_site: '🏗 Сайт працює: +поверх', a_lead: '🪧 Перша заявка: вивіска', a_paid: '👑 Перша оплата: золотий дах', a_auto: '📡 Завдання виконано: антена', a_none: 'Будівля росте за справжні результати: сайт, заявка, оплата, виконане завдання.', fAll: 'Усі', fAtt: '🟠 Потребує уваги', fErr: '🔴 Помилки', fRun: '🔵 У роботі', bOpen: 'Відкрити й керувати →', b_ok: '🟢 Працює', b_warn: '🟠 Потребує вашої уваги', b_err: '🔴 Помилка', b_idle: '⚪ Немає активності 30 днів', allOk: '🟢 Усе працює — нічого виправляти', noSite: 'Сайту в проєктах поки немає', cmdNew: '/нове завдання,/new,/новая задача', cmdSite: '/відкрити сайт,/site,/открыть сайт', cmdFix: '/виправити,/fix,/исправить', cmdHint: 'Команди: /виправити · /відкрити сайт · /нове завдання …', musOn: '♪ Музика', musOff: '♪ Без музики', office: 'Офіс', enter: '🏢 Зайти в офіс', back: '← До міста', taskO: 'Завдання агентам цього офісу…', working: 'Працюю…', idle: 'Чекаю завдання', agents: 'агентів', openR: 'Відкрити', kd_site: 'Сайт', kd_doc: 'Документ', kd_tool: 'Інструмент', kd_image: 'Картинка', results: 'Результати на моніторах', reply: 'Відповідь', now: 'Зараз у роботі', none: 'Поки без результатів — дайте завдання, і агент сяде за стіл.', busy: 'Vax зайнятий іншим завданням — зачекайте кілька секунд.', officeHint: 'Натисніть на монітор — відкриється результат · завдання внизу праворуч', title: 'Місто Vaxo', proj: 'проєктів', chats: 'розмов', res: 'результатів', find: 'Знайти будівлю чи квартал…', reset: '⌂ Огляд', hint: 'Тягніть — повернути · коліщатко — ближче · натисніть на будівлю, квартал чи штаб', solo: 'Окремі розмови', hq: 'Ваш штаб', open: 'Відкрити розмову', openP: 'Відкрити проєкт', taskC: 'Дати завдання цій розмові…', taskP: 'Нове завдання в цьому проєкті…', taskN: 'Перше завдання для Vax…', go: 'Надіслати', last: 'Останнє в розмові', msgs: 'повідомлень', made: 'Зроблено', mk_site: 'сайтів', mk_doc: 'документів', mk_tool: 'інструментів', mk_img: 'картинок', mem: 'Памʼять проєкту', noMem: 'Правил поки немає — Vax запамʼятає їх сам або впишіть в огляді проєкту.', inP: 'Розмови кварталу', dist: 'Квартал проєкту', empty: 'Місто поки порожнє. Дайте Vax перше завдання — і тут виросте перша будівля.', ago: 'активність', loading: 'Будую місто…', glErr: 'Ваш браузер не показує 3D. Нижче — те саме списком.' },
@@ -113,11 +122,23 @@ const CSS = `
 // Our own ambient music for the city (21.11, Dmitry: «a melody that fits the atmosphere, can be switched on and off»).
 // Made live in the browser (no recordings, nothing borrowed): warm slow chords, a soft echoing arpeggio, a deep bass,
 // all through a long reverb. Calm, a little cosmic — like a city at night that works for you.
-export function ambient(): { setOn: (on: boolean) => void; blip: () => void; stop: () => void } {
+// 05.12 (Dmitry: «the Eye glitches badly»): creating the AudioContext and the reverb blocked the page for up to 6 s right
+// when the city opened (a browser waits for the sound device). Now nothing is made until the music is really needed —
+// the first touch inside the city or the music button — so the city opens at once.
+type Amb = { setOn: (on: boolean) => void; blip: () => void; stop: () => void };
+export function ambient(): Amb {
+  let real: Amb | null = null, dead = false;
+  return {
+    setOn: (v) => { if (dead) return; if (!v) { real?.setOn(false); return; } if (!real) { try { real = makeAmbient(); } catch { return; } } real.setOn(true); },
+    blip: () => real?.blip(),
+    stop: () => { dead = true; real?.stop(); },
+  };
+}
+function makeAmbient(): Amb {
   const AC = (window as any).AudioContext || (window as any).webkitAudioContext; const ac: AudioContext = new AC(); (window as any).__vxMus = ac;
   const master = ac.createGain(); master.gain.value = 0; master.connect(ac.destination);
   // a long soft reverb made from decaying noise
-  const conv = ac.createConvolver(); { const len = ac.sampleRate * 3.2, b = ac.createBuffer(2, len, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); } conv.buffer = b; }
+  const conv = ac.createConvolver(); { const len = Math.round(ac.sampleRate * 2.4), b = ac.createBuffer(2, len, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < len; i++) { const f = 1 - i / len, f2 = f * f; d[i] = (Math.random() * 2 - 1) * f2 * Math.sqrt(f); } } conv.buffer = b; }
   const wet = ac.createGain(); wet.gain.value = 0.55; conv.connect(wet); wet.connect(master);
   const dry = ac.createGain(); dry.gain.value = 0.5; dry.connect(master);
   const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 0.6; lp.connect(dry); lp.connect(conv);
@@ -160,7 +181,7 @@ export function openCity(o: CityOpts): void {
   const d = document.createElement('dialog'); d.className = 'vxc'; d.dataset.theme = theme;
   const total = chats.reduce((a, c) => a + c.results, 0);
   d.innerHTML = `<div class="c-load">${t.loading}</div>
-    <div class="c-top"><div class="c-brand c-glass"><b>${t.title.replace('Vaxo', 'VAXO<i>.</i>')}</b><small>${projects.length} ${t.proj} · ${chats.length} ${t.chats} · ${total} ${t.res}</small></div>
+    <div class="c-top"><div class="c-brand c-glass"><b>${t.title.replace('Vaxo', 'VAXO<i>.</i>')}</b><small>${nw(o.lang, 'proj', projects.length)} · ${nw(o.lang, 'chats', chats.length)} · ${nw(o.lang, 'res', total)}</small></div>
       <label class="c-find c-glass"><input type="search" placeholder="${t.find}" aria-label="${t.find}" title="${t.cmdHint}"></label>
       <div class="c-flt c-glass" role="group"><button type="button" data-f="all" aria-pressed="true">${t.fAll}</button><button type="button" data-f="att" aria-pressed="false">${t.fAtt}</button><button type="button" data-f="err" aria-pressed="false">${t.fErr}</button><button type="button" data-f="run" aria-pressed="false">${t.fRun}</button></div>
       <button type="button" class="c-btn c-view" title="${t.viewT}">${t.view}</button><button type="button" class="c-btn c-glass c-reset">${t.reset}</button><button type="button" class="c-btn c-glass c-mus" aria-pressed="false"></button>
@@ -178,7 +199,7 @@ export function openCity(o: CityOpts): void {
   const mus = ambient(), musB = $<HTMLButtonElement>('.c-mus');
   let musOn = (() => { try { return localStorage.getItem('vx_city_music') !== '0'; } catch { return true; } })();
   const paintMus = () => { musB.textContent = musOn ? t.musOn : t.musOff; musB.setAttribute('aria-pressed', String(musOn)); musB.style.opacity = musOn ? '1' : '.6'; };
-  paintMus(); mus.setOn(musOn);
+  paintMus(); // the sound itself starts on the first touch inside the city (browsers allow sound only after one anyway)
   musB.onclick = () => { musOn = !musOn; try { localStorage.setItem('vx_city_music', musOn ? '1' : '0'); } catch { /* */ } paintMus(); mus.setOn(musOn); };
   // a browser that waits for a touch before playing sound starts the music on the first click inside the city
   d.addEventListener('pointerdown', () => { if (musOn) mus.setOn(true); }, { once: true });
@@ -204,7 +225,7 @@ export function openCity(o: CityOpts): void {
   }
   function projPanel(pid: number | null) {
     const p = projects.find((x) => x.id === pid), list = chats.filter((c) => (pid ? c.project === pid : !c.project || !projects.some((x) => x.id === c.project)));
-    const chips = el('div', 'c-chips'); chips.append(el('span', '', `${list.length} ${t.chats}`), el('span', '', `${list.reduce((a, c) => a + c.results, 0)} ${t.res}`));
+    const chips = el('div', 'c-chips'); chips.append(el('span', '', nw(o.lang, 'chats', list.length)), el('span', '', nw(o.lang, 'res', list.reduce((a, c) => a + c.results, 0))));
     const lst = el('div', 'c-list');
     for (const c of list.slice(0, 30)) { const b = el('button'); b.type = 'button'; b.append(el('span', '', c.title.slice(0, 60)), el('small', '', c.results ? `✦ ${c.results}` : `${c.msgs}`)); b.onclick = () => { flyTo(buildings.find((x) => x.c.id === c.id)!.mesh.position, 14); chatPanel(c); }; lst.append(b); }
     const body: Node[] = [chips];
@@ -315,7 +336,7 @@ export function openCity(o: CityOpts): void {
     plate.position.set(cx, 0.15, cz); plate.rotation.y = -ang; plate.userData = { kind: 'proj', pid: g.pid }; scene.add(plate); pickables.push(plate);
     const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(size, 0.32, size)), new THREE.LineBasicMaterial({ color: 0xf2c46a, transparent: true, opacity: 0.9 }));
     edge.position.copy(plate.position); edge.rotation.y = -ang; scene.add(edge);
-    const lbl = mkLabel(`${g.pid ? '📁 ' : ''}${esc(g.name.slice(0, 40))}<small>${g.list.length} ${t.chats} · ${g.list.reduce((a, c) => a + c.results, 0)} ${t.res}</small>`, new THREE.Vector3(cx, 0, cz), '', () => { flyTo(new THREE.Vector3(cx, 0, cz), 26); projPanel(g.pid); });
+    const lbl = mkLabel(`${g.pid ? '📁 ' : ''}${esc(g.name.slice(0, 40))}<small>${nw(o.lang, 'chats', g.list.length)} · ${nw(o.lang, 'res', g.list.reduce((a, c) => a + c.results, 0))}</small>`, new THREE.Vector3(cx, 0, cz), '', () => { flyTo(new THREE.Vector3(cx, 0, cz), 26); projPanel(g.pid); });
     const center = new THREE.Vector3(cx, 0, cz);
     plates.push({ pid: g.pid, mesh: plate, center, lbl });
     let maxH = 0; const top = { x: 0, z: 0, h: 0 };
@@ -671,7 +692,6 @@ export function openCity(o: CityOpts): void {
   ctl.addEventListener('start', () => { ctl.autoRotate = false; fly = null; });
 
   if (!chats.length) { const e = el('div', 'c-empty c-glass'); e.append(el('p', '', t.empty), taskForm(t.taskN, (q) => o.task(q, null, null))); d.append(e); }
-  $('.c-load').remove();
 
   // ---------- the office inside a building (21.11): desks with Vax's agents, one monitor per finished result, a wall screen
   // with what is being done; a task given here is worked on right here — an agent types, the result lands on a new monitor.
@@ -862,7 +882,7 @@ export function openCity(o: CityOpts): void {
     };
     const lst = el('div', 'c-list');
     for (const it of [...items].reverse().slice(0, 12)) { const bt = el('button'); bt.type = 'button'; bt.append(el('span', '', (KI[it.kind] || '✦') + ' ' + (it.title || '—')), el('small', '', t.openR + ' →')); bt.onclick = () => { close(); o.openResult(c.id, it.id); }; lst.append(bt); }
-    const chips = el('div', 'c-chips'); chips.append(el('span', '', `${crew.length} ${t.agents}`), el('span', '', `${items.length} ${t.res}`), el('span', '', `${c.msgs} ${t.msgs}`));
+    const chips = el('div', 'c-chips'); chips.append(el('span', '', nw(o.lang, 'agents', crew.length)), el('span', '', nw(o.lang, 'res', items.length)), el('span', '', nw(o.lang, 'msgs', c.msgs)));
     const ob = el('button', 'c-sec2', t.open + ' →'); ob.type = 'button'; ob.onclick = () => { close(); o.openChat(c.id); };
     const row = el('div', 'c-row'); row.append(back, ob);
     showPanel(t.office, c.title, [chips, f, out, el('div', 'c-sec', t.results), items.length ? lst : el('p', '', t.none), row]);
@@ -951,7 +971,11 @@ export function openCity(o: CityOpts): void {
     frame++;
     requestAnimationFrame(loop);
   };
-  requestAnimationFrame(loop);
+  // 05.12: shaders of districts out of view were compiled on the first turn of the camera (a 1 s jerk). Compile them all
+  // once now, while «Loading» is on screen; the city then turns smoothly. Debug: window.__vxCity = the renderer.
+  const start = () => { if (!alive) return; d.querySelector('.c-load')?.remove(); requestAnimationFrame(loop); };
+  (window as any).__vxCity = renderer;
+  requestAnimationFrame(() => { try { renderer.setRenderTarget(composer.renderTarget1); renderer.compile(scene, cam); } catch { /* the first frame compiles instead */ } finally { renderer.setRenderTarget(null); } start(); }); // compiled for the composer's target (linear, no tone mapping) — the one the scene is really drawn into
 
   function close() {
     if (!alive) return; alive = false; mus.stop(); ro.disconnect(); ctl.dispose();

@@ -25,8 +25,8 @@ const LB: Record<string, Record<string, string>> = {
 export async function bizCity(db: DB, clientId: number, lang = 'ru'): Promise<BizCity[]> {
   const L = LB[lang] || LB.en, f = (k: string, n?: number | null) => L[k].replace('{n}', String(n || 0));
   const projects = (await db.prepare('SELECT p.id, p.name, p.biz_id FROM ws_projects p JOIN biz b ON b.id = p.biz_id AND b.owner_id = ? WHERE p.client_id = ? ORDER BY p.id DESC LIMIT 8').bind(clientId, clientId).all<{ id: number; name: string; biz_id: number }>().catch(() => ({ results: [] as { id: number; name: string; biz_id: number }[] }))).results || [];
-  const out: BizCity[] = [];
-  for (const p of projects) {
+  // 05.12: the projects were read one after another (~9 reads each, 70+ round trips — the Eye opened 2 s late); now together
+  const one = async (p: (typeof projects)[number]): Promise<BizCity> => {
     const bz = p.biz_id, objs: BizObj[] = [];
     const page = await db.prepare('SELECT slug, data FROM biz_pages WHERE biz_id = ? AND kind = ?').bind(bz, 'site').first<{ slug: string; data: string }>().catch(() => null);
     const leads = await db.prepare(`SELECT COUNT(*) AS n, SUM(status = 'new' AND at < datetime('now', '-2 hours')) AS waiting, MAX(at) AS last FROM biz_leads WHERE biz_id = ?`).bind(bz).first<{ n: number; waiting: number | null; last: string | null }>().catch(() => null);
@@ -52,7 +52,7 @@ export async function bizCity(db: DB, clientId: number, lang = 'ru'): Promise<Bi
     const paidOne = await db.prepare('SELECT 1 FROM settings WHERE key LIKE ? AND value LIKE ? LIMIT 1').bind(`sp_${bz}_%`, '%"st":"paid"%').first().catch(() => null);
     const auto = await db.prepare('SELECT 1 FROM tasks WHERE project_id = ? AND client_id = ? AND ok = 1 LIMIT 1').bind(p.id, clientId).first().catch(() => null);
     const ach: BizAch = { site: !!page, lead: (leads?.n || 0) > 0, paid: !!paidOne, auto: !!auto };
-    out.push({ project: p.id, biz: bz, name: p.name, objs, links, ach });
-  }
-  return out;
+    return { project: p.id, biz: bz, name: p.name, objs, links, ach };
+  };
+  return Promise.all(projects.map(one));
 }
