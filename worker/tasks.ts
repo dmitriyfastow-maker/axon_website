@@ -4,7 +4,7 @@
 // past its time is shown as interrupted, with «Continue» that sends the same goal again.
 import type { DB } from './partner.js';
 
-export type TaskKind = 'site' | 'site_edit' | 'app' | 'doc' | 'tool' | 'image' | 'order';
+export type TaskKind = 'site' | 'site_edit' | 'app' | 'doc' | 'tool' | 'image' | 'order' | 'video';
 export type StepState = 'todo' | 'doing' | 'done' | 'failed';
 export type TaskStatus = 'running' | 'done' | 'failed' | 'waiting';
 export type Task = { id: number; chat: number | null; project: number | null; kind: TaskKind; title: string; goal: string; status: TaskStatus; steps: { k: string; s: StepState }[]; result: { msg?: number; url?: string; what?: string } | null; ok: number | null; note: string | null; at: string; upd: string; usd?: number };
@@ -18,6 +18,7 @@ export const STEPS: Record<TaskKind, string[]> = {
   tool: ['understand', 'build', 'check'],
   image: ['understand', 'draw', 'check'],
   order: ['understand', 'brief', 'handoff'],
+  video: ['understand', 'film', 'check'],
 };
 /** A task running longer than this lost its connection or its worker: show it as interrupted. */
 export const STALE_MIN = 25; // background runs (a long game) may stay in one step for several minutes

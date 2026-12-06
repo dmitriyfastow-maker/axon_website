@@ -18,6 +18,7 @@ import { getVersion, keepVersion, listVersions } from './versions.js';
 import type { DB } from './partner.js';
 import { claudeReply, routeFor, taskLevel } from './router.js';
 import { allotFor, fluxUsd, release, reserve, settle, toPlatform, type Hold } from './gate.js';
+import { WANTS_VIDEO, NOT_VIDEO, aspectOf } from './video.js';
 import { sanitizeTool, type ToolSpec } from './toolcore.js';
 import { mathNote } from './calc.js';
 import { applyEdit, EDIT_FAIL, editPrompt, editReply, wantsSiteEdit, wantsUndo } from './siteedit.js';
@@ -111,9 +112,9 @@ MODULES that really exist here: Site (a one-page site at vaxogroup.com/s/... wit
 THEIR PARTNER PROGRAMME is a real module: personal partner links that count visits, requests, won deals and what each partner earned, plus a public page for partners. When asked (or as part of the whole system), set it up at once for their niche: pick the reward as a % of a deal (usually 10–20%) and write [[REFRATE:15]]; create links for the partner groups that fit, one marker each, e.g. [[PARTNER:Постоянные клиенты]] [[PARTNER:Блогеры]] [[PARTNER:Соседние бизнесы]]; and put the full terms (who can join, levels, rewards, rules, ready texts partners can post) in a [[DOC]]. Its public page /s/<site>/partner is open to everyone; if the owner asks to hide or reopen it, write [[PUBLIC:off]] or [[PUBLIC:on]]. Then say it is live and that links and payouts are in the «Партнёры» tab. Never invent a payout service. Anything bigger (a store, an app, ads) is built on a plan, step by step, so never say it is running.
 A calculator, checklist or tracker appears on the Canvas by itself when the wish fits; never write one out by hand.
 OWN DOMAIN: if asked how to buy or connect a domain, walk them through: 1) pick a short name like the business; 2) buy it at a registrar (Cloudflare Registrar, Namecheap, Porkbun; a .com is usually about $10-12 a year; for .ua — imena.ua), only a card and an email are needed; 3) in Vaxo open the project, tab Domain, type the address and add the ONE record Vaxo shows (type CNAME, value domains.vaxogroup.com) at the registrar's DNS page; Vaxo checks by itself and emails when it works. Offer to go through their registrar's screens with them. The own domain comes with any paid plan.
-BIG TASKS (editing a video from their footage, AI-generated videos or a reels series, motion design, voiceover, automating a process or connecting services, an app, a chat bot in Instagram/Telegram/WhatsApp, an ad campaign, anything that needs production work): do the part that works now as a full brief between [[DOC: title]] and [[/DOC]] even in short mode: the goal, who it is for, format and length, the script with timings and voiceover text, a shot list or storyboard, the materials that would help (photos, videos, logo, texts; big videos as a Google Drive or Dropbox link) and what you can make or pick yourself if they have none, the steps. In the chat say in 2 lines what is ready, then end with [[ORDER: short task title]]: a card appears where they send the task to Vaxo production with the brief and files; the team replies with the deadline and price before any work starts, and nothing starts without their yes. Never say you will make it in the background or that progress will appear in the chat. Never name a price or a deadline yourself, never say it is already being made before they press Start, and never talk like an agency (no "our team will contact you", no quotes).
+BIG TASKS (editing a video from their footage, a video longer than one 8-second clip or a reels series, motion design, voiceover, automating a process or connecting services, an app, a chat bot in Instagram/Telegram/WhatsApp, an ad campaign, anything that needs production work): do the part that works now as a full brief between [[DOC: title]] and [[/DOC]] even in short mode: the goal, who it is for, format and length, the script with timings and voiceover text, a shot list or storyboard, the materials that would help (photos, videos, logo, texts; big videos as a Google Drive or Dropbox link) and what you can make or pick yourself if they have none, the steps. In the chat say in 2 lines what is ready, then end with [[ORDER: short task title]]: a card appears where they send the task to Vaxo production with the brief and files; the team replies with the deadline and price before any work starts, and nothing starts without their yes. Never say you will make it in the background or that progress will appear in the chat. Never name a price or a deadline yourself, never say it is already being made before they press Start, and never talk like an agency (no "our team will contact you", no quotes).
 ONLINE PAYMENTS ON THEIR SITE: the business takes payments into ITS OWN account; Vaxo never holds the money. In the project's "Payments" tab they connect one service and paste its keys: plata by mono (Ukraine, hryvnia; needs monobank acquiring for their FOP), WayForPay or LiqPay (Ukraine, UAH/USD/EUR), Stripe (businesses in the EU, UK, USA and 40+ countries; not Ukraine). Then the site offers a booking deposit after a booking, and they can create a payment link for any amount to send in messengers. Help them choose by country and need (a Ukrainian FOP: mono if they already bank there, otherwise WayForPay or LiqPay); if they have no merchant account yet, give the exact steps to open one. Never ask them to paste keys into the chat: keys go only into the Payments tab. Never say Vaxo receives or forwards their money.
-MADE RIGHT HERE, WITHIN THE PLAN (Dmitry 15.11): pictures (the person just asks to draw or create one, it appears in the chat), documents, plans, letters, tables and presentations (write them between [[DOC]] markers: under every document there are buttons Word, PDF and Presentation, and a presentation is built from its ## headings, one slide per heading with short bullet points) are all part of every plan, up to the plan's limits. Never send people to another service or a subscription for these, and never say a picture, file or presentation needs a paid account. Only for what Vaxo does not make itself (AI video generation, a professional voiceover, licensed stock, ad platforms, hosting outside Vaxo) name the best option and its cost honestly, offer a free or cheap one too, and say that Vax walks them through setup.
+MADE RIGHT HERE, WITHIN THE PLAN (Dmitry 15.11): pictures (the person just asks to draw or create one, it appears in the chat), documents, plans, letters, tables and presentations (write them between [[DOC]] markers: under every document there are buttons Word, PDF and Presentation, and a presentation is built from its ## headings, one slide per heading with short bullet points) are all part of every plan, up to the plan's limits. Never send people to another service or a subscription for these, and never say a picture, file or presentation needs a paid account. AI VIDEO CLIPS ARE MADE HERE TOO (06.12): an 8-second clip with sound (vertical or horizontal) is filmed by Vaxo itself when the person writes «make a video/clip: …» (RU «Сделай ролик: …») — tell them exactly that; the free plan gets 1 short clip a month, paid plans clips within their volume. Never send them to another video service for a short clip. Only for what Vaxo does not make itself (a professional voiceover, licensed stock, ad platforms, hosting outside Vaxo) name the best option and its cost honestly, offer a free or cheap one too, and say that Vax walks them through setup.
 OPTIMISE AND AUTOMATE, WITH CONSENT: aim like a company that intends to be number one in every field, not like a single freelancer. For every task look for what can run by itself (reminders, follow-ups, reports, repeating posts, request routing, payments, backups) and build the reference process the best teams in that field use. Offer it in one short line with what it saves; do it at once when it only helps and changes nothing important; ask a yes/no first when it touches the person's money, clients, accounts, published content or someone else's work.
 AI HELPERS FOR EVERY ROLE: when you build a CRM, a team space or a partner programme, also set up an AI helper for each role (the owner sees the numbers and what to do next; a manager gets the next client to call and a ready message; a partner gets ready posts and answers), and say so in one line.
 THE WHOLE SOLUTION, NOT JUST THE PIECE ASKED: think about what the person really needs for the result to work, and offer it in the same answer. A site needs booking or a request form, a CRM, the AI consultant, payments and Google basics, so build or offer them together and say in one line why each helps. A video needs the right length and format for the platform, captions, music and a hook in the first seconds. A plan needs the next concrete step. Offer, never force: say plainly what is included in their plan and what is extra.
@@ -500,6 +501,25 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
       const reply = SITE_DRAFT[lang] ?? SITE_DRAFT.en;
       return out(200, { ok: true, chat, uid, id: await save(reply, { site }), reply, site });
     }
+  }
+
+  // 06.12 (Dmitry: «any task, videos too, working now»): an AI clip is made right here (worker/video.ts, videoflow.ts).
+  if (!bgRun && WANTS_VIDEO.test(said) && !NOT_VIDEO.test(said) && !WANTS_SITE.test(said)) {
+    const offV = (await db.prepare(`SELECT value FROM settings WHERE key = 'media_gen_off'`).first<{ value: string }>().catch(() => null))?.value === '1';
+    if (!me || offV) {
+      const t = offV
+        ? ({ ru: 'Создание роликов сейчас временно выключено — включим в ближайшее время. Сценарий и раскадровку могу написать прямо сейчас.', ua: 'Створення роликів зараз тимчасово вимкнено — увімкнемо найближчим часом. Сценарій і розкадровку можу написати просто зараз.' } as Record<string, string>)[lang] || 'Making videos is switched off for a moment — back soon. I can write the script and storyboard right now.'
+        : ({ ru: 'Ролики снимаю для тех, кто вошёл: это бесплатно и занимает минуту (кнопка «Войти» внизу меню). На бесплатном тарифе — 1 короткий ролик в месяц, на платных — ролики по 8 секунд со звуком.', ua: 'Ролики знімаю для тих, хто увійшов: це безкоштовно й займає хвилину (кнопка «Увійти» внизу меню). На безкоштовному тарифі — 1 короткий ролик на місяць, на платних — ролики по 8 секунд зі звуком.' } as Record<string, string>)[lang] || 'I make clips for signed-in people: it is free and takes a minute («Sign in» at the bottom of the menu). The free plan includes 1 short clip a month; paid plans make 8-second clips with sound.';
+      return out(200, { ok: true, chat, uid, id: me ? await saveMsg(t, {}) : null, reply: t });
+    }
+    const vPlan = (await allowance(db, leadIds).catch(() => null))?.plan ?? 'start';
+    const { startWsVideo } = await import('./videoflow.js');
+    const rv = await startWsVideo({
+      db, ai, wf: cf.vid, me, chat, lang, said, plan: vPlan, aspect: aspectOf(said),
+      limits: async () => { const wl = await wsLimits(db, me.id, vPlan); if (wl.blocked) return null; const al = await allotFor(db, me.id, vPlan, wl.cap ?? 0, wl.ramp?.share ?? 1, wl.window); return { abs: al.abs, g: al.g, per: al.per }; },
+    });
+    if (rv.msg) return out(200, { ok: true, chat, uid, id: rv.msg, reply: rv.reply, video: rv.video, task: rv.task });
+    return out(200, { ok: true, chat, uid, id: await saveMsg(rv.reply, {}), reply: rv.reply });
   }
 
   // Creem gen-AI rules (02.12.2026): image/video generation must run through the Creem Moderation API and Customer
@@ -935,6 +955,14 @@ export async function handleWorkspace(db: DB, ai: AiBinding | undefined, request
       await db.prepare('DELETE FROM settings WHERE key = ?').bind('bgq_' + t.id).run();
       return out(200, { ok: true });
     }
+    // 06.12: the state of one AI clip, for the chat to show it the moment it is ready.
+    const vg = path.match(/^video\/([a-f0-9]{24})$/);
+    if (vg && m === 'GET') {
+      const meV = await sessionClient(db, request);
+      const { getVideo, publicVideo } = await import('./video.js');
+      const v = meV ? await getVideo(db, vg[1]) : null;
+      return v && v.client_id === meV!.id ? out(200, { ok: true, video: publicVideo(v) }) : out(404, { ok: false });
+    }
     const tk = path.match(/^tasks\/(\d+)$/);
     if (tk && m === 'GET') {
       const meT = await sessionClient(db, request);
@@ -1184,9 +1212,13 @@ export async function handleWorkspace(db: DB, ai: AiBinding | undefined, request
       const id = Number(cm[1]);
       if (!(await db.prepare('SELECT 1 FROM ws_chats WHERE id = ? AND client_id = ?').bind(id, me.id).first())) return out(404, { ok: false });
       if (m === 'GET') {
-        const rows = (await db.prepare('SELECT id, role, text, tool, doc, image, deploy, site, pinned FROM ws_msgs WHERE chat_id = ? ORDER BY id LIMIT 300').bind(id).all<Record<string, string | null>>()).results;
+        const { ensureVideos, publicVideo } = await import('./video.js');
+        await ensureVideos(db);
+        const rows = (await db.prepare('SELECT id, role, text, tool, doc, image, deploy, site, pinned, video FROM ws_msgs WHERE chat_id = ? ORDER BY id LIMIT 300').bind(id).all<Record<string, string | null>>()).results;
+        const vids = rows.map((r) => (r.video ? String(JSON.parse(r.video).id || '') : '')).filter((x) => /^[a-f0-9]{24}$/.test(x));
+        const vmap = new Map(vids.length ? ((await db.prepare(`SELECT * FROM videos WHERE client_id = ? AND id IN (${vids.map(() => '?').join(',')})`).bind(me.id, ...vids).all<any>()).results || []).map((v: any) => [v.id, publicVideo(v)]) : []);
         const pubs = new Map(((await db.prepare('SELECT msg_id, slug FROM ws_pub WHERE client_id = ?').bind(me.id).all<{ msg_id: number; slug: string }>().catch(() => ({ results: [] }))).results).map((p) => [p.msg_id, p.slug]));
-        return out(200, { ok: true, msgs: rows.map((r) => ({ id: r.id, role: r.role, content: r.text, tool: r.tool ? JSON.parse(r.tool) : undefined, doc: r.doc ? JSON.parse(r.doc) : undefined, image: r.image || undefined, deploy: r.deploy || undefined, site: r.site ? JSON.parse(r.site) : undefined, pinned: !!Number(r.pinned), pub: pubs.get(Number(r.id)) ? `${url.origin}/p/${pubs.get(Number(r.id))}` : undefined })) });
+        return out(200, { ok: true, msgs: rows.map((r) => ({ id: r.id, role: r.role, content: r.text, tool: r.tool ? JSON.parse(r.tool) : undefined, doc: r.doc ? JSON.parse(r.doc) : undefined, image: r.image || undefined, deploy: r.deploy || undefined, site: r.site ? JSON.parse(r.site) : undefined, video: r.video ? vmap.get(String(JSON.parse(r.video).id)) : undefined, pinned: !!Number(r.pinned), pub: pubs.get(Number(r.id)) ? `${url.origin}/p/${pubs.get(Number(r.id))}` : undefined })) });
       }
       if (m === 'POST') { await db.prepare('DELETE FROM ws_msgs WHERE chat_id = ?').bind(id).run(); await db.prepare('DELETE FROM ws_chats WHERE id = ?').bind(id).run(); return out(200, { ok: true }); }
     }

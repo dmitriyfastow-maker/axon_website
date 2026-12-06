@@ -1,6 +1,6 @@
 ---
 // Cartoon gifts (/gifts/, Decision 15): personalised clips with Vax for birthdays, anniversaries, apologies.
-// Video orders are not open yet, so the form hands the idea to Vax in Workspace (no waitlist, no contacts).
+// 06.12: the video card ($7.99) is paid here and filmed by itself (worker/videoflow.ts); scenes and mini-episodes go to Vax.
 import Base from '../layouts/Base.astro';
 import Header from './Header.astro';
 import Footer from './Footer.astro';
@@ -16,45 +16,45 @@ const C = {
   en: {
     title: 'Vaxo Gifts — a cartoon with your names', desc: 'A personalised cartoon clip with Vax the raccoon for a birthday, an anniversary or just because. From $7.99.',
     eyebrow: 'Cartoon gifts', h1: 'A cartoon gift with their name in it.', sub: 'A short animated clip with Vax for a birthday, an anniversary, an apology or “just because”. Made with AI by Vaxo and sent to you as a link.',
-    soon: 'Video orders open very soon. Right now Vax writes the story and the wish with you for free, and the video is made from them.', cta: 'Describe the gift →',
+    soon: 'The video card is ready a few minutes after payment, with a link to send. A personal scene and a mini-episode: Vax first writes the story with you for free, and you get the price and the date before any work.', to: 'Who is it for (name)', from: 'From (your name)', wish: 'What Vax says (up to 12 words)', wishPh: 'Happy birthday, Anna! Stay as bright as you are', email: 'Your email (the link comes here)', pay: 'Pay $7.99 and get the cartoon →', other: 'Write the story with Vax →', payErr: 'Payment could not open. Try again in a minute or write to hello@vaxogroup.com.', fieldsErr: 'Fill in the name and a valid email.', cta: 'Describe the gift →',
     tiersH: 'Choose the gift', tiers: [
-      ['card', 'Video card', '$7.99', '10 seconds: a ready Vax scene with your names and a short wish on screen. Ready in minutes.'],
+      ['card', 'Video card', '$7.99', '8 seconds: Vax congratulates them by name with your words; the gift page shows your names and the wish. Ready a few minutes after payment.'],
       ['scene', 'Personal scene', '$19–39', '20–30 seconds made for your story: the place, the joke, the moment. 1–2 days.'],
       ['series', 'Mini-episode', '$79–129', '40–60 seconds, 2–3 scenes, a little story about you two. 2–3 days.'],
       ['business', 'For your business', 'quote', 'Your own brand mascot in clips like these, for social media and ads.'],
     ],
     occH: 'For any moment', occ: ['Birthday', 'Anniversary', 'Sorry', 'Miss you', 'Thank you', 'Congrats', 'Proposal', 'Just because'],
-    howH: 'How it works', how: [['Tell us', 'Names, the occasion and one detail that makes them smile.'], ['We animate', 'Vax plays your story. You see a preview first.'], ['They smile', 'You get a link to send or post. Keep it forever.']],
+    howH: 'How it works', how: [['Tell us', 'Names, the occasion and one detail that makes them smile.'], ['We animate', 'The video card is filmed by itself in minutes. For a scene or a mini-episode you see the story first.'], ['They smile', 'You get a link to send or post. Keep it forever.']],
     formH: 'Describe the gift', tier: 'Gift', occasion: 'Occasion', note: 'Your idea (optional)', idea: 'Names, the occasion and one detail that makes them smile', go: 'Write it with Vax →', hint: 'Free. Vax writes the story and the wish in your Workspace, no contacts needed.', ask: 'Help me plan a cartoon gift with Vax the raccoon. Gift: {t}. Occasion: {o}. Write a short story for the clip and a warm wish. My idea: ',
     fine: 'Personalised digital videos are made just for you, so they are not refundable after delivery; if we make a mistake, we fix it for free. Terms: ',
   },
   ru: {
     title: 'Подарки Vaxo — мультик с вашими именами', desc: 'Именной мультик с енотом Vax на день рождения, годовщину или просто так. От $7.99.',
     eyebrow: 'Подарочные мультики', h1: 'Мультик в подарок — с их именем.', sub: 'Короткий мультик с Vax на день рождения, годовщину, «прости» или просто так. Делает Vaxo с помощью ИИ, вы получаете ссылку.',
-    soon: 'Заказ видео откроется совсем скоро. Уже сейчас Vax бесплатно напишет с вами историю и пожелание — по ним и сделаем мультик.', cta: 'Описать подарок →',
+    soon: 'Видеооткрытка готова через несколько минут после оплаты — придёт ссылка, её можно отправить. Именная сцена и мини-серия: Vax сначала бесплатно напишет с вами историю, цену и срок вы узнаете до начала работы.', to: 'Кому (имя)', from: 'От кого (ваше имя)', wish: 'Что скажет Vax (до 12 слов)', wishPh: 'Аня, с днём рождения! Оставайся такой же яркой', email: 'Ваша почта (сюда придёт ссылка)', pay: 'Оплатить $7.99 и получить мультик →', other: 'Написать историю с Vax →', payErr: 'Оплата не открылась. Попробуйте через минуту или напишите на hello@vaxogroup.com.', fieldsErr: 'Впишите имя и почту.', cta: 'Описать подарок →',
     tiersH: 'Выберите подарок', tiers: [
-      ['card', 'Видеооткрытка', '$7.99', '10 секунд: готовая сцена с Vax, ваши имена и короткое пожелание на экране. Готово за минуты.'],
+      ['card', 'Видеооткрытка', '$7.99', '8 секунд: Vax поздравляет по имени вашими словами, на странице подарка — ваши имена и пожелание. Готово через несколько минут после оплаты.'],
       ['scene', 'Именная сцена', '$19–39', '20–30 секунд по вашей истории: место, шутка, момент. 1–2 дня.'],
       ['series', 'Мини-серия', '$79–129', '40–60 секунд, 2–3 сцены, маленькая история про вас двоих. 2–3 дня.'],
       ['business', 'Для бизнеса', 'по запросу', 'Ваш собственный маскот бренда в таких роликах — для соцсетей и рекламы.'],
     ],
     occH: 'Для любого повода', occ: ['День рождения', 'Годовщина', 'Прости', 'Скучаю', 'Спасибо', 'Поздравляю', 'Предложение', 'Просто так'],
-    howH: 'Как это работает', how: [['Расскажите', 'Имена, повод и одну деталь, от которой человек улыбнётся.'], ['Мы оживляем', 'Vax разыгрывает вашу историю. Сначала вы видите превью.'], ['Улыбка', 'Вы получаете ссылку — отправить или выложить. Остаётся навсегда.']],
+    howH: 'Как это работает', how: [['Расскажите', 'Имена, повод и одну деталь, от которой человек улыбнётся.'], ['Мы оживляем', 'Видеооткрытка снимается сама за несколько минут. Для сцены и мини-серии сначала вы видите историю.'], ['Улыбка', 'Вы получаете ссылку — отправить или выложить. Остаётся навсегда.']],
     formH: 'Опишите подарок', tier: 'Подарок', occasion: 'Повод', note: 'Ваша идея (необязательно)', idea: 'Имена, повод и одна деталь, от которой человек улыбнётся', go: 'Написать с Vax →', hint: 'Бесплатно. Vax напишет историю и пожелание в вашем Workspace, контакты не нужны.', ask: 'Помоги придумать мультик-подарок с енотом Vax. Подарок: {t}. Повод: {o}. Напиши короткую историю для ролика и тёплое пожелание. Моя идея: ',
     fine: 'Именное видео делается только для вас, поэтому после сдачи не возвращается; если ошиблись мы — исправим бесплатно. Условия: ',
   },
   ua: {
     title: 'Подарунки Vaxo — мультик з вашими іменами', desc: 'Іменний мультик з єнотом Vax на день народження, річницю або просто так. Від $7.99.',
     eyebrow: 'Подарункові мультики', h1: 'Мультик у подарунок — з їхнім імʼям.', sub: 'Короткий мультик з Vax на день народження, річницю, «пробач» або просто так. Робить Vaxo за допомогою ШІ, ви отримуєте посилання.',
-    soon: 'Замовлення відео відкриється зовсім скоро. Вже зараз Vax безкоштовно напише з вами історію і побажання — за ними й зробимо мультик.', cta: 'Описати подарунок →',
+    soon: 'Відеолистівка готова за кілька хвилин після оплати — прийде посилання, його можна надіслати. Іменна сцена й міні-серія: Vax спершу безкоштовно напише з вами історію, ціну й термін ви дізнаєтеся до початку роботи.', to: 'Кому (імʼя)', from: 'Від кого (ваше імʼя)', wish: 'Що скаже Vax (до 12 слів)', wishPh: 'Аню, з днем народження! Залишайся такою ж яскравою', email: 'Ваша пошта (сюди прийде посилання)', pay: 'Оплатити $7.99 і отримати мультик →', other: 'Написати історію з Vax →', payErr: 'Оплата не відкрилася. Спробуйте за хвилину або напишіть на hello@vaxogroup.com.', fieldsErr: 'Впишіть імʼя й пошту.', cta: 'Описати подарунок →',
     tiersH: 'Оберіть подарунок', tiers: [
-      ['card', 'Відеолистівка', '$7.99', '10 секунд: готова сцена з Vax, ваші імена і коротке побажання на екрані. Готово за хвилини.'],
+      ['card', 'Відеолистівка', '$7.99', '8 секунд: Vax вітає на імʼя вашими словами, на сторінці подарунка — ваші імена й побажання. Готово за кілька хвилин після оплати.'],
       ['scene', 'Іменна сцена', '$19–39', '20–30 секунд за вашою історією: місце, жарт, момент. 1–2 дні.'],
       ['series', 'Міні-серія', '$79–129', '40–60 секунд, 2–3 сцени, маленька історія про вас двох. 2–3 дні.'],
       ['business', 'Для бізнесу', 'за запитом', 'Ваш власний маскот бренду в таких роликах — для соцмереж і реклами.'],
     ],
     occH: 'Для будь-якого приводу', occ: ['День народження', 'Річниця', 'Пробач', 'Сумую', 'Дякую', 'Вітаю', 'Пропозиція', 'Просто так'],
-    howH: 'Як це працює', how: [['Розкажіть', 'Імена, привід і одну деталь, від якої людина усміхнеться.'], ['Ми оживлюємо', 'Vax розігрує вашу історію. Спершу ви бачите превʼю.'], ['Усмішка', 'Ви отримуєте посилання — надіслати або викласти. Залишається назавжди.']],
+    howH: 'Як це працює', how: [['Розкажіть', 'Імена, привід і одну деталь, від якої людина усміхнеться.'], ['Ми оживлюємо', 'Відеолистівка знімається сама за кілька хвилин. Для сцени й міні-серії спершу ви бачите історію.'], ['Усмішка', 'Ви отримуєте посилання — надіслати або викласти. Залишається назавжди.']],
     formH: 'Опишіть подарунок', tier: 'Подарунок', occasion: 'Привід', note: 'Ваша ідея (необовʼязково)', idea: 'Імена, привід і одна деталь, від якої людина усміхнеться', go: 'Написати з Vax →', hint: 'Безкоштовно. Vax напише історію і побажання у вашому Workspace, контакти не потрібні.', ask: 'Допоможи придумати мультик-подарунок з єнотом Vax. Подарунок: {t}. Привід: {o}. Напиши коротку історію для ролика і тепле побажання. Моя ідея: ',
     fine: 'Іменне відео робиться лише для вас, тому після здачі не повертається; якщо помилилися ми — виправимо безкоштовно. Умови: ',
   },
@@ -98,9 +98,16 @@ const shots = ['/gifts/f13.jpg', '/gifts/f37.jpg', '/gifts/f1.jpg'];
           <label><span>{C.tier}</span><select name="tier">{C.tiers.map(([k, n, p]) => <option value={k}>{n} · {p}</option>)}</select></label>
           <label><span>{C.occasion}</span><select name="occasion">{C.occ.map((o) => <option>{o}</option>)}</select></label>
         </div>
+        <div class="two" data-card>
+          <label><span>{C.to}</span><input name="to" maxlength="30" autocomplete="off" /></label>
+          <label><span>{C.from}</span><input name="from" maxlength="30" autocomplete="name" /></label>
+        </div>
+        <label data-card><span>{C.wish}</span><input name="wish" maxlength="90" placeholder={C.wishPh} /></label>
         <label><span>{C.note}</span><textarea name="note" rows="3" maxlength="800" placeholder={C.idea}></textarea></label>
-        <button class="cta" type="submit">{C.go}</button>
-        <small class="mut">{C.hint}</small>
+        <label data-card><span>{C.email}</span><input name="email" type="email" maxlength="120" autocomplete="email" /></label>
+        <button class="cta" type="submit" data-go>{C.pay}</button>
+        <small class="bad" data-err hidden></small>
+        <small class="mut" data-hint hidden>{C.hint}</small>
         <small class="mut">{C.fine}<a href={navHref('/terms/', lang)}>vaxogroup.com/terms</a></small>
       </form>
     </section>
@@ -108,14 +115,33 @@ const shots = ['/gifts/f13.jpg', '/gifts/f37.jpg', '/gifts/f1.jpg'];
   <Footer t={t} home={home} lang={lang} />
 </Base>
 
-<script define:vars={{ app: navHref('/app/', lang), ask: C.ask }}>
-  // No waitlist and no contacts (Decision 40): the gift idea goes straight to Vax in Workspace.
+<script define:vars={{ app: navHref('/app/', lang), ask: C.ask, lang, pay: C.pay, other: C.other, payErr: C.payErr, fieldsErr: C.fieldsErr }}>
+  // 06.12: the video card is bought right here (mono) and filmed by itself; a scene or a mini-episode goes to Vax in
+  // Workspace first (the story, then the price and the date before any work).
   const form = document.querySelector('[data-gift]');
-  document.querySelectorAll('[data-pick]').forEach((a) => a.addEventListener('click', () => { form.tier.value = a.dataset.pick; }));
-  form.addEventListener('submit', (e) => {
+  const go = form.querySelector('[data-go]'), err = form.querySelector('[data-err]'), hint = form.querySelector('[data-hint]');
+  const sync = () => {
+    const card = form.tier.value === 'card';
+    form.querySelectorAll('[data-card]').forEach((x) => (x.hidden = !card));
+    go.textContent = card ? pay : other; hint.hidden = card; err.hidden = true;
+  };
+  form.tier.addEventListener('change', sync); sync();
+  document.querySelectorAll('[data-pick]').forEach((a) => a.addEventListener('click', () => { form.tier.value = a.dataset.pick; sync(); }));
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const t = form.tier.options[form.tier.selectedIndex].text, o = form.occasion.value, n = form.note.value.trim();
-    location.href = app + '#q=' + encodeURIComponent(ask.replace('{t}', t).replace('{o}', o) + (n || '—'));
+    const o = form.occasion.value, n = form.note.value.trim();
+    if (form.tier.value !== 'card') {
+      const t = form.tier.options[form.tier.selectedIndex].text;
+      location.href = app + '#q=' + encodeURIComponent(ask.replace('{t}', t).replace('{o}', o) + (n || '—'));
+      return;
+    }
+    const to = form.to.value.trim(), email = form.email.value.trim();
+    if (!to || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { err.textContent = fieldsErr; err.hidden = false; return; }
+    go.disabled = true;
+    let ref = null; try { ref = localStorage.getItem('vaxo_ref'); } catch {}
+    const r = await fetch('/api/gift/buy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ to, from: form.from.value.trim(), occasion: o, wish: form.wish.value.trim(), idea: n, email, lang, ref }) }).then((x) => x.json()).catch(() => null);
+    if (r && r.url) { location.href = r.url; return; }
+    go.disabled = false; err.textContent = payErr; err.hidden = false;
   });
 </script>
 
@@ -125,6 +151,8 @@ const shots = ['/gifts/f13.jpg', '/gifts/f37.jpg', '/gifts/f1.jpg'];
   @media (max-width: 820px) { .hero { grid-template-columns: 1fr; padding-top: 92px; } }
   h1 { font-size: clamp(34px, 6vw, 58px); line-height: 1.05; letter-spacing: -0.02em; margin: 16px 0; }
   .sub { color: var(--mut); font-size: 18px; max-width: 56ch; }
+  .bad { color: #d33; }
+  [hidden] { display: none !important; }
   .soon { background: var(--surf); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; }
   .cta { display: inline-block; background: var(--acc); color: var(--dark-ink); font-weight: 600; padding: 14px 22px; border-radius: 999px; text-decoration: none; border: 0; font-size: 16px; cursor: pointer; }
   .shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }

@@ -26,11 +26,17 @@ const CARD_MSG: Record<string, string> = {
 
 export type NewInvoice = { leadId: number | null; amount: number; currency: string; description: string; part?: string; lang: string; buyer?: string | null; send?: boolean; origin: string; card?: boolean };
 
+/** The next free invoice number VX-<year>-<NNNN>. 06.12.2026 (found live): the number was COUNT+1, so after one
+ *  invoice was deleted every new invoice hit an existing number and failed — subscriptions, the shop and gifts alike. */
+export async function nextInvoiceNumber(db: DB): Promise<string> {
+  const year = new Date().getUTCFullYear();
+  const mx = (await db.prepare(`SELECT MAX(CAST(substr(number, 9) AS INTEGER)) AS mx FROM invoices WHERE number LIKE ?`).bind(`VX-${year}-%`).first<{ mx: number | null }>())?.mx ?? 0;
+  return `VX-${year}-${String((mx || 0) + 1).padStart(4, '0')}`;
+}
+
 /** One place that numbers, stores and (optionally) sends an invoice to the client's project chat. */
 export async function createInvoice(db: DB, o: NewInvoice) {
-  const year = new Date().getUTCFullYear();
-  const n = ((await db.prepare(`SELECT COUNT(*) AS n FROM invoices WHERE number LIKE ?`).bind(`VX-${year}-%`).first<{ n: number }>())?.n ?? 0) + 1;
-  const number = `VX-${year}-${String(n).padStart(4, '0')}`, token = hex(16);
+  const number = await nextInvoiceNumber(db), token = hex(16);
   const lead = o.leadId ? await db.prepare('SELECT name FROM leads WHERE id = ?').bind(o.leadId).first<{ name: string }>() : null;
   const buyer = o.buyer && o.buyer.trim() ? o.buyer.trim().slice(0, 200) : lead?.name || null;
   await db.prepare(`INSERT INTO invoices (number, token, lead_id, buyer, currency, amount, description, part, lang, due) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, date('now', '+7 days'))`)

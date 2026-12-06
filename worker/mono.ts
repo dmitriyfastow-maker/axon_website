@@ -75,6 +75,7 @@ async function check(db: DB, token: string, ai: AiBinding | undefined, notify: N
     await partnerBonus(db, inv).catch((e) => console.error('[partner bonus]', e));
     await labOnPaid(db, inv.id, d, notify).catch((e) => console.error('[lab paid]', e));
     await shopOnPaid(db, inv.id, notify).catch((e) => console.error('[shop paid]', e));
+    await (await import('./videoflow.js')).giftOnPaid(db, inv.id).catch((e) => console.error('[gift paid]', e));
     await notify(`💳 Оплата картой: рахунок ${inv.number}, ${inv.amount} ${inv.currency} (mono)`);
     await monoReceipt(db, token, notify, { ...inv, status: 'paid' }).catch((e) => console.error('[mono receipt]', e));
   }

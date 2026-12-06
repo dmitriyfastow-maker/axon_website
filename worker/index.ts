@@ -67,6 +67,7 @@ interface Env extends LeadEnv, CabinetEnv {
   PADDLE_WEBHOOK_SECRET?: string;
   CREEM_API_KEY?: string;
   VAX_TASKS?: { create(o: { id?: string; params: unknown }): Promise<unknown> };
+  VAX_VIDEO?: { create(o: { id?: string; params: unknown }): Promise<unknown> };
   BROWSER?: unknown;
   ASSETS: { fetch(request: Request): Promise<Response> };
   LEADS?: DB;
@@ -233,7 +234,7 @@ export default {
       const { sessionClient } = await import('./cabinet.js');
       return handleTts(env.LEADS, request, env.ADMIN_TOKEN, !!(await sessionClient(env.LEADS, request).catch(() => null)), (env as { GEMINI_API_KEY?: string }).GEMINI_API_KEY, env.FILES as never, waitUntil);
     }
-    if (url.pathname === '/api/ws' || url.pathname.startsWith('/api/ws/')) return env.LEADS ? handleWorkspace(env.LEADS, env.AI, request, url.pathname.slice('/api/ws'.length).replace(/^\//, ''), notify, waitUntil, { token: env.CF_SAAS_TOKEN, feed: env.ADMIN_TOKEN, wf: env.VAX_TASKS }) : json(503, { ok: false });
+    if (url.pathname === '/api/ws' || url.pathname.startsWith('/api/ws/')) return env.LEADS ? handleWorkspace(env.LEADS, env.AI, request, url.pathname.slice('/api/ws'.length).replace(/^\//, ''), notify, waitUntil, { token: env.CF_SAAS_TOKEN, feed: env.ADMIN_TOKEN, wf: env.VAX_TASKS, vid: env.VAX_VIDEO }) : json(503, { ok: false });
     const pic = url.pathname.match(/^\/i\/([a-f0-9]{24})\.jpg$/);
     if (pic) return env.LEADS ? serveImage(env.LEADS, pic[1]) : json(503, { ok: false });
     const pub = url.pathname.match(/^\/p\/([0-9a-f]{12})\/?$/);
@@ -261,6 +262,24 @@ export default {
       if (invp[2] === 'autopay') return autopayToggle(env.LEADS, request, invp[1], notify);
       if (invp[2] === 'check') return monoCheck(env.LEADS, env.MONO_ACQ_TOKEN, env.AI, notify, invp[1], request.url);
     }
+    // 06.12: AI video clips (worker/video.ts) and paid gift video cards (/gifts/).
+    { const vm = url.pathname.match(/^\/v\/([a-f0-9]{24})\.mp4$/); if (vm && env.LEADS) { const { serveVideo } = await import('./video.js'); return serveVideo(env.FILES as never, env.LEADS, vm[1], request); } }
+    // Owner check of the video engine without a person's account (secret VIDEO_TEST_KEY; absent = 404). Platform pays.
+    if (url.pathname === '/api/video/selftest' && env.LEADS) {
+      const k = (env as { VIDEO_TEST_KEY?: string }).VIDEO_TEST_KEY;
+      if (!k || request.headers.get('X-Test-Key') !== k) return new Response('Not found', { status: 404 });
+      const vm = await import('./video.js');
+      if (request.method === 'POST') {
+        const b = (await request.json().catch(() => ({}))) as { prompt?: string; seconds?: number };
+        const id = await vm.newVideo(env.LEADS, { kind: 'ws', title: 'selftest', prompt: String(b.prompt || 'A cute raccoon in a green apron waves at the camera in a cozy bakery, warm light, soft music'), aspect: '9:16', seconds: b.seconds === 8 ? 8 : 4 });
+        await env.VAX_VIDEO?.create({ id: 'vid-' + id, params: { id, lang: 'en' } });
+        return json(200, { ok: true, id });
+      }
+      const v = await vm.getVideo(env.LEADS, url.searchParams.get('id') || '');
+      return json(200, { ok: !!v, v: v && { status: v.status, err: v.err, op: v.op, model: v.model, usd: v.usd } });
+    }
+    if (url.pathname === '/api/gift/buy') { if (!env.LEADS) return json(503, { ok: false }); const { handleGiftBuy } = await import('./videoflow.js'); return handleGiftBuy(env.LEADS, request, env.MONO_ACQ_TOKEN, notify, url.origin); }
+    { const gm = url.pathname.match(/^\/api\/gift\/([a-f0-9]{24})$/); if (gm && env.LEADS) { const { handleGiftState } = await import('./videoflow.js'); return handleGiftState(env.LEADS, gm[1], env.VAX_VIDEO); } }
     if (url.pathname === '/api/shop/buy') return env.LEADS ? handleShopBuy(env.LEADS, request, env.MONO_ACQ_TOKEN, notify, url.origin) : json(503, { ok: false });
     if (url.pathname === '/api/shop/dl') return env.LEADS ? handleShopDownload(env.LEADS, env.FILES, request) : json(503, { ok: false });
     if (url.pathname === '/api/level') return env.LEADS ? handleLevel(env.LEADS, request, env.AI).catch(() => json(503, { ok: false, error: 'soon' })) : json(503, { ok: false });
@@ -290,7 +309,12 @@ export default {
         notify,
       });
     }
-    if (url.pathname === '/api/mono/webhook') return env.LEADS ? monoWebhook(env.LEADS, env.MONO_ACQ_TOKEN, env.AI, notify, request) : json(503, { ok: false });
+    if (url.pathname === '/api/mono/webhook') {
+      if (!env.LEADS) return json(503, { ok: false });
+      const res = await monoWebhook(env.LEADS, env.MONO_ACQ_TOKEN, env.AI, notify, request);
+      waitUntil(import('./videoflow.js').then((m) => m.startPaidGifts(env.LEADS!, env.VAX_VIDEO)).catch(() => {})); // a paid gift card starts at once
+      return res;
+    }
     if (url.pathname === '/api/file') return env.LEADS ? handleFileUpload(env.FILES, env.LEADS, request, env.AI, waitUntil) : json(503, { ok: false });
     // Short tracked links for bios (vaxogroup.com/go/<name>): count the click, then send the person on.
     const go = url.pathname.match(/^\/go\/([a-z0-9-]{2,30})(?:\/([A-Za-z0-9_-]{1,40}))?\/?$/);
@@ -431,7 +455,7 @@ export default {
     const anthropicKey = async () => { const v = (await env.LEADS!.prepare("SELECT value FROM settings WHERE key = 'anthropic_key'").first<{ value: string }>().catch(() => null))?.value; return v && env.ADMIN_TOKEN ? await (await import('./sitepay.js')).open(env.ADMIN_TOKEN, v).catch(() => null) : null; };
     await M.runJob(env.LEADS!, 'monitor', () => M.monitor(env.LEADS!, notify, new Date(), { anthropic: anthropicKey, cfToken: env.CF_SAAS_TOKEN }));
     // The autopilot's hourly round: deadlines, AI grading, quality control, client summaries, the morning digest.
-    for (const job of [() => checkDomains(env.LEADS!, { token: env.CF_SAAS_TOKEN }, notify), () => sweep(env.LEADS!, notify), () => gradePending(env.LEADS!, env.AI, notify), () => qcSweep(env.LEADS!, env.AI, notify), () => summarizeClients(env.LEADS!, env.AI), () => maybeDigest(env.LEADS!, env.AI, notify), () => aiFollowups(env.LEADS!, env.AI, notify), () => learnFromChats(env.LEADS!, env.AI), () => notifyOwnerChat(env.LEADS!, notify), () => monoReceiptSweep(env.LEADS!, env.MONO_ACQ_TOKEN, notify), () => labSweep(env.LEADS!, env.MONO_ACQ_TOKEN, notify), () => matureReferrals(env.LEADS!, notify), () => claudeHealth(env.LEADS!, notify), () => rescueUnanswered(env.LEADS!, env.AI, notify), () => monthlyBilling(env.LEADS!, notify), () => autopaySweep(env.LEADS!, env.MONO_ACQ_TOKEN, notify), () => morningBookings(env.LEADS!, sendMail), () => bizReminders(env.LEADS!, sendMail), () => pruneBots(env.LEADS!), () => import("./admin.js").then((m) => m.archiveOldWork(env.LEADS!)), () => import("./bgtask.js").then((m) => m.sweepBgKeys(env.LEADS!)), () => import("./gate.js").then((m) => m.sweepHolds(env.LEADS!)), () => import("./usage.js").then((m) => m.usageAlerts(env.LEADS!, notify)), () => import("./executor.js").then((m) => m.resumeQueued(env.LEADS!, m.cloudflareWorkflow(env.VAX_TASKS)))]) {
+    for (const job of [() => import('./videoflow.js').then((m) => m.startPaidGifts(env.LEADS!, env.VAX_VIDEO)), async () => { const { geminiKey } = await import('./tts.js'); const { veoCheck } = await import('./video.js'); return veoCheck(env.LEADS!, await geminiKey(env.LEADS!, env.ADMIN_TOKEN, (env as { GEMINI_API_KEY?: string }).GEMINI_API_KEY)); }, () => checkDomains(env.LEADS!, { token: env.CF_SAAS_TOKEN }, notify), () => sweep(env.LEADS!, notify), () => gradePending(env.LEADS!, env.AI, notify), () => qcSweep(env.LEADS!, env.AI, notify), () => summarizeClients(env.LEADS!, env.AI), () => maybeDigest(env.LEADS!, env.AI, notify), () => aiFollowups(env.LEADS!, env.AI, notify), () => learnFromChats(env.LEADS!, env.AI), () => notifyOwnerChat(env.LEADS!, notify), () => monoReceiptSweep(env.LEADS!, env.MONO_ACQ_TOKEN, notify), () => labSweep(env.LEADS!, env.MONO_ACQ_TOKEN, notify), () => matureReferrals(env.LEADS!, notify), () => claudeHealth(env.LEADS!, notify), () => rescueUnanswered(env.LEADS!, env.AI, notify), () => monthlyBilling(env.LEADS!, notify), () => autopaySweep(env.LEADS!, env.MONO_ACQ_TOKEN, notify), () => morningBookings(env.LEADS!, sendMail), () => bizReminders(env.LEADS!, sendMail), () => pruneBots(env.LEADS!), () => import("./admin.js").then((m) => m.archiveOldWork(env.LEADS!)), () => import("./bgtask.js").then((m) => m.sweepBgKeys(env.LEADS!)), () => import("./gate.js").then((m) => m.sweepHolds(env.LEADS!)), () => import("./usage.js").then((m) => m.usageAlerts(env.LEADS!, notify)), () => import("./executor.js").then((m) => m.resumeQueued(env.LEADS!, m.cloudflareWorkflow(env.VAX_TASKS)))]) {
       await M.runJob(env.LEADS!, 'job_' + (JOB_NAME.exec(String(job))?.[1] || 'n' + jobNo), job as () => Promise<unknown>); jobNo++;
     }
   },  // Letters to hello@vaxogroup.com (Cloudflare Email Routing → this worker) go into the client's project chat.
@@ -456,6 +480,7 @@ export default {
 
 // VAX Core-4: the background Workflow (long tasks survive a closed tab).
 export { VaxTask } from './bgtask.js';
+export { VaxVideo } from './videowf.js';
 /** One background run: the same ask() as a request, signed in with the run's one-off session. */
 export async function runBackground(env: Env, p: import('./bgtask.js').BgParams): Promise<{ status: number }> {
   await routerKey(env);

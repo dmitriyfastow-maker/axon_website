@@ -46,9 +46,7 @@ export async function handleShopBuy(db: DB, request: Request, monoToken: string 
     .bind(email.split('@')[0], email, `Shop: ${p.name}`, lang, ref, hex(12), email, typeof b.src === 'string' ? b.src.slice(0, 80) : 'shop')
     .run();
   const leadId = Number((lead as { meta?: { last_row_id?: number } }).meta?.last_row_id) || null;
-  const year = new Date().getUTCFullYear();
-  const n = ((await db.prepare(`SELECT COUNT(*) AS n FROM invoices WHERE number LIKE ?`).bind(`VX-${year}-%`).first<{ n: number }>())?.n ?? 0) + 1;
-  const number = `VX-${year}-${String(n).padStart(4, '0')}`, token = hex(16);
+  const number = await (await import('./invoices.js')).nextInvoiceNumber(db), token = hex(16);
   await db
     .prepare(`INSERT INTO invoices (number, token, lead_id, buyer, currency, amount, description, part, lang, due) VALUES (?, ?, ?, ?, 'USD', ?, ?, 'product', ?, date('now', '+2 days'))`)
     .bind(number, token, leadId, email, p.price, PREFIX + p.name, lang)
