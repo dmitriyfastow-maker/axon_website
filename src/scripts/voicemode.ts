@@ -523,7 +523,7 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
   };
   // Stop listening/speaking right now (typed text or a chip takes over).
   let skipRec = false;
-  const interrupt = () => { stopTalk(); try { recog?.abort(); } catch { /* */ } if (rec?.state === 'recording') { skipRec = true; rec.stop(); } };
+  const interrupt = () => { lgen++; stopTalk(); try { recog?.abort(); } catch { /* */ } if (rec?.state === 'recording') { skipRec = true; rec.stop(); } };
   const turn = async (q: string) => { if (!(await command(q))) { await handle(q); return; } if (alive && (mode as string) !== 'paused') resume(); };
   const typeF = $<HTMLFormElement>('.v-type'), typeI = typeF.querySelector('input')!;
   typeF.onsubmit = (e) => { e.preventDefault(); const q = typeI.value.trim(); if (!q) return; typeI.value = ''; interrupt(); turn(q); };
@@ -587,7 +587,7 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
   // adapts to the microphone), Whisper on our server makes the text. The browser's recognition runs alongside only for
   // live captions; if it gives a final text in time, we use it and skip Whisper.
   const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-  let srOff = !SR, recog: any = null, deadMic = false;
+  let srOff = !SR, recog: any = null, deadMic = false, lgen = 0;
   const LOC: Record<string, string> = { ru: 'ru-RU', ua: 'uk-UA', en: 'en-US' };
   // Whisper invents these on silence or background noise — never treat them as the person's words.
   const FAKE = /ии-помощник|^(\s*(ваксо|vaxo|вакс|vax)[\s,.!?]*){2,}$|субтитр|продолжение следует|спасибо за просмотр|подписывайтесь на канал|редактор субтитров|корректор|amara\.org|thanks for watching|subscribe to|DimaTorzok/i;
@@ -611,8 +611,13 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
   };
   async function listen() {
     if (!alive) return;
+    // 06.12 (slow device test): two listens at once heard one phrase twice and answered twice. Only the latest call goes
+    // on; a recorder that is still running is not doubled; a pause or a typed question in between cancels it.
+    const g = ++lgen;
+    if (rec?.state === 'recording') return;
     set('listen'); me.textContent = '';
     if (!(await startMeter())) return;
+    if (g !== lgen || !alive || (mode as string) !== 'listen' || (rec as MediaRecorder | null)?.state === 'recording') return;
     loadFills();
     let srFinal = '';
     if (!srOff) {
