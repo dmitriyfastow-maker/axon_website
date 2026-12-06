@@ -460,7 +460,10 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
     const text = clean(raw), work = !!end?.work || /\[\[WORK\]\]/i.test(raw);
     if (!end || end.error || (!text.trim() && !work)) { S2?.sp.cancel(); return 'fail'; }
     if (end.emo && !emoSet && (EMOTIONS as string[]).includes(end.emo)) emote(end.emo as Emotion);
-    if (S2) { for (const p of takePhrases(text, next, first, true).phrases) S2.sp.push(p); }
+    // a reply cut by the length limit never ends on half a word: the unfinished tail is dropped (the text shows it all)
+    let tail = text;
+    if (!/[.!?…»")]\s*$/.test(text)) { const k = Math.max(text.lastIndexOf('. '), text.lastIndexOf('! '), text.lastIndexOf('? '), text.lastIndexOf('… ')); if (k > 0 && k + 1 >= next) tail = text.slice(0, k + 1); }
+    if (S2) { for (const p of takePhrases(tail, next, first, true).phrases) S2.sp.push(p); }
     if (work && !text.trim()) { S2?.sp.push(t.ackW); }
     W.push({ end, at: Math.round(performance.now() - t0) });
     if (!work) { answered?.(); tasks.querySelectorAll('.v-tk').forEach((e) => e.classList.add('v-ok')); }
@@ -597,7 +600,14 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
     const s0 = x.trim().toLowerCase(); if (!s0) return false;
     if (/[,;:\-–—…]$|\.\.\.$/.test(s0)) return true;
     const w = s0.replace(/[.!?]+$/, '').split(/\s+/).pop() || '';
-    return /^(и|а|но|или|что|чтобы|потому|если|когда|в|во|на|с|со|к|по|для|о|об|у|от|из|за|про|как|который|которая|которые|то|ещё|еще|э|ээ|эм|ну|мм|хм|і|й|та|але|або|що|щоб|якщо|коли|з|до|від|which|and|but|or|so|because|that|to|of|for|with|in|on|the|a|an|if|when|uh|um|er)$/.test(w);
+    return /^(э+|э-э+|м+|хм+|эм+|ну+|и|а|но|или|что|чтобы|потому|если|когда|в|во|на|с|со|к|по|для|о|об|у|от|из|за|про|как|который|которая|которые|то|ещё|еще|э|ээ|эм|ну|мм|хм|і|й|та|але|або|що|щоб|якщо|коли|з|до|від|which|and|but|or|so|because|that|to|of|for|with|in|on|the|a|an|if|when|uh|um|er)$/.test(w);
+  };
+  /** 05.12 (live test, slow speech): a person often first sets the scene («I want to open a café… the room is small…») and
+   *  only then asks. Until there is a question or a request in what was said, a pause is a pause, not the end. */
+  const noAskYet = (x: string) => {
+    const s0 = x.trim().toLowerCase(); if (!s0) return false;
+    if (/\?\s*$/.test(s0) || s0.split(/\s+/).length <= 4) return false;
+    return !/(\?|расскаж|подскаж|помоги|помож|сделай|создай|напиши|придумай|объясни|покажи|найди|посчитай|сравни|открой|как |сколько|что |какой|какая|какие|почему|зачем|где |когда |можно|нужно ли|стоит ли|хочу узнать|интересно|скажи|розкаж|підкаж|допоможи|зроби|створи|напиши|поясни|знайди|порахуй|скільки|чому|який|яка|які|how |what |which |why |where |when |can you|could you|please|tell me|help|make|write|show|find|explain)/.test(s0);
   };
   async function listen() {
     if (!alive) return;
@@ -635,8 +645,8 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
     });
     let specAt = 0, specText = '', specDone = false, doneNow = false;
     // 04.12 (Dmitry: «stops listening too early and interrupts — let the person finish calmly»): the turn ends only after
-    // 1.6 s of quiet; if the words heard so far clearly break off («…и», «…потому что», «…для», «э-э», a comma) it waits
-    // up to 3 s. While it waits a bar shows «listening — take your time» and a «Done» button answers at once.
+    // 2.0 s of quiet (05.12; was 1.6); if the words heard so far clearly break off («…и», «…потому что», «…для», «э-э», a comma) it waits
+    // up to 3.5 s. While it waits a bar shows «listening — take your time» and a «Done» button answers at once.
     const WT = ({ ru: ['Слушаю — договаривайте спокойно', 'Готово'], ua: ['Слухаю — договорюйте спокійно', 'Готово'], en: ['Listening — take your time', 'Done'] } as Record<string, string[]>)[lang] || ['Listening — take your time', 'Done'];
     const wait = $('.v-wait'), waitBar = wait.querySelector('i') as HTMLElement;
     wait.querySelector('span')!.textContent = WT[0];
@@ -650,25 +660,29 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
       const now = Date.now();
       // A microphone that went silent to the last bit (another app took it, headphones switched) never recovers by itself:
       // after ~2.5 s of pure zeros the stream is opened again.
-      dead = rms === 0 ? dead + 1 : 0;
-      if (dead > 40) { clearInterval(iv); deadMic = true; r.stop(); return; }
+      // 05.12 (live test): a quiet room with noise suppression also gives pure zeros, so while a phrase is being said zeros
+      // are just a pause (it threw the phrase away and restarted when the end-of-phrase wait grew to 2–3.5 s). Only ~9 s
+      // of zeros before anyone spoke means a dead microphone.
+      dead = rms === 0 && !spoke ? dead + 1 : 0;
+      if (dead > 150) { clearInterval(iv); deadMic = true; r.stop(); return; }
       // 20.11 (tested live): the room's noise floor drifts (a fan, a street), so it is tracked all the time — it falls at once
       // and rises slowly — and a phrase ends when the sound drops back near that floor or far below the phrase's own peak.
       floor = rms < floor ? rms : floor + (rms - floor) * 0.004;
       if (now - start < 450) { noise += rms; n++; return; }
       const thr = Math.max(3, Math.min((noise / Math.max(1, n)) * 2.6 + 1.6, floor * 2.4 + 1.6));
-      const loud = rms > thr && (!spoke || rms > peak * 0.15);
-      (window as any).__vxVM = { rms: Math.round(rms * 10) / 10, thr: Math.round(thr * 10) / 10, floor: Math.round(floor * 10) / 10, spoke, ac: mic?.state };
+      const loud = rms > thr && (!spoke || rms > peak * 0.08);
+      (window as any).__vxVM = { rms: Math.round(rms * 10) / 10, thr: Math.round(thr * 10) / 10, floor: Math.round(floor * 10) / 10, spoke, ac: mic?.state, q: spoke && quiet ? now - quiet : 0, voiced, spec: !!spec, sd: specDone, st: specText.slice(-40) };
       if (loud) { lastLoud = performance.now(); if (!spoke) { set('hear'); if (!me.textContent) me.textContent = '…'; } spoke = true; quiet = 0; spec = null; specText = ''; specDone = false; hideWait(); voiced += 60; peak = Math.max(peak * 0.995, rms); }
       else if (spoke) {
         quiet ||= now;
         const q = now - quiet;
-        if (!spec && voiced >= 650 && q > 280) { const my = guess(); spec = my; specAt = performance.now(); my.then((js) => { if (spec === my) { specText = String(js?.text || ''); specDone = true; } }); }
+        if (!spec && voiced >= 650 && q > 700) { const my = guess(); spec = my; specAt = performance.now(); my.then((js) => { if (spec === my) { specText = String(js?.text || ''); specDone = true; } }); }
         // until the words are recognised it is not known whether the phrase broke off — keep listening (the answer needs
         // those words anyway, so this adds no delay)
-        const need = !spec || (specDone && !unfinished(specText)) ? 1600 : 3000;
+        const open2 = (x: string) => unfinished(x) || noAskYet(x);
+        const need = !spec || (specDone && !open2(specText)) ? 2000 : 3500;
         if (q > 350 && voiced >= 650) { wait.hidden = false; waitBar.style.setProperty('--w', String(Math.max(0, 1 - q / need))); }
-        if (q > need || (q > 1600 && spec && specDone && !unfinished(specText)) || doneNow) { clearInterval(iv); hideWait(); r.stop(); }
+        if (q > need || (q > 2000 && spec && specDone && !open2(specText)) || doneNow) { clearInterval(iv); hideWait(); r.stop(); }
       }
       if (now - start > 30000 || (!spoke && now - start > 30000)) { clearInterval(iv); r.stop(); }
     }, 60);

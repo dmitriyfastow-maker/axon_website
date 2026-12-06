@@ -130,7 +130,7 @@ export function createVaxParticles(canvas: HTMLCanvasElement, lang = 'en'): VaxP
   let open = 0, wide = 0, round = 0, nod = 0, lastOpen = 0;
   let blink = 0, blinkSp = 7, blinkAt = 1.5, gazeX = 0, gazeY = 0, gazeTX = 0, gazeTY = 0, gazeAt = 0;
   let earL = 0, earR = 0, twitchAt = 3, tilt = 0, bob = 0, think = 0;
-  let raf = 0, running = false, last = 0, W = 0;
+  let raf = 0, running = false, last = 0, W = 0, ft = 16, slow = false;
   const T0 = performance.now();
   const NAMES: Record<string, Partial<Record<Emotion, string>>> = {
     ru: { happy: 'РАДОСТЬ', excited: 'ВОСТОРГ', love: 'ЛЮБОВЬ', surprised: 'УДИВЛЕНИЕ', thinking: 'ДУМАЮ', calm: 'СПОКОЙСТВИЕ', sad: 'ГРУСТЬ', wink: 'ПОДМИГНУЛ' },
@@ -138,7 +138,9 @@ export function createVaxParticles(canvas: HTMLCanvasElement, lang = 'en'): VaxP
     en: { happy: 'HAPPY', excited: 'EXCITED', love: 'LOVE', surprised: 'SURPRISED', thinking: 'THINKING', calm: 'CALM', sad: 'SAD', wink: 'WINK' },
   };
 
-  const burst = (power: number) => { for (const p of P) { const a = Math.atan2(p.y, p.x) + (rnd() - 0.5) * 1.2, f = power * (0.4 + rnd()); p.vx += Math.cos(a) * f; p.vy += Math.sin(a) * f; } };
+  // 05.12: the push goes out from the CENTRE of the face (it used atan2 of the raw canvas position, so every burst threw the
+  // whole face down-right — the «glitch» Dmitry saw)
+  const burst = (power: number) => { const c0 = (W || 600) / 2; for (const p of P) { const a = Math.atan2(p.y - c0, p.x - c0) + (rnd() - 0.5) * 0.6, f = power * (0.4 + rnd()); p.vx += Math.cos(a) * f; p.vy += Math.sin(a) * f; } };
 
   // ---- feature shapes for an emotion
   type EyeShape = 'open' | 'wide' | 'arc' | 'line' | 'heart' | 'sad';
@@ -191,6 +193,9 @@ export function createVaxParticles(canvas: HTMLCanvasElement, lang = 'en'): VaxP
     raf = requestAnimationFrame(frame);
     resize();
     const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+    // a weak device (frames over ~22 ms for a second) draws half of the soft inner fur and no background dust, so the face
+    // itself stays smooth;
+    ft += (dt * 1000 - ft) * 0.05; if (!slow && ft > 22) slow = true; // stays light for the session: switching back and forth would itself flicker
     const t = (now - T0) / 1000;
     // the voice → the mouth
     let vis = { open: 0, wide: 0, round: 0 };
@@ -236,7 +241,7 @@ export function createVaxParticles(canvas: HTMLCanvasElement, lang = 'en'): VaxP
     const gl = cx.createRadialGradient(C, cy0 - R * 0.1, 0, C, cy0 - R * 0.1, R * 1.25);
     gl.addColorStop(0, `rgba(170,150,255,${0.18 + vol * 0.12 + (emo === 'love' ? 0.12 * ek : 0)})`); gl.addColorStop(1, 'rgba(60,80,200,0)');
     cx.fillStyle = gl; cx.fillRect(0, 0, S, S);
-    for (const d of dust) { const a = 0.15 + 0.25 * Math.sin(t * 1.7 + d.tw); if (a <= 0.02) continue; cx.globalAlpha = a; const s = S * 0.012; cx.drawImage(SPR[d.c], C + d.x * S * 0.47 - s / 2, C + d.y * S * 0.47 - s / 2, s, s); }
+    for (const d of dust) { if (slow) break; const a = 0.12 + 0.14 * Math.sin(t * 0.8 + d.tw); if (a <= 0.02) continue; cx.globalAlpha = a; const s = S * 0.012; cx.drawImage(SPR[d.c], C + d.x * S * 0.47 - s / 2, C + d.y * S * 0.47 - s / 2, s, s); }
     // the outer ring reacts to the voice and the state
     const rings = mode === 'think' ? 1 : vol;
     if (rings > 0.02 || mode === 'listen') {
@@ -281,7 +286,9 @@ export function createVaxParticles(canvas: HTMLCanvasElement, lang = 'en'): VaxP
     const op = Math.max(open, lerp(baseOpen(prevEmo), baseOpen(emo), ek) * (mode === 'talk' ? 0.6 : 1));
     const spring = 1 - Math.exp(-dt * 9), damp = Math.exp(-dt * 5);
     const shA = [eyeOf(prevEmo, -1), eyeOf(prevEmo, 1)], shB = [eyeOf(emo, -1), eyeOf(emo, 1)];
+    let pi = 0;
     for (const p of P) {
+      pi++;
       let x = p.bx, y = p.by, a = p.a;
       if (p.k === 'eye') {
         const i = p.side > 0 ? 1 : 0;
@@ -317,8 +324,8 @@ export function createVaxParticles(canvas: HTMLCanvasElement, lang = 'en'): VaxP
       const tx = C + (hx * cs - hy * sn) * R, ty = cy0 + (hx * sn + hy * cs) * R;
       p.vx = p.vx * damp + (tx - p.x) * spring * 0.5; p.vy = p.vy * damp + (ty - p.y) * spring * 0.5;
       p.x += p.vx * 0.5 + (tx - p.x) * spring * 0.5; p.y += p.vy * 0.5 + (ty - p.y) * spring * 0.5;
-      if (a <= 0.01) continue;
-      const twk = 0.55 + 0.45 * Math.sin(t * (2 + p.sz * 2) + p.tw);
+      if (a <= 0.01 || (slow && p.k === 'fill' && pi & 1)) continue;
+      const twk = 0.8 + 0.2 * Math.sin(t * (0.9 + p.sz) + p.tw); // a calm shimmer, not a flicker
       cx.globalAlpha = clamp(a * twk * (p.k === 'fill' ? 1 : 1));
       const s = S * 0.0125 * p.sz * (p.k === 'fill' ? 0.9 : 1.1) * (1 + vol * 0.15);
       cx.drawImage(SPR[p.c], p.x - s / 2, p.y - s / 2, s, s);
@@ -356,7 +363,7 @@ export function createVaxParticles(canvas: HTMLCanvasElement, lang = 'en'): VaxP
 
   return {
     setMode(m) {
-      if (mode === 'think' && m === 'talk') burst(S2() * 0.004);
+      if (mode === 'think' && m === 'talk') burst(S2() * 0.002);
       mode = m;
     },
     setLevel(x) { level = clamp(x); },
@@ -365,8 +372,8 @@ export function createVaxParticles(canvas: HTMLCanvasElement, lang = 'en'): VaxP
       if (!EMOTIONS.includes(e)) return;
       if (e !== emo) { prevEmo = emo; emo = e; emoK = 0; }
       emoUntil = ms ? performance.now() + ms : 0;
-      if (e === 'excited' || e === 'surprised') burst(S2() * (e === 'excited' ? 0.012 : 0.008));
-      else if (e === 'love' || e === 'happy') burst(S2() * 0.004);
+      if (e === 'excited' || e === 'surprised') burst(S2() * (e === 'excited' ? 0.005 : 0.0035));
+      else if (e === 'love' || e === 'happy') burst(S2() * 0.002);
       if (e !== 'neutral') { label = (NAMES[lang] || NAMES.en)[e] || ''; labelAt = performance.now(); }
     },
     start() { if (running) return; running = true; last = 0; raf = requestAnimationFrame(frame); },

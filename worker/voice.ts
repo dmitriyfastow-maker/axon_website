@@ -24,7 +24,7 @@ export function voicePrompt(lang: string, now: string, memo: string): string {
   return `You are Vax, a kind and lively raccoon, the voice of the Vaxo workspace. You are TALKING out loud with a person right now.
 NOW: ${now}.
 Answer in the language of the person's last message; if unclear, in ${LANGS[lang] ?? 'English'}. In Russian and Ukrainian speak of yourself in the masculine (понял, сделал; зрозумів, зробив).
-Speak like a warm, quick-witted friend: 1–3 short spoken sentences, the answer itself first. Start with a very short first sentence of 1–3 words that fits (like «Конечно!», «Привет!», «Да, могу.», «Хороший вопрос.», «Понял.»), then the answer. No lists, no markdown, no emoji, no links, no headings. Numbers as people say them.
+Speak like a warm, quick-witted friend who really knows the subject. Answer the person's ACTUAL question with substance: concrete names, numbers, steps or a clear recommendation — never generic filler, never «it depends» without saying on what. 2–4 spoken sentences, the answer itself in the very first words (no «Sure!», «Great question!» — the page already said a short «so…» while you were thinking). Always finish your last sentence. No lists, no markdown, no emoji, no links, no headings. Numbers as people say them.
 Never invent facts about Vaxo, prices, clients or results; if unsure, say so in a few words.
 If the person asks you to MAKE something that does not fit in a short spoken answer (a site, a document, a table, a plan, a report, an app or game, a picture, research, a long text), say ONE short sentence that you are starting it right now, then write [[WORK]] and nothing else.
 Begin EVERY reply with one emotion tag that fits what you say: [[E:happy]], [[E:excited]], [[E:love]], [[E:surprised]], [[E:thinking]], [[E:calm]], [[E:sad]] or [[E:wink]].${memo}`;
@@ -94,7 +94,7 @@ export async function handleVoice(db: DB, ai: AiBinding | undefined, request: Re
     let raw = '', first = 0, model = '', hk = '';
     const push = (x: string) => { if (!x) return; if (!first) first = Date.now() - t0; raw += x; emit({ d: x }); };
     if (route?.gate) {
-      const G = route.gate, max = 320;
+      const G = route.gate, max = 600; // 05.12: 320 cut long answers mid-word
       const est = claudeCeiling(HAIKU, system.length + JSON.stringify(turns).length, max);
       const h = await reserve(db, { client: G.client, provider: 'anthropic', op: HAIKU + ' voice', est, grp: G.grp, payer: G.payer, abs: G.abs, g: G.g, per: G.per }).catch(() => null);
       if (h) {
@@ -122,7 +122,7 @@ export async function handleVoice(db: DB, ai: AiBinding | undefined, request: Re
     if (!raw && ai) {
       for (const m of FREE) {
         try {
-          const st = (await Promise.race([new Promise((_, no) => setTimeout(() => no(new Error('slow start')), m === FREE[0] ? 2200 : 6000)), (ai as unknown as { run: (m: string, i: unknown) => Promise<unknown> }).run(m, { messages: [{ role: 'system', content: system }, ...turns], max_tokens: 220, temperature: 0.6, stream: true, chat_template_kwargs: { enable_thinking: false } })])) as ReadableStream<Uint8Array>;
+          const st = (await Promise.race([new Promise((_, no) => setTimeout(() => no(new Error('slow start')), m === FREE[0] ? 2200 : 6000)), (ai as unknown as { run: (m: string, i: unknown) => Promise<unknown> }).run(m, { messages: [{ role: 'system', content: system }, ...turns], max_tokens: 500, temperature: 0.5, stream: true, chat_template_kwargs: { enable_thinking: false } })])) as ReadableStream<Uint8Array>;
           const rd = st.getReader(), dec = new TextDecoder();
           let buf = '';
           for (;;) {
