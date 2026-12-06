@@ -91,3 +91,12 @@ describe('AI clips: a separate product', () => {
     for (const d of [CLIP_DESC, GIFT_DESC]) expect(d.startsWith('Vaxo ')).toBe(false);
   });
 });
+
+describe('AI clips: Gemini Omni answer', () => {
+  it('finds the clip wherever Google nests it', async () => {
+    const { omniVideo } = await import('../../worker/video');
+    expect(omniVideo({ steps: [{ type: 'model_output', content: [{ type: 'video', mime_type: 'video/mp4', data: 'AAAA' }] }] })).toEqual({ data: 'AAAA', uri: undefined });
+    expect(omniVideo({ outputs: [{ type: 'video', uri: 'files/abc' }] })).toEqual({ data: undefined, uri: 'files/abc' });
+    expect(omniVideo({ steps: [{ type: 'model_output', content: [{ type: 'text', text: 'no' }] }] })).toBeNull();
+  });
+});

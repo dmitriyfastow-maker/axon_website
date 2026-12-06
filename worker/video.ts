@@ -10,7 +10,10 @@ import type { DB } from './partner.js';
 const API = 'https://generativelanguage.googleapis.com/v1beta';
 /** Tried in order until Google knows one; the one that worked is remembered in the setting `veo_model`. */
 export const VEO_MODELS = ['veo-3.1-fast-generate-preview', 'veo-3.1-fast-generate-001', 'veo-3.0-fast-generate-001', 'veo-3.1-generate-preview'];
-export const VEO_USD_PER_SEC = 0.1;
+export const VEO_USD_PER_SEC = 0.07;
+/** 06.12: Google shut the Veo preview in the Gemini API on 22.10.2026 (aistudio.google.com/docs/video). The same key now
+ *  films with Gemini Omni 1.2 Flash (Interactions API, native sound, 3–15 s, ≈ $0.07 a second at 720p). */
+export const OMNI_MODEL = 'gemini-omni-1.2-flash';
 export const POLL_S = 20;
 export const POLL_MAX = 45; // 15 minutes
 
@@ -105,14 +108,56 @@ export async function startVeo(db: DB, key: string | null, v: Pick<VideoRow, 'pr
   return { error: last };
 }
 
+/** Finds the video in an Interactions answer: inline base64 or a file uri, wherever Google nests it. */
+export function omniVideo(j: unknown): { data?: string; uri?: string } | null {
+  let found: { data?: string; uri?: string } | null = null;
+  const walk = (o: unknown, d: number) => {
+    if (found || !o || typeof o !== 'object' || d > 8) return;
+    const r = o as Record<string, unknown>;
+    const mt = String(r.mime_type || r.mimeType || '');
+    if ((r.type === 'video' || mt.startsWith('video/')) && (typeof r.data === 'string' || typeof r.uri === 'string')) { found = { data: r.data as string | undefined, uri: r.uri as string | undefined }; return; }
+    for (const v of Object.values(r)) walk(v, d + 1);
+  };
+  walk(j, 0);
+  return found;
+}
+
+/** Films one clip with Gemini Omni and keeps the mp4 in KV. Throws on a passing trouble (the Workflow tries again);
+ *  returns an error word when trying again cannot help (a blocked scene, no key, no money on the Google account). */
+export async function filmOmni(kv: VidKV, key: string | null, id: string, v: Pick<VideoRow, 'prompt' | 'aspect' | 'seconds' | 'image'>): Promise<{ ok: true; bytes: number } | { ok: false; err: string }> {
+  if (!key) return { ok: false, err: NO_KEY };
+  const input: unknown = v.image
+    ? [{ type: 'image', mime_type: v.image.split(',')[0] || 'image/jpeg', data: v.image.split(',')[1] || '' }, { type: 'text', text: v.prompt }]
+    : v.prompt;
+  const r = await fetch(`${API}/interactions`, { method: 'POST', headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: OMNI_MODEL, input, response_format: { type: 'video', aspect_ratio: v.aspect, resolution: '720p', duration: `${Math.min(15, Math.max(3, v.seconds))}s` } }) });
+  const j = (await r.json().catch(() => ({}))) as Record<string, any>;
+  const msg = `${r.status} ${String(j.error?.message || '').slice(0, 160)}`;
+  if (r.status === 429 || r.status >= 500) throw new Error(msg);
+  if (r.status === 402) return { ok: false, err: 'no_money ' + msg };
+  if (r.status !== 200) return { ok: false, err: /safety|block|policy|prohibit/i.test(msg) ? 'filtered' : msg };
+  const out = omniVideo(j);
+  if (!out) return { ok: false, err: /safety|block|filter/i.test(JSON.stringify(j).slice(0, 4000)) ? 'filtered' : 'empty' };
+  let buf: ArrayBuffer;
+  if (out.data) { const bin = atob(out.data); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); buf = u.buffer; }
+  else {
+    const d = await fetch(out.uri!.includes('://') ? out.uri! : `${API}/${out.uri}`, { headers: { 'x-goog-api-key': key }, redirect: 'follow' });
+    if (!d.ok) throw new Error('download ' + d.status);
+    buf = await d.arrayBuffer();
+  }
+  if (buf.byteLength < 1000) throw new Error('tiny');
+  await kv.put('vid/' + id, buf, { metadata: { type: 'video/mp4' } });
+  return { ok: true, bytes: buf.byteLength };
+}
+
 /** Hourly, free: which Veo models this key may use (models.list). Saved as `veo_check` for the HQ and the next clip;
  *  the best fast one becomes `veo_model`, so the first real clip does not have to guess. */
 export async function veoCheck(db: DB, key: string | null): Promise<string[]> {
   if (!key) { await db.prepare(`INSERT INTO settings (key, value) VALUES ('veo_check', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`).bind(JSON.stringify({ at: new Date().toISOString(), key: false })).run().catch(() => {}); return []; }
   const { status, j } = await veo(key, 'models?pageSize=1000');
-  const names: string[] = (j.models || []).map((m: { name: string; supportedGenerationMethods?: string[] }) => String(m.name).replace(/^models\//, '')).filter((n: string) => /^veo/.test(n));
+  const names: string[] = (j.models || []).map((m: { name: string; supportedGenerationMethods?: string[] }) => String(m.name).replace(/^models\//, '')).filter((n: string) => /^(veo|gemini-omni)/.test(n));
   await db.prepare(`INSERT INTO settings (key, value) VALUES ('veo_check', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`).bind(JSON.stringify({ at: new Date().toISOString(), status, models: names, err: status === 200 ? null : String(j.error?.message || '').slice(0, 200) })).run().catch(() => {});
-  const best = VEO_MODELS.find((m) => names.includes(m)) || names.find((n) => /fast/.test(n) && /3\.1/.test(n)) || names.find((n) => /fast/.test(n));
+  const best = names.includes(OMNI_MODEL) ? OMNI_MODEL : null;
   if (best) await db.prepare(`INSERT INTO settings (key, value) VALUES ('veo_model', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`).bind(best).run().catch(() => {});
   return names;
 }

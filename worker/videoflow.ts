@@ -74,6 +74,13 @@ export async function startWsVideo(c: WsVideoCtx): Promise<{ reply: string; vide
   const id = await newVideo(db, { client_id: c.me.id, chat_id: c.chat || null, kind: 'ws', title: p.title, prompt: p.prompt, aspect: c.aspect, seconds: CLIP_SEC, inv: token, lang, price, status: 'unpaid' });
   const msg = c.chat ? (await db.prepare(`INSERT INTO ws_msgs (chat_id, role, text, video) VALUES (?, 'assistant', ?, ?) RETURNING id`).bind(c.chat, reply, JSON.stringify({ id })).first<{ id: number }>())?.id ?? null : null;
   if (msg) await db.prepare('UPDATE videos SET msg_id = ? WHERE id = ?').bind(msg, id).run();
+  // The owner's internal test accounts (test-…@vaxogroup.com, HQ «look as») film without a card: the platform pays Google,
+  // the invoice is $0, so the whole chain can be checked end to end without real money.
+  if (/^test-[a-z]+@vaxogroup\.com$/.test(email)) {
+    await db.prepare(`UPDATE invoices SET amount = 0, status = 'paid' WHERE token = ?`).bind(token).run();
+    await db.prepare(`UPDATE videos SET status = 'paid' WHERE id = ?`).bind(id).run();
+    await startPaidVideos(db, c.wf);
+  }
   const v = await getVideo(db, id);
   return { status: 200, reply, video: v ? publicVideo(v) : undefined, msg: msg ?? undefined };
 }
@@ -95,14 +102,26 @@ export async function finishVideo(env: FinEnv, id: string, r: { ok: boolean; err
   const usd = r.ok ? Math.round(v.seconds * (await usdPerSec(db)) * 1000) / 1000 : 0;
   if (v.hold_id) { if (r.ok) await settle(db, { id: v.hold_id, est: v.hold_est }, usd); else await release(db, { id: v.hold_id, est: v.hold_est }, 'video_' + (r.err || 'failed').slice(0, 20)); }
   await db.prepare(`UPDATE videos SET status = ?, err = ?, usd = ?, upd = datetime('now') WHERE id = ?`).bind(r.ok ? 'ready' : 'failed', r.ok ? null : (r.err || 'failed').slice(0, 200), usd, id).run();
+  // The buyer's money was only held: ready → take it; not made (after every retry) → it goes back, nothing is charged.
+  const tok = v.inv || (v.gift ? (JSON.parse(v.gift) as Gift).inv : null);
+  let released = false;
+  if (tok) {
+    const m = await import('./mono.js');
+    const mt = env.MONO_ACQ_TOKEN as string | undefined;
+    if (r.ok) await m.monoFinalize(db, mt, env.AI as never, (t: string) => tg(env, t), tok, 'https://vaxogroup.com/').catch((e) => console.error('[video finalize]', e));
+    // A gift gets one more take with a plainer scene before its hold is let go.
+    else if (!(v.kind === 'gift' && v.gift && !(JSON.parse(v.gift) as Gift).retried)) released = await m.monoRelease(db, mt, tok).catch(() => false);
+  }
   if (v.kind === 'ws') {
     // Paid for apart from the plan: the plan's volume is not touched; a miss after payment is remade by hand or refunded.
     const text = r.ok
       ? L3(lang, `🎬 Готово: «${v.title}» — ${v.seconds} секунд. Скачать можно под роликом. Хотите другой вариант — напишите, что поменять.`, `🎬 Готово: «${v.title}» — ${v.seconds} секунд. Завантажити можна під роликом. Хочете інший варіант — напишіть, що змінити.`, `🎬 Ready: «${v.title}», ${v.seconds} seconds. Download it under the clip. Want another take? Write what to change.`)
-      : L3(lang, `Ролик «${v.title}» автоматически не получился. Вы уже заплатили — мы снимем его вручную в течение 24 часов и положим сюда же. Если результат не устроит, вернём деньги: напишите об этом здесь.`, `Ролик «${v.title}» автоматично не вийшов. Ви вже заплатили — ми знімемо його вручну протягом 24 годин і покладемо сюди ж. Якщо результат не влаштує, повернемо гроші: напишіть про це тут.`, `The clip «${v.title}» did not come out automatically. You have paid, so we will film it by hand within 24 hours and put it here. If you are not happy with it, we refund: just say so here.`);
+      : released || !tok
+        ? L3(lang, `Ролик «${v.title}» не снялся даже после нескольких попыток — деньги не списаны, сумма на карте разморожена. Опишите сцену чуть иначе, и я сниму снова.`, `Ролик «${v.title}» не знявся навіть після кількох спроб — гроші не списано, суму на картці розморожено. Опишіть сцену трохи інакше, і я зніму знову.`, `The clip «${v.title}» did not come out even after several tries. Nothing was charged and the hold on your card is released. Describe the scene a little differently and I will film it again.`)
+        : L3(lang, `Ролик «${v.title}» автоматически не получился. Деньги вернём полностью в течение суток — или, если хотите, снимем его вручную: напишите здесь.`, `Ролик «${v.title}» автоматично не вийшов. Гроші повернемо повністю протягом доби — або, якщо хочете, знімемо його вручну: напишіть тут.`, `The clip «${v.title}» did not come out automatically. We refund in full within a day, or film it by hand if you prefer: just say so here.`);
     if (v.msg_id) await db.prepare('UPDATE ws_msgs SET text = ?, video = ? WHERE id = ?').bind(text, JSON.stringify({ id }), v.msg_id).run();
     if (v.task_id) { const { closeTask } = await import('./tasks.js'); await closeTask(db, v.task_id, { ok: r.ok, msg: v.msg_id, what: 'video', usd, note: r.ok ? undefined : L3(lang, 'снимем вручную за 24 ч', 'знімемо вручну за 24 год', 'we film it by hand within 24 h') }); }
-    if (!r.ok) await tg(env, `⚠️ Оплаченный ролик клиента #${v.client_id} не снялся (${r.err}). Заказ ${v.id}, «${v.title}». Снять вручную (Flow) за 24 ч и положить в чат — или вернуть $${v.price ?? ''}.`);
+    if (!r.ok) await tg(env, released || !tok ? `🎬 Ролик клиента #${v.client_id} не снялся (${r.err}); заморозка снята, денег не взяли. Заказ ${v.id}.` : `⚠️ Ролик клиента #${v.client_id} не снялся (${r.err}), а деньги уже списаны (заморозка не сработала). Вернуть $${v.price ?? ''} в течение суток. Заказ ${v.id}.`);
     return;
   }
   // A gift card.
@@ -119,9 +138,12 @@ export async function finishVideo(env: FinEnv, id: string, r: { ok: boolean; err
     const nid = await newVideo(db, { kind: 'gift', title: v.title, prompt: giftPrompt({ ...g, idea: '' }), aspect: v.aspect, seconds: v.seconds, gift: JSON.stringify({ ...g, retried: true, from_id: id }) });
     await db.prepare(`UPDATE videos SET status = 'paid' WHERE id = ?`).bind(nid).run();
     await db.prepare(`UPDATE videos SET err = ? WHERE id = ?`).bind(`retry:${nid}`, id).run();
+  } else if (released) {
+    await sendMail(g.email, L3(g.lang, 'Видеооткрытка не получилась — деньги не списаны', 'Відеолистівка не вийшла — гроші не списано', 'The video card did not work out: nothing was charged'), L3(g.lang, `Мы попробовали несколько раз, но ролик не снялся. Деньги с карты не списаны — сумма разморожена. Можно заказать снова с другим описанием: ${link.replace(/gift\/\?g=.*/, 'gifts/')}`, `Ми спробували кілька разів, але ролик не знявся. Гроші з картки не списано — суму розморожено. Можна замовити знову з іншим описом: ${link.replace(/gift\/\?g=.*/, 'gifts/')}`, `We tried several times but the clip did not come out. Nothing was taken from your card: the hold is released. You can order again with a different description: ${link.replace(/gift\/\?g=.*/, 'gifts/')}`)).catch(() => false);
+    await tg(env, `🎁 Видеооткрытка не снялась дважды (${r.err}); заморозка снята, денег не взяли. ${g.email}, заказ ${id}.`);
   } else {
-    await sendMail(g.email, L3(g.lang, 'Ваш мультик: нужно ещё немного времени', 'Ваш мультик: потрібно ще трохи часу', 'Your cartoon needs a little more time'), L3(g.lang, `Автоматически ролик не получился. Мы сделаем его вручную в течение 24 часов и пришлём ссылку сюда же. Если не устроит — вернём деньги, просто ответьте на это письмо.`, `Автоматично ролик не вийшов. Ми зробимо його вручну протягом 24 годин і надішлемо посилання сюди ж. Якщо не влаштує — повернемо гроші, просто дайте відповідь на цей лист.`, `The clip did not come out automatically. We will make it by hand within 24 hours and send the link here. If you are not happy, we refund: just reply to this email.`)).catch(() => false);
-    await tg(env, `⚠️ Видеооткрытка не снялась дважды (${r.err}). Покупатель ${g.email}, заказ ${id}. Нужно сделать вручную (Flow) в течение 24 ч или вернуть деньги.`);
+    await sendMail(g.email, L3(g.lang, 'Ваш мультик: нужно ещё немного времени', 'Ваш мультик: потрібно ще трохи часу', 'Your cartoon needs a little more time'), L3(g.lang, `Автоматически ролик не получился. Деньги вернём полностью в течение суток — или, если хотите, сделаем ролик вручную: просто ответьте на это письмо.`, `Автоматично ролик не вийшов. Гроші повернемо повністю протягом доби — або, якщо хочете, зробимо ролик вручну: просто дайте відповідь на цей лист.`, `The clip did not come out automatically. We refund in full within a day, or make it by hand if you prefer: just reply to this email.`)).catch(() => false);
+    await tg(env, `⚠️ Видеооткрытка не снялась дважды (${r.err}), а деньги уже списаны. Вернуть $${GIFT_PRICE} за сутки. Покупатель ${g.email}, заказ ${id}.`);
   }
 }
 
@@ -180,6 +202,14 @@ export async function videoOnPaid(db: DB, invoiceId: number) {
 }
 export const giftOnPaid = videoOnPaid;
 
+/** mono holds the money on the card: the clip may start (the money is taken only when it is ready). */
+export async function videoOnHold(db: DB, invoiceId: number) {
+  const inv = await db.prepare(`SELECT token, description FROM invoices WHERE id = ?`).bind(invoiceId).first<{ token: string; description: string }>();
+  if (!inv || ![CLIP_DESC, GIFT_DESC].includes(inv.description)) return;
+  await ensureVideos(db);
+  await db.prepare(`UPDATE videos SET status = 'paid', upd = datetime('now') WHERE status = 'unpaid' AND (inv = ? OR (kind = 'gift' AND gift LIKE ?))`).bind(inv.token, `%"inv":"${inv.token}"%`).run();
+}
+
 /** Starts every paid clip and gift not being made yet. Google is paid by the platform: the buyer already paid us. */
 export async function startPaidVideos(db: DB, wf: Wf | undefined) {
   if (!wf) return 0;
@@ -209,8 +239,9 @@ export const startPaidGifts = startPaidVideos;
 export async function refreshVideo(db: DB, v: VideoRow, wf: Wf | undefined): Promise<VideoRow> {
   const tok = v.inv || (v.gift ? (JSON.parse(v.gift) as Gift).inv : null);
   if (v.status === 'unpaid' && tok) {
-    const inv = await db.prepare(`SELECT id, status FROM invoices WHERE token = ?`).bind(tok).first<{ id: number; status: string }>();
+    const inv = await db.prepare(`SELECT id, status, mono_status FROM invoices WHERE token = ?`).bind(tok).first<{ id: number; status: string; mono_status: string | null }>();
     if (inv?.status === 'paid') await videoOnPaid(db, inv.id);
+    else if (inv?.mono_status === 'hold') await videoOnHold(db, inv.id);
   }
   const now = (await getVideo(db, v.id)) || v;
   if (now.status === 'paid') { await startPaidVideos(db, wf); return (await getVideo(db, v.id)) || now; }

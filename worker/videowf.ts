@@ -1,7 +1,7 @@
 // The background run of one AI clip (worker/video.ts). Kept apart so tests can import video.ts without the Workflows runtime.
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from 'cloudflare:workers';
 import type { DB } from './partner.js';
-import { getVideo, keepVideo, pollVeo, startVeo, POLL_MAX, POLL_S, type VidKV } from './video.js';
+import { filmOmni, getVideo, OMNI_MODEL, type VidKV } from './video.js';
 
 export type VidParams = { id: string; lang: string };
 type VidEnv = { LEADS: DB; FILES?: VidKV; GEMINI_API_KEY?: string; ADMIN_TOKEN?: string; [k: string]: unknown };
@@ -12,31 +12,19 @@ export class VaxVideo extends WorkflowEntrypoint<VidEnv, VidParams> {
     const { id, lang } = event.payload;
     const db = this.env.LEADS;
     const key = async () => { const { geminiKey } = await import('./tts.js'); return geminiKey(db, this.env.ADMIN_TOKEN, this.env.GEMINI_API_KEY); };
-    const started = await step.do('start', { retries: { limit: 2, delay: '10 seconds', backoff: 'constant' }, timeout: '2 minutes' }, async () => {
+    // Gemini Omni answers with the finished clip in one call (1–3 minutes). Passing troubles (busy, 5xx) are tried again
+    // four times over ~4 minutes; the step keeps the mp4 itself, so a retry never films twice what was already kept.
+    let err = '';
+    const r = await step.do('film', { retries: { limit: 4, delay: '30 seconds', backoff: 'exponential' }, timeout: '6 minutes' }, async () => {
       const v = await getVideo(db, id);
-      if (!v || v.status !== 'making') return { op: '', err: 'gone' };
-      if (v.op) return { op: v.op, err: '' };
-      const r = await startVeo(db, await key(), v);
-      if ('error' in r) return { op: '', err: r.error };
-      await db.prepare(`UPDATE videos SET op = ?, model = ?, upd = datetime('now') WHERE id = ?`).bind(r.op, r.model, id).run();
-      return { op: r.op, err: '' };
-    });
-    let uri = '', err = started.err;
-    if (started.op) {
-      for (let i = 0; i < POLL_MAX && !uri && !err; i++) {
-        await step.sleep(`wait-${i}`, `${POLL_S} seconds`);
-        const p = await step.do(`poll-${i}`, { retries: { limit: 2, delay: '5 seconds', backoff: 'constant' }, timeout: '1 minute' }, async () => pollVeo((await key()) || '', started.op));
-        if (p.done) { if (p.uri) uri = p.uri; else err = p.error || 'empty'; }
-      }
-      if (!uri && !err) err = 'timeout';
-    }
-    if (uri) {
-      await step.do('keep', { retries: { limit: 2, delay: '10 seconds', backoff: 'constant' }, timeout: '3 minutes' }, async () => {
-        if (!this.env.FILES) throw new Error('no KV');
-        await keepVideo(this.env.FILES, (await key()) || '', id, uri);
-        return true;
-      }).catch((e) => { err = 'keep ' + String(e).slice(0, 80); });
-    }
+      if (!v || v.status !== 'making') return { ok: false, err: 'gone' };
+      if (!this.env.FILES) throw new Error('no KV');
+      if (await this.env.FILES.get('vid/' + id, 'arrayBuffer')) return { ok: true, err: '' };
+      const f = await filmOmni(this.env.FILES, await key(), id, v);
+      await db.prepare(`UPDATE videos SET model = ?, upd = datetime('now') WHERE id = ?`).bind(OMNI_MODEL, id).run();
+      return f.ok ? { ok: true, err: '' } : { ok: false, err: f.err };
+    }).catch((e) => ({ ok: false, err: 'film ' + String(e).slice(0, 120) }));
+    if (!r.ok) err = r.err || 'failed';
     await step.do('finish', async () => {
       const { finishVideo } = await import('./videoflow.js');
       await finishVideo(this.env as never, id, err ? { ok: false, err: err.slice(0, 200) } : { ok: true }, lang);

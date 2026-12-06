@@ -16,6 +16,31 @@ const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
 type Inv = { id: number; number: string; token: string; currency: string; amount: number; description: string; status: string; mono_id: string | null; lead_id: number | null; lang: string | null; receipt_url: string | null };
+/** Invoices whose money is only held until the clip is ready (worker/videoflow.ts: CLIP_DESC, GIFT_DESC). */
+export const VIDEO_DESCS = ['Video: AI clip', 'Video: gift card'];
+
+/** The clip is ready: take the held money, then settle the invoice like any card payment. Not held: nothing to do. */
+export async function monoFinalize(db: DB, token: string | undefined, ai: AiBinding | undefined, notify: Notify, invToken: string, base: string): Promise<string> {
+  if (!token) return 'none';
+  const inv = await db.prepare(`SELECT ${COLS} FROM invoices WHERE token = ?`).bind(invToken).first<Inv>();
+  if (!inv?.mono_id || inv.status !== 'open') return inv?.status || 'none';
+  const st = await check(db, token, ai, notify, inv, base);
+  if (st !== 'hold') return st;
+  await mono(token, 'invoice/finalize', { invoiceId: inv.mono_id });
+  for (let i = 0; i < 3; i++) { const now = await check(db, token, ai, notify, { ...inv, status: 'open' }, base); if (now === 'success') return now; await new Promise((r) => setTimeout(r, 2000)); }
+  return 'finalizing';
+}
+
+/** The clip could not be made: let the held money go back to the card (nothing is taken). */
+export async function monoRelease(db: DB, token: string | undefined, invToken: string): Promise<boolean> {
+  if (!token) return false;
+  const inv = await db.prepare(`SELECT ${COLS} FROM invoices WHERE token = ?`).bind(invToken).first<Inv>();
+  if (!inv?.mono_id || inv.status !== 'open') return false;
+  await mono(token, 'invoice/cancel', { invoiceId: inv.mono_id });
+  await db.prepare(`UPDATE invoices SET status = 'cancelled', mono_status = 'reversed' WHERE id = ?`).bind(inv.id).run();
+  return true;
+}
+
 const COLS = 'id, number, token, currency, amount, description, status, mono_id, lead_id, lang, receipt_url';
 
 export async function mono(token: string, path: string, body?: unknown) {
@@ -41,7 +66,10 @@ export async function monoPay(db: DB, token: string | undefined, invToken: strin
   // The receipt (mono -> Checkbox) is built from basketOrder: one service line, unit price = total, no VAT (FOP group 3).
   // With the client's email mono also sends them the receipt.
   const email = inv.lead_id ? (await db.prepare('SELECT email_addr FROM leads WHERE id = ?').bind(inv.lead_id).first<{ email_addr: string | null }>())?.email_addr : null;
-  const d = await mono(token, 'invoice/create', {
+  // 06.12 (Dmitry: a paid clip must never fail on the buyer): clips and gift cards are only held on the card; the money
+  // is taken when the clip is ready (finalize) and released by itself if it could not be made (cancel).
+  const held = VIDEO_DESCS.includes(inv.description);
+  const body = {
     amount: kop, ccy: 980,
     merchantPaymInfo: {
       reference: inv.number, destination: `VAXO · Оплата за ${inv.description}, рахунок ${inv.number}`.slice(0, 280),
@@ -52,8 +80,12 @@ export async function monoPay(db: DB, token: string | undefined, invToken: strin
     webHookUrl: `${origin}/api/mono/webhook`,
     validity: 24 * 3600,
     ...saveCardExtra(inv, autopay),
+    ...(held && inv.description === VIDEO_DESCS[0] ? { redirectUrl: `${origin}${inv.lang && inv.lang !== 'en' ? '/' + inv.lang : ''}/app/` } : {}),
     ...extra,
-  });
+  };
+  let d = await mono(token, 'invoice/create', held ? { ...body, paymentType: 'hold' } : body);
+  // A shop without holds switched on still sells: the clip is then paid at once, as before.
+  if (held && (!d?.invoiceId || !d.pageUrl)) d = await mono(token, 'invoice/create', body);
   if (!d?.invoiceId || !d.pageUrl) return json(502, { ok: false, error: 'mono' });
   await db.prepare('UPDATE invoices SET mono_id = ? WHERE id = ?').bind(d.invoiceId, inv.id).run();
   return json(200, { ok: true, url: d.pageUrl, uah: kop / 100 });
@@ -65,6 +97,8 @@ async function check(db: DB, token: string, ai: AiBinding | undefined, notify: N
   const d = await mono(token, `invoice/status?invoiceId=${encodeURIComponent(inv.mono_id)}`);
   const st = String(d?.status || 'unknown');
   await db.prepare('UPDATE invoices SET mono_status = ? WHERE id = ?').bind(st, inv.id).run();
+  // The card is held for a clip: filming starts now; the invoice is settled (receipt, partner share) on finalize.
+  if (st === 'hold' && inv.status === 'open') await (await import('./videoflow.js')).videoOnHold(db, inv.id).catch((e) => console.error('[video hold]', e));
   if (st === 'success' && inv.status === 'open') {
     await settleInvoice(db, ai, notify, inv.id, 'card', base);
     await rememberCard(db, inv, d).catch((e) => console.error('[autopay card]', e));
