@@ -31,9 +31,9 @@ describe('a client site on its own domain', () => {
     expect(r.status).toBe(302);
     expect(r.headers.get('Location')).toBe('https://www.myshop.com/');
   });
-  it('sends a lapsed plan to the free address, and leaves unknown names alone', async () => {
+  it('serves the page on the free plan too (owner 06.12), and leaves unknown names alone', async () => {
     const r = (await serveOwnDomain(fakeDb({ known: true, access: false }), at('/'))) as Response;
-    expect(r.headers.get('Location')).toBe('https://vaxogroup.com/s/keytering-ab12');
+    expect(r.headers.get('Location')).toBeNull();
     expect(await serveOwnDomain(fakeDb({ known: false, access: true }), at('/'))).toBeNull();
   });
 });

@@ -412,12 +412,12 @@ const ico = {
   let secs: Record<string, boolean> = {}; try { secs = JSON.parse(localStorage.getItem('vaxo_ws_secs') || '{}'); } catch {}
   let pinnedChats = new Set<number>(); try { pinnedChats = new Set(JSON.parse(localStorage.getItem('vaxo_ws_pinchats') || '[]')); } catch {}
   const keepSecs = () => { try { localStorage.setItem('vaxo_ws_secs', JSON.stringify(secs)); localStorage.setItem('vaxo_ws_pinchats', JSON.stringify([...pinnedChats])); } catch {} };
-  let showAllProj = false, showAllChats = false;
+  let showAllProj = false;
   const PROJ_SHOWN = 5;
   const SX = ({
-    ru: { p: 'Проекты', c: 'Разговоры', pin: 'Закреплённые', more: 'Ещё проектов', moreC: 'Ещё разговоров', less: 'Показать меньше', pinC: 'Закрепить', unpinC: 'Открепить', pdf: 'Скачать PDF', word: 'Скачать Word (.doc)', txt: 'Скопировать весь разговор', you: 'Вы', load: 'Готовлю файл…', copyErr: 'Браузер не дал скопировать. Откройте разговор и выделите текст вручную.' },
-    ua: { p: 'Проєкти', c: 'Розмови', pin: 'Закріплені', more: 'Ще проєктів', moreC: 'Ще розмов', less: 'Показати менше', pinC: 'Закріпити', unpinC: 'Відкріпити', pdf: 'Завантажити PDF', word: 'Завантажити Word (.doc)', txt: 'Скопіювати всю розмову', you: 'Ви', load: 'Готую файл…', copyErr: 'Браузер не дав скопіювати. Відкрийте розмову й виділіть текст вручну.' },
-    en: { p: 'Projects', c: 'Chats', pin: 'Pinned', more: 'More projects', moreC: 'More chats', less: 'Show less', pinC: 'Pin', unpinC: 'Unpin', pdf: 'Download PDF', word: 'Download Word (.doc)', txt: 'Copy the whole chat', you: 'You', load: 'Preparing the file…', copyErr: 'The browser did not allow copying. Open the chat and select the text by hand.' },
+    ru: { p: 'Проекты', c: 'Разговоры', pin: 'Закреплённые', more: 'Ещё проектов', less: 'Показать меньше', pinC: 'Закрепить', unpinC: 'Открепить', pdf: 'Скачать PDF', word: 'Скачать Word (.doc)', txt: 'Скопировать весь разговор', you: 'Вы', load: 'Готовлю файл…', copyErr: 'Браузер не дал скопировать. Откройте разговор и выделите текст вручную.' },
+    ua: { p: 'Проєкти', c: 'Розмови', pin: 'Закріплені', more: 'Ще проєктів', less: 'Показати менше', pinC: 'Закріпити', unpinC: 'Відкріпити', pdf: 'Завантажити PDF', word: 'Завантажити Word (.doc)', txt: 'Скопіювати всю розмову', you: 'Ви', load: 'Готую файл…', copyErr: 'Браузер не дав скопіювати. Відкрийте розмову й виділіть текст вручну.' },
+    en: { p: 'Projects', c: 'Chats', pin: 'Pinned', more: 'More projects', less: 'Show less', pinC: 'Pin', unpinC: 'Unpin', pdf: 'Download PDF', word: 'Download Word (.doc)', txt: 'Copy the whole chat', you: 'You', load: 'Preparing the file…', copyErr: 'The browser did not allow copying. Open the chat and select the text by hand.' },
   } as Record<string, Record<string, string>>)[lang] || ({} as Record<string, string>);
   function secHead(key: string, label: string, n: number) {
     const shut = !!secs[key], b = btn('sech' + (shut ? ' shut' : ''), '', () => { secs[key] = !shut; keepSecs(); drawChats(); });
@@ -503,13 +503,7 @@ const ico = {
     const looseG = { p: null, chats: loose.chats.filter((c) => !pinnedChats.has(c.id)) };
     if (looseG.chats.length) {
       if (pg.length || pins.length) nav.append(secHead('chats', SX.c, looseG.chats.length));
-      // 06.12 audit: on a phone the whole menu scrolls, so 90 chats pushed «Мой кабинет» far down — show the latest 12 and «More».
-      const capC = matchMedia('(max-width: 760px)').matches && !showAllChats && looseG.chats.length > 14;
-      const shownC = capC ? looseG.chats.filter((c, k) => k < 12 || c.id === S.cur) : looseG.chats;
-      if (!secs.chats || !(pg.length || pins.length)) {
-        drawGroup({ p: null, chats: shownC }, nav);
-        if (matchMedia('(max-width: 760px)').matches && looseG.chats.length > 14) nav.append(btn('pmore', showAllChats ? SX.less : `${SX.moreC}: ${looseG.chats.length - shownC.length}`, () => { showAllChats = !showAllChats; drawChats(); }));
-      }
+      if (!secs.chats || !(pg.length || pins.length)) drawGroup(looseG, nav);
     }
     if (S.projects.length && !groups[groups.length - 1].chats.length) { const z = el('div', 'proj nodrop'); z.append(el('div', 'phead plain', T.noProj)); z.ondragover = (e) => { e.preventDefault(); z.classList.add('drop'); }; z.ondragleave = () => z.classList.remove('drop'); z.ondrop = async (e) => { e.preventDefault(); z.classList.remove('drop'); const c = S.chats.find((x) => String(x.id) === e.dataTransfer?.getData('text/vx-chat')); if (c?.project) { await moveChat(c, null); drawChats(); } }; nav.append(z); }
     if (!S.chats.length && !S.projects.length) nav.append(el('small', '', T.noChats));
@@ -1766,7 +1760,7 @@ const ico = {
       clearTimeout(domTimer);
       const d: R | null = x.domain;
       if (!d) {
-        if (!S.access) { body.replaceChildren(el('p', 'hint', CT.domP), el('p', 'hint', CT.domLock), btn('sec', CT.tryBtn, () => openProf('plan'))); return; }
+        // 06.12 (Дмитрий): own domain on every plan, the free one too («all features on all plans»).
         if (!x.ready) { body.replaceChildren(el('p', 'hint', CT.domP), el('p', 'hint', CT.domSoon)); return; }
         const f = el('form', 'add'), i = el('input'); i.name = 'host'; i.required = true; i.maxLength = 253; i.placeholder = CT.domPh; i.setAttribute('aria-label', CT.domS1); i.autocomplete = 'off';
         const go = el('button', 'pri sm', CT.domGo); f.append(i, go);
@@ -3763,7 +3757,14 @@ const ico = {
   .wsp .crow .chat .ct { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .wsp .chats > .sech:hover { background: var(--surf); box-shadow: inset 0 0 0 999px var(--hov, rgba(127,127,127,.12)); }
   @media (hover: none) { .wsp .chats > .sech:hover { box-shadow: none; } .wsp .dots { width: 36px; height: 36px; } }
-  @media (max-width: 760px) { .wsp .side .chats { flex: none; max-height: none; min-height: 0; overflow: visible; } }
+  /* 06.12 (Дмитрий): on a phone, like ChatGPT / Claude / Gemini — «Мой кабинет» on top, then every chat by plain scrolling
+     (no «More» button), the account and plan row stays pinned at the bottom. */
+  @media (max-width: 760px) {
+    .wsp .side .chats { flex: none; max-height: none; min-height: 0; overflow: visible; }
+    .wsp .side > .lblrow, .wsp .side > .wsearch, .wsp .side > .shits, .wsp .side > .chats { order: 2; }
+    .wsp .side > .foot { order: 3; position: sticky; bottom: -16px; margin: auto -12px -16px; padding: 10px 12px 14px; background: var(--surf); border-top: 1px solid var(--line); z-index: 3; }
+    .wsp .side > .you .youh { margin-top: 6px; }
+  }
   .wsp .youh i { font-style: normal; font-size: 16px; color: var(--ink); width: 24px; text-align: center; transition: transform .2s; }
   .wsp .you.shut .youh i { transform: rotate(180deg); }
   .wsp .you.shut > :not(.youh) { display: none; }
