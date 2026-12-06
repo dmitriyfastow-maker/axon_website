@@ -2,7 +2,7 @@
 import type { DB } from './partner.js';
 import type { AiBinding } from './chat.js';
 import type { Notify } from './deals.js';
-import { ensureVideos, failText, getVideo, newVideo, publicVideo, usdPerSec, type VideoRow } from './video.js';
+import { ensureVideos, getVideo, newVideo, publicVideo, usdPerSec, type VideoRow } from './video.js';
 
 type Wf = { create(o: { id?: string; params: unknown }): Promise<unknown> };
 const SCREEN = '@cf/google/gemma-4-26b-a4b-it';
@@ -35,53 +35,47 @@ export async function videoPrompt(ai: AiBinding | undefined, said: string, lang:
   } catch { return fallback; }
 }
 
-const FREE_SEC = 4;
-const PAID_SEC = 8;
-
-/** How many free clips a month the free plan gets (setting `video_free_month`, default 1; 0 switches it off). */
-async function freeLeft(db: DB, clientId: number): Promise<number> {
-  const v = (await db.prepare(`SELECT value FROM settings WHERE key = 'video_free_month'`).first<{ value: string }>().catch(() => null))?.value;
-  const n = v === undefined || v === null || v === '' ? 1 : Math.max(0, Number(v) || 0);
-  await ensureVideos(db);
-  const used = (await db.prepare(`SELECT COUNT(*) AS n FROM videos WHERE client_id = ? AND kind = 'ws' AND status != 'failed' AND at >= date('now', 'start of month')`).bind(clientId).first<{ n: number }>())?.n ?? 0;
-  return Math.max(0, n - used);
+const CLIP_SEC = 8;
+/** A clip is its own product (Dmitry 06.12): paid apart from the plan, booked as its own line («Video: …» invoices), the
+ *  plan's volume is never touched. Price in the setting `video_clip_usd` (default $2.99 ≈ Google cost $0.80 = 27%). */
+export const CLIP_DESC = 'Video: AI clip';
+export const CLIP_PRICE = 2.99;
+export async function clipPrice(db: DB): Promise<number> {
+  const v = Number((await db.prepare(`SELECT value FROM settings WHERE key = 'video_clip_usd'`).first<{ value: string }>().catch(() => null))?.value);
+  return Number.isFinite(v) && v > 0 ? v : CLIP_PRICE;
 }
+const OFF = (lang: string) => L3(lang, 'Ролики со звуком скоро будут сниматься прямо здесь — съёмку сейчас подключаем, денег за это не беру. Пока могу написать сценарий, раскадровку и текст для озвучки — просто попросите.', 'Ролики зі звуком скоро зніматимуться просто тут — зйомку зараз підключаємо, грошей за це не беру. Поки можу написати сценарій, розкадровку й текст для озвучення — просто попросіть.', 'Clips with sound will soon be filmed right here: we are connecting the filming now and charge nothing for it. Meanwhile I can write the script, the storyboard and the voiceover text: just ask.');
 
 export type WsVideoCtx = {
-  db: DB; ai: AiBinding | undefined; wf: Wf | undefined; me: { id: number; email_verified_at?: string | null }; chat: number; lang: string; said: string; plan: string;
-  limits: () => Promise<{ abs: number; g: number; per?: string } | null>; aspect: '9:16' | '16:9';
+  db: DB; ai: AiBinding | undefined; wf: Wf | undefined; me: { id: number; email?: string | null }; chat: number; lang: string; said: string; aspect: '9:16' | '16:9';
 };
 
-/** A clip asked for in the chat: the money is reserved first, then the clip is made in the background. */
-export async function startWsVideo(c: WsVideoCtx): Promise<{ reply: string; video?: ReturnType<typeof publicVideo>; task?: number; msg?: number; error?: string; status: number }> {
+/** A clip asked for in the chat: Vax writes the scene, shows the price and a pay button; filming starts once paid. */
+export async function startWsVideo(c: WsVideoCtx): Promise<{ reply: string; video?: ReturnType<typeof publicVideo>; msg?: number; error?: string; status: number }> {
   const { db, lang } = c;
-  if (!c.wf) return { status: 503, reply: failText('no_key', lang), error: 'off' };
-  const free = c.plan === 'start';
-  if (free) {
-    if (!c.me.email_verified_at) return { status: 200, reply: L3(lang, 'Чтобы снять ролик, подтвердите почту: ссылка пришла в письме при входе. На бесплатном тарифе — 1 короткий ролик (4 секунды) в месяц, на любом платном — ролики по 8 секунд в пределах объёма тарифа.', 'Щоб зняти ролик, підтвердіть пошту: посилання прийшло в листі під час входу. На безкоштовному тарифі — 1 короткий ролик (4 секунди) на місяць, на будь-якому платному — ролики по 8 секунд у межах обсягу тарифу.', 'To make a clip, confirm your email: the link came in the sign-in email. The free plan includes 1 short clip (4 seconds) a month; any paid plan makes 8-second clips within its volume.') };
-    if ((await freeLeft(db, c.me.id)) <= 0) return { status: 200, reply: L3(lang, 'Бесплатный ролик этого месяца уже снят. На любом платном тарифе ролики по 8 секунд со звуком снимаются в пределах объёма тарифа (на «Плюс» — около 7 в месяц). А сценарий, раскадровку и текст для озвучки я напишу прямо сейчас — просто попросите.', 'Безкоштовний ролик цього місяця вже знято. На будь-якому платному тарифі ролики по 8 секунд зі звуком знімаються в межах обсягу тарифу (на «Плюс» — близько 7 на місяць). А сценарій, розкадровку й текст для озвучення я напишу просто зараз — лише попросіть.', 'This month’s free clip is already made. On any paid plan 8-second clips with sound come within the plan’s volume (about 7 a month on Plus). I can write the script, the storyboard and the voiceover text right now — just ask.'), error: 'free_used' };
-  }
+  const { videoReady } = await import('./video.js');
+  if (!c.wf || !(await videoReady(db))) return { status: 200, reply: OFF(lang), error: 'off' };
   const p = await videoPrompt(c.ai, c.said, lang);
   if (!p) return { status: 200, reply: L3(lang, 'Такой ролик я снять не могу: в нём реальные известные люди, бренды или то, что нельзя показывать. Опишите сцену с вымышленными героями — сниму.', 'Такий ролик я зняти не можу: у ньому реальні відомі люди, бренди або те, що не можна показувати. Опишіть сцену з вигаданими героями — зніму.', 'I cannot make this clip: it has real famous people, brands or something that cannot be shown. Describe the scene with made-up characters and I will make it.'), error: 'blocked' };
-  const seconds = free ? FREE_SEC : PAID_SEC;
-  const est = Math.round(seconds * (await usdPerSec(db)) * 1000) / 1000;
-  const { reserve } = await import('./gate.js');
-  const lim = free ? null : await c.limits();
-  const hold = await reserve(db, free ? { client: c.me.id, provider: 'gemini', op: 'video', est, payer: 'platform', abs: 0, g: 0 } : { client: c.me.id, provider: 'gemini', op: 'video', est, abs: lim?.abs ?? 0, g: lim?.g ?? 0, per: lim?.per });
-  if (!hold) return { status: 200, reply: L3(lang, 'На ролик (8 секунд со звуком) не хватает объёма тарифа в этом периоде. Можно перейти на тариф побольше в «Профиль и оплата» — или я сейчас напишу сценарий и раскадровку, а снимем, когда объём обновится.', 'На ролик (8 секунд зі звуком) не вистачає обсягу тарифу в цьому періоді. Можна перейти на більший тариф у «Профіль і оплата» — або я зараз напишу сценарій і розкадровку, а знімемо, коли обсяг оновиться.', 'There is not enough plan volume left this period for a clip (8 seconds with sound). You can move up a plan in «Profile and billing», or I write the script and storyboard now and we film when the volume renews.'), error: 'volume' };
-  const { openTask } = await import('./tasks.js');
-  const task = await openTask(db, c.me.id, c.chat || null, null, 'video', c.said);
-  const reply = L3(lang, `🎬 Снимаю ролик «${p.title}»: ${seconds} секунд, ${c.aspect === '9:16' ? 'вертикальный' : 'горизонтальный'}, со звуком. Обычно 1–3 минуты — он появится здесь сам, вкладку можно закрыть.`, `🎬 Знімаю ролик «${p.title}»: ${seconds} секунд, ${c.aspect === '9:16' ? 'вертикальний' : 'горизонтальний'}, зі звуком. Зазвичай 1–3 хвилини — він зʼявиться тут сам, вкладку можна закрити.`, `🎬 Making the clip «${p.title}»: ${seconds} seconds, ${c.aspect === '9:16' ? 'vertical' : 'horizontal'}, with sound. Usually 1–3 minutes — it appears here by itself, you may close the tab.`);
-  const id = await newVideo(db, { client_id: c.me.id, chat_id: c.chat || null, task_id: task || null, kind: 'ws', title: p.title, prompt: p.prompt, aspect: c.aspect, seconds, hold_id: hold.id, hold_est: est });
+  const price = await clipPrice(db);
+  const email = String(c.me.email || '');
+  // The purchase sits on the person's account (a lead tied to the client) and is booked apart from the plan.
+  const lead = await db.prepare(`INSERT INTO leads (mode, name, contact, interest, message, lang, page, room, status, email_addr, source, client_id) VALUES ('request', ?, ?, 'video-clip', ?, ?, '/app/', ?, 'new', ?, 'app', ?)`)
+    .bind(email.split('@')[0] || 'client ' + c.me.id, email || 'client ' + c.me.id, `AI clip: ${p.title}`.slice(0, 200), lang, hex(12), email || null, c.me.id).run();
+  const leadId = Number((lead as { meta?: { last_row_id?: number } }).meta?.last_row_id) || null;
+  const number = await (await import('./invoices.js')).nextInvoiceNumber(db), token = hex(16);
+  await db.prepare(`INSERT INTO invoices (number, token, lead_id, buyer, currency, amount, description, part, lang, due) VALUES (?, ?, ?, ?, 'USD', ?, ?, 'product', ?, date('now', '+2 days'))`)
+    .bind(number, token, leadId, email || 'client ' + c.me.id, price, CLIP_DESC, lang).run();
+  const orient = L3(lang, c.aspect === '9:16' ? 'вертикальный' : 'горизонтальный', c.aspect === '9:16' ? 'вертикальний' : 'горизонтальний', c.aspect === '9:16' ? 'vertical' : 'horizontal');
+  const reply = L3(lang,
+    `🎬 Ролик «${p.title}»: ${CLIP_SEC} секунд со звуком, ${orient}. Стоимость $${price} — это отдельная покупка, тариф и его объём не тратятся. После оплаты сниму за 1–3 минуты, ролик появится здесь сам.`,
+    `🎬 Ролик «${p.title}»: ${CLIP_SEC} секунд зі звуком, ${orient}. Вартість $${price} — це окрема покупка, тариф і його обсяг не витрачаються. Після оплати зніму за 1–3 хвилини, ролик зʼявиться тут сам.`,
+    `🎬 Clip «${p.title}»: ${CLIP_SEC} seconds with sound, ${orient}. It costs $${price}: a separate purchase, your plan and its volume are not used. Once paid I film it in 1–3 minutes and it appears here by itself.`);
+  const id = await newVideo(db, { client_id: c.me.id, chat_id: c.chat || null, kind: 'ws', title: p.title, prompt: p.prompt, aspect: c.aspect, seconds: CLIP_SEC, inv: token, lang, price, status: 'unpaid' });
   const msg = c.chat ? (await db.prepare(`INSERT INTO ws_msgs (chat_id, role, text, video) VALUES (?, 'assistant', ?, ?) RETURNING id`).bind(c.chat, reply, JSON.stringify({ id })).first<{ id: number }>())?.id ?? null : null;
   if (msg) await db.prepare('UPDATE videos SET msg_id = ? WHERE id = ?').bind(msg, id).run();
-  try { await c.wf.create({ id: 'vid-' + id, params: { id, lang } }); }
-  catch (e) {
-    console.error('[video wf]', e);
-    await finishVideo({ LEADS: db }, id, { ok: false, err: 'start' }, lang);
-  }
   const v = await getVideo(db, id);
-  return { status: 200, reply, video: v ? publicVideo(v) : undefined, task, msg: msg ?? undefined };
+  return { status: 200, reply, video: v ? publicVideo(v) : undefined, msg: msg ?? undefined };
 }
 
 type FinEnv = { LEADS: DB; RESEND_API_KEY?: string; LEAD_EMAIL_FROM?: string; TELEGRAM_BOT_TOKEN?: string; TELEGRAM_CHAT_ID?: string; [k: string]: unknown };
@@ -102,14 +96,13 @@ export async function finishVideo(env: FinEnv, id: string, r: { ok: boolean; err
   if (v.hold_id) { if (r.ok) await settle(db, { id: v.hold_id, est: v.hold_est }, usd); else await release(db, { id: v.hold_id, est: v.hold_est }, 'video_' + (r.err || 'failed').slice(0, 20)); }
   await db.prepare(`UPDATE videos SET status = ?, err = ?, usd = ?, upd = datetime('now') WHERE id = ?`).bind(r.ok ? 'ready' : 'failed', r.ok ? null : (r.err || 'failed').slice(0, 200), usd, id).run();
   if (v.kind === 'ws') {
-    // The paid plan's volume (ws_work, 1 unit = 1 cent) goes down by the real price, like a Claude answer.
-    if (r.ok && v.hold_id && v.client_id) { const { spendWork } = await import('./allowance.js'); const free = (await db.prepare(`SELECT payer FROM ledger WHERE id = ?`).bind(v.hold_id).first<{ payer: string }>().catch(() => null))?.payer === 'platform'; if (!free) await spendWork(db, v.client_id, Math.round(usd * 100)).catch(() => {}); }
+    // Paid for apart from the plan: the plan's volume is not touched; a miss after payment is remade by hand or refunded.
     const text = r.ok
       ? L3(lang, `🎬 Готово: «${v.title}» — ${v.seconds} секунд. Скачать можно под роликом. Хотите другой вариант — напишите, что поменять.`, `🎬 Готово: «${v.title}» — ${v.seconds} секунд. Завантажити можна під роликом. Хочете інший варіант — напишіть, що змінити.`, `🎬 Ready: «${v.title}», ${v.seconds} seconds. Download it under the clip. Want another take? Write what to change.`)
-      : failText(r.err === 'filtered' ? 'filtered' : r.err === 'no_key' ? 'no_key' : 'other', lang);
+      : L3(lang, `Ролик «${v.title}» автоматически не получился. Вы уже заплатили — мы снимем его вручную в течение 24 часов и положим сюда же. Если результат не устроит, вернём деньги: напишите об этом здесь.`, `Ролик «${v.title}» автоматично не вийшов. Ви вже заплатили — ми знімемо його вручну протягом 24 годин і покладемо сюди ж. Якщо результат не влаштує, повернемо гроші: напишіть про це тут.`, `The clip «${v.title}» did not come out automatically. You have paid, so we will film it by hand within 24 hours and put it here. If you are not happy with it, we refund: just say so here.`);
     if (v.msg_id) await db.prepare('UPDATE ws_msgs SET text = ?, video = ? WHERE id = ?').bind(text, JSON.stringify({ id }), v.msg_id).run();
-    if (v.task_id) { const { closeTask } = await import('./tasks.js'); await closeTask(db, v.task_id, { ok: r.ok, msg: v.msg_id, what: 'video', usd, note: r.ok ? undefined : 'video: ' + (r.err || '').slice(0, 60) }); }
-    if (!r.ok && r.err !== 'filtered') await tg(env, `🎬 Ролик клиента #${v.client_id} не снялся: ${r.err}. Деньги не списаны.`);
+    if (v.task_id) { const { closeTask } = await import('./tasks.js'); await closeTask(db, v.task_id, { ok: r.ok, msg: v.msg_id, what: 'video', usd, note: r.ok ? undefined : L3(lang, 'снимем вручную за 24 ч', 'знімемо вручну за 24 год', 'we film it by hand within 24 h') }); }
+    if (!r.ok) await tg(env, `⚠️ Оплаченный ролик клиента #${v.client_id} не снялся (${r.err}). Заказ ${v.id}, «${v.title}». Снять вручную (Flow) за 24 ч и положить в чат — или вернуть $${v.price ?? ''}.`);
     return;
   }
   // A gift card.
@@ -135,7 +128,9 @@ export async function finishVideo(env: FinEnv, id: string, r: { ok: boolean; err
 // ——— Gift video cards (/gifts/) ———
 export type Gift = { to: string; from: string; occasion: string; wish: string; idea: string; email: string; lang: string; inv?: string; retried?: boolean; from_id?: string };
 export const GIFT_PRICE = 7.99;
-export const GIFT_DESC = 'Vaxo gift: video card';
+export const GIFT_DESC = 'Video: gift card';
+// Before 06.12 the gift invoice read 'Vaxo gift: video card'; 'Vaxo %' is how subscription invoices are found, so it moved.
+const OLD_GIFT_DESC = 'Vaxo gift: video card';
 const cleanName = (s: unknown) => String(s || '').replace(/[^\p{L}\p{M}\s'’-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 30);
 const cleanText = (s: unknown, n: number) => String(s || '').replace(/[<>{}\[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
 
@@ -153,6 +148,7 @@ export async function handleGiftBuy(db: DB, request: Request, monoToken: string 
   const g: Gift = { to: cleanName(b.to), from: cleanName(b.from), occasion: cleanText(b.occasion, 40), wish: cleanText(b.wish, 90), idea: cleanText(b.idea, 300), email: String(b.email || '').trim().slice(0, 120), lang };
   if (!g.to || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(g.email)) return json(400, { ok: false, error: 'fields' });
   if (!monoToken) return json(503, { ok: false, error: 'card_off' });
+  if (!(await (await import('./video.js')).videoReady(db))) return json(503, { ok: false, error: 'video_off' });
   const { buyerRef } = await import('./buyers.js');
   const ref = await buyerRef(db, g.email, typeof b.ref === 'string' ? b.ref.slice(0, 40) : null);
   const lead = await db.prepare(`INSERT INTO leads (mode, name, contact, interest, message, lang, ref, page, room, status, email_addr, source) VALUES ('request', ?, ?, 'gift-card', ?, ?, ?, '/gifts/', ?, 'new', ?, 'gifts')`)
@@ -161,58 +157,71 @@ export async function handleGiftBuy(db: DB, request: Request, monoToken: string 
   const number = await (await import('./invoices.js')).nextInvoiceNumber(db), token = hex(16);
   await db.prepare(`INSERT INTO invoices (number, token, lead_id, buyer, currency, amount, description, part, lang, due) VALUES (?, ?, ?, ?, 'USD', ?, ?, 'product', ?, date('now', '+2 days'))`)
     .bind(number, token, leadId, g.email, GIFT_PRICE, GIFT_DESC, lang).run();
-  const id = await newVideo(db, { kind: 'gift', title: `${g.occasion} — ${g.to}`, prompt: giftPrompt(g), aspect: '9:16', seconds: 8, gift: JSON.stringify({ ...g, inv: token }) });
-  await db.prepare(`UPDATE videos SET status = 'unpaid' WHERE id = ?`).bind(id).run();
+  const id = await newVideo(db, { kind: 'gift', title: `${g.occasion} — ${g.to}`, prompt: giftPrompt(g), aspect: '9:16', seconds: 8, gift: JSON.stringify({ ...g, inv: token }), inv: token, lang, price: GIFT_PRICE, status: 'unpaid' });
   await notify(`🎁 Подарок: ${g.email} открыл оплату видеооткрытки $${GIFT_PRICE} для «${g.to}», счёт ${number}.`).catch(() => {});
   const { monoPay } = await import('./mono.js');
   return monoPay(db, monoToken, token, origin, { redirectUrl: `${origin}${lang === 'en' ? '' : '/' + lang}/gift/?g=${id}` });
 }
 
-/** mono confirmed a payment: a gift invoice turns its clip into «paid» (the Workflow starts from the page, the webhook or the hourly cron). */
-export async function giftOnPaid(db: DB, invoiceId: number) {
+/** mono confirmed a payment: a clip or gift invoice turns its clip into «paid» (the Workflow starts from the page, the chat, the webhook or the hourly cron). */
+export async function videoOnPaid(db: DB, invoiceId: number) {
   const inv = await db.prepare(`SELECT token, description, lead_id, amount FROM invoices WHERE id = ?`).bind(invoiceId).first<{ token: string; description: string; lead_id: number | null; amount: number }>();
-  if (inv?.description !== GIFT_DESC) return;
+  if (!inv || ![CLIP_DESC, GIFT_DESC, OLD_GIFT_DESC].includes(inv.description)) return;
   await ensureVideos(db);
-  await db.prepare(`UPDATE videos SET status = 'paid', upd = datetime('now') WHERE kind = 'gift' AND status = 'unpaid' AND gift LIKE ?`).bind(`%"inv":"${inv.token}"%`).run();
+  await db.prepare(`UPDATE videos SET status = 'paid', upd = datetime('now') WHERE status = 'unpaid' AND (inv = ? OR (kind = 'gift' AND gift LIKE ?))`).bind(inv.token, `%"inv":"${inv.token}"%`).run();
   if (inv.lead_id) {
     const st = await db.prepare('SELECT status FROM leads WHERE id = ?').bind(inv.lead_id).first<{ status: string }>();
     if (st && st.status !== 'won') {
       await db.prepare(`UPDATE leads SET status = 'won', value_usd = ? WHERE id = ?`).bind(inv.amount, inv.lead_id).run();
       const { createPayouts } = await import('./payouts.js');
-      await createPayouts(db, inv.lead_id).catch((e) => console.error('[gift payouts]', e));
+      await createPayouts(db, inv.lead_id).catch((e) => console.error('[video payouts]', e));
     }
   }
 }
+export const giftOnPaid = videoOnPaid;
 
-/** Starts every paid gift whose clip is not being made yet (platform pays Google; the buyer already paid us). */
-export async function startPaidGifts(db: DB, wf: Wf | undefined) {
+/** Starts every paid clip and gift not being made yet. Google is paid by the platform: the buyer already paid us. */
+export async function startPaidVideos(db: DB, wf: Wf | undefined) {
   if (!wf) return 0;
   await ensureVideos(db);
-  const rows = (await db.prepare(`SELECT id, gift FROM videos WHERE kind = 'gift' AND status = 'paid' LIMIT 5`).all<{ id: string; gift: string }>()).results || [];
+  const rows = (await db.prepare(`SELECT * FROM videos WHERE kind IN ('gift', 'ws') AND status = 'paid' LIMIT 5`).all<VideoRow>()).results || [];
   const { reserve } = await import('./gate.js');
   for (const r of rows) {
     const won = await db.prepare(`UPDATE videos SET status = 'making', upd = datetime('now') WHERE id = ? AND status = 'paid'`).bind(r.id).run();
     if (!(won as { meta?: { changes?: number } }).meta?.changes) continue;
-    const est = Math.round(8 * (await usdPerSec(db)) * 1000) / 1000;
-    const hold = await reserve(db, { client: 0, provider: 'gemini', op: 'gift_video', est, payer: 'platform', abs: 0, g: 0 });
+    const est = Math.round(r.seconds * (await usdPerSec(db)) * 1000) / 1000;
+    const hold = await reserve(db, { client: r.client_id || 0, provider: 'gemini', op: r.kind === 'gift' ? 'gift_video' : 'clip_video', est, payer: 'platform', abs: 0, g: 0 });
     if (hold) await db.prepare('UPDATE videos SET hold_id = ?, hold_est = ? WHERE id = ?').bind(hold.id, est, r.id).run();
-    const lang = (JSON.parse(r.gift || '{}') as Gift).lang || 'en';
-    await wf.create({ id: 'vid-' + r.id, params: { id: r.id, lang } }).catch(async (e) => { console.error('[gift wf]', e); await db.prepare(`UPDATE videos SET status = 'paid' WHERE id = ?`).bind(r.id).run(); });
+    const lang = r.lang || (JSON.parse(r.gift || '{}') as Gift).lang || 'en';
+    if (r.kind === 'ws') {
+      const { openTask } = await import('./tasks.js');
+      const task = await openTask(db, r.client_id, r.chat_id, null, 'video', r.title).catch(() => null);
+      if (task) await db.prepare('UPDATE videos SET task_id = ? WHERE id = ?').bind(task, r.id).run();
+      if (r.msg_id) await db.prepare('UPDATE ws_msgs SET text = ? WHERE id = ?').bind(L3(lang, `🎬 Оплата получена — снимаю «${r.title}». Обычно 1–3 минуты, ролик появится здесь сам, вкладку можно закрыть.`, `🎬 Оплату отримано — знімаю «${r.title}». Зазвичай 1–3 хвилини, ролик зʼявиться тут сам, вкладку можна закрити.`, `🎬 Payment received: filming «${r.title}». Usually 1–3 minutes; it appears here by itself, you may close the tab.`), r.msg_id).run();
+    }
+    await wf.create({ id: 'vid-' + r.id, params: { id: r.id, lang } }).catch(async (e) => { console.error('[video wf]', e); await db.prepare(`UPDATE videos SET status = 'paid' WHERE id = ?`).bind(r.id).run(); });
   }
   return rows.length;
+}
+export const startPaidGifts = startPaidVideos;
+
+/** A clip waiting for payment: the person came back from mono before the webhook, so ask mono now and start it. */
+export async function refreshVideo(db: DB, v: VideoRow, wf: Wf | undefined): Promise<VideoRow> {
+  const tok = v.inv || (v.gift ? (JSON.parse(v.gift) as Gift).inv : null);
+  if (v.status === 'unpaid' && tok) {
+    const inv = await db.prepare(`SELECT id, status FROM invoices WHERE token = ?`).bind(tok).first<{ id: number; status: string }>();
+    if (inv?.status === 'paid') await videoOnPaid(db, inv.id);
+  }
+  const now = (await getVideo(db, v.id)) || v;
+  if (now.status === 'paid') { await startPaidVideos(db, wf); return (await getVideo(db, v.id)) || now; }
+  return now;
 }
 
 /** GET /api/gift/<id> — what the gift page shows. Opening the page of a paid gift also starts it. */
 export async function handleGiftState(db: DB, id: string, wf: Wf | undefined): Promise<Response> {
   let v = await getVideo(db, id);
   if (!v || v.kind !== 'gift') return json(404, { ok: false });
-  if (v.status === 'unpaid') {
-    // The buyer came back from mono before the webhook: ask mono now.
-    const g = JSON.parse(v.gift || '{}') as Gift;
-    const inv = await db.prepare(`SELECT id, status FROM invoices WHERE token = ?`).bind(g.inv || '').first<{ id: number; status: string }>();
-    if (inv?.status === 'paid') await giftOnPaid(db, inv.id);
-  }
-  if (v.status === 'paid' || v.status === 'unpaid') { await startPaidGifts(db, wf); v = (await getVideo(db, id))!; }
+  v = await refreshVideo(db, v, wf);
   // A failed first take points to its retry: the page shows the retry.
   let show = v;
   if (v.status === 'failed' && v.err?.startsWith('retry:')) {

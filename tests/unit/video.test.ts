@@ -70,3 +70,24 @@ describe('gift card scene', () => {
     expect(p).toContain('No text or captions');
   });
 });
+
+describe('AI clips: a separate product', () => {
+  const dbWith = (rows: { key: string; value: string }[]) => ({ prepare: () => ({ bind: () => ({}), all: async () => ({ results: rows }) }) }) as never;
+  it('nobody is asked to pay until Google really films for our key', async () => {
+    const { videoReady } = await import('../../worker/video');
+    expect(await videoReady(dbWith([]))).toBe(false);
+    expect(await videoReady(dbWith([{ key: 'veo_check', value: JSON.stringify({ models: [] }) }]))).toBe(false);
+    expect(await videoReady(dbWith([{ key: 'veo_check', value: JSON.stringify({ models: ['veo-3.1-fast-generate-preview'] }) }]))).toBe(true);
+    expect(await videoReady(dbWith([{ key: 'veo_model', value: 'veo-3.1-fast-generate-preview' }, { key: 'video_force', value: '0' }]))).toBe(false);
+  });
+  it('an unpaid clip shows its price and pay link; a paid one does not', async () => {
+    const { publicVideo } = await import('../../worker/video');
+    const base = { id: 'a'.repeat(24), client_id: 1, chat_id: 1, msg_id: 1, task_id: null, kind: 'ws', title: 't', prompt: 'p', aspect: '9:16', seconds: 8, op: null, model: null, err: null, usd: 0, hold_id: null, hold_est: 0, gift: null, image: null, inv: 'f'.repeat(32), lang: 'ru', price: 2.99 } as const;
+    expect(publicVideo({ ...base, status: 'unpaid' })).toMatchObject({ price: 2.99, pay: '/invoice/?t=' + 'f'.repeat(32) });
+    expect(publicVideo({ ...base, status: 'making' }).pay).toBeNull();
+  });
+  it('clip and gift invoices never look like a subscription («Vaxo %»)', async () => {
+    const { CLIP_DESC, GIFT_DESC } = await import('../../worker/videoflow');
+    for (const d of [CLIP_DESC, GIFT_DESC]) expect(d.startsWith('Vaxo ')).toBe(false);
+  });
+});

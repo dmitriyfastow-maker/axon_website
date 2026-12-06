@@ -14,7 +14,7 @@ export const VEO_USD_PER_SEC = 0.1;
 export const POLL_S = 20;
 export const POLL_MAX = 45; // 15 minutes
 
-export type VideoRow = { id: string; client_id: number; chat_id: number | null; msg_id: number | null; task_id: number | null; kind: 'ws' | 'gift'; title: string; prompt: string; aspect: string; seconds: number; status: 'unpaid' | 'paid' | 'making' | 'ready' | 'failed'; op: string | null; model: string | null; err: string | null; usd: number; hold_id: number | null; hold_est: number; gift: string | null; image: string | null };
+export type VideoRow = { id: string; client_id: number; chat_id: number | null; msg_id: number | null; task_id: number | null; kind: 'ws' | 'gift'; title: string; prompt: string; aspect: string; seconds: number; status: 'unpaid' | 'paid' | 'making' | 'ready' | 'failed'; op: string | null; model: string | null; err: string | null; usd: number; hold_id: number | null; hold_est: number; gift: string | null; image: string | null; inv?: string | null; lang?: string | null; price?: number | null };
 export type VidKV = {
   put(key: string, value: ArrayBuffer, opts?: { metadata?: unknown }): Promise<void>;
   get(key: string, type: 'arrayBuffer'): Promise<ArrayBuffer | null>;
@@ -31,14 +31,16 @@ export async function ensureVideos(db: DB) {
     gift TEXT, image TEXT, at TEXT NOT NULL DEFAULT (datetime('now')), upd TEXT NOT NULL DEFAULT (datetime('now')))`).run();
   await db.prepare('CREATE INDEX IF NOT EXISTS videos_client ON videos (client_id, at)').run();
   await db.prepare('ALTER TABLE ws_msgs ADD COLUMN video TEXT').run().catch(() => {});
+  // 06.12 (Dmitry): a clip is its own product, paid apart from the plan: its invoice, language and price live on the row.
+  for (const c of ['inv TEXT', 'lang TEXT', 'price REAL']) await db.prepare(`ALTER TABLE videos ADD COLUMN ${c}`).run().catch(() => {});
   ready = true;
 }
 
 export async function newVideo(db: DB, v: Partial<VideoRow> & { prompt: string }): Promise<string> {
   await ensureVideos(db);
   const id = hex(12);
-  await db.prepare(`INSERT INTO videos (id, client_id, chat_id, msg_id, task_id, kind, title, prompt, aspect, seconds, hold_id, hold_est, gift, image) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-    .bind(id, v.client_id ?? 0, v.chat_id ?? null, v.msg_id ?? null, v.task_id ?? null, v.kind ?? 'ws', (v.title || '').slice(0, 120), v.prompt.slice(0, 2000), v.aspect ?? '9:16', v.seconds ?? 8, v.hold_id ?? null, v.hold_est ?? 0, v.gift ?? null, v.image ?? null).run();
+  await db.prepare(`INSERT INTO videos (id, client_id, chat_id, msg_id, task_id, kind, title, prompt, aspect, seconds, hold_id, hold_est, gift, image, inv, lang, price, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .bind(id, v.client_id ?? 0, v.chat_id ?? null, v.msg_id ?? null, v.task_id ?? null, v.kind ?? 'ws', (v.title || '').slice(0, 120), v.prompt.slice(0, 2000), v.aspect ?? '9:16', v.seconds ?? 8, v.hold_id ?? null, v.hold_est ?? 0, v.gift ?? null, v.image ?? null, v.inv ?? null, v.lang ?? null, v.price ?? null, v.status ?? 'making').run();
   return id;
 }
 
@@ -49,7 +51,17 @@ export async function getVideo(db: DB, id: string): Promise<VideoRow | null> {
 }
 
 /** What the screen shows for a clip (never the prompt internals or money). */
-export const publicVideo = (v: VideoRow) => ({ id: v.id, status: v.status, title: v.title, aspect: v.aspect, seconds: v.seconds, url: v.status === 'ready' ? `/v/${v.id}.mp4` : null, err: v.status === 'failed' ? v.err : null });
+export const publicVideo = (v: VideoRow) => ({ id: v.id, status: v.status, title: v.title, aspect: v.aspect, seconds: v.seconds, url: v.status === 'ready' ? `/v/${v.id}.mp4` : null, price: v.price ?? null, pay: v.status === 'unpaid' && v.inv ? `/invoice/?t=${v.inv}` : null });
+
+/** Google really films for our key: the hourly check found a Veo model, or a clip has already started once. Until then
+ *  nobody is asked to pay for a clip (06.12: the key answered «model not found» — Veo needs a paid Google project). */
+export async function videoReady(db: DB): Promise<boolean> {
+  const rows = (await db.prepare(`SELECT key, value FROM settings WHERE key IN ('veo_model', 'veo_check', 'video_force')`).all<{ key: string; value: string }>().catch(() => null))?.results || [];
+  const get = (k: string) => rows.find((r) => r.key === k)?.value;
+  if (get('video_force') === '0') return false;
+  if (get('veo_model') || get('video_force') === '1') return true;
+  try { return ((JSON.parse(get('veo_check') || '{}').models as string[]) || []).length > 0; } catch { return false; }
+}
 
 export async function usdPerSec(db: DB): Promise<number> {
   const v = Number((await db.prepare(`SELECT value FROM settings WHERE key = 'veo_usd_per_sec'`).first<{ value: string }>().catch(() => null))?.value);

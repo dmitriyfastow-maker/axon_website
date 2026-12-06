@@ -287,7 +287,7 @@ const ico = {
   type Doc = { title: string; body: string; app?: boolean };
   type Site = { lang?: string; tone: string; style?: string; kicker?: string; details?: string[]; steps?: string[]; faq?: { q: string; a: string }[]; imgs?: string[]; img?: string; promise?: string; title: string; sub: string; about: string; services: string[]; cta: string; ask?: string; url?: string; slug?: string };
   type Msg = { id?: number; role: 'user' | 'assistant'; content: string; tool?: ToolSpec; doc?: Doc; image?: string; deploy?: string; site?: Site; pub?: string; pinned?: boolean; retry?: string; task?: VTask; vol?: { q: string; packs: number[] }; down?: string; video?: Vid };
-  type Vid = { id: string; status: string; title: string; aspect: string; seconds: number; url: string | null };
+  type Vid = { id: string; status: string; title: string; aspect: string; seconds: number; url: string | null; price?: number | null; pay?: string | null };
   type VTask = { id: number; chat?: number | null; kind: string; title: string; goal: string; status: string; steps: { k: string; s: string }[]; result: { msg?: number; url?: string } | null; note: string | null };
   type Chat = { id: number; title: string; msgs?: Msg[]; project?: number };
   type Proj = { id: number; name: string; biz?: number | null };
@@ -992,7 +992,7 @@ const ico = {
   }
   let openSeq = 0;
   // 06.12: an AI clip in the chat — a spinner while Google films it (the page asks every 6 s), then the player and «Download».
-  const VDT = (({ ru: ['Снимаю ролик… обычно 1–3 минуты', 'Скачать ролик', 'Ролик не получился — деньги не списаны'], ua: ['Знімаю ролик… зазвичай 1–3 хвилини', 'Завантажити ролик', 'Ролик не вийшов — гроші не списано'] } as Record<string, string[]>)[lang]) || ['Making the clip… usually 1–3 minutes', 'Download the clip', 'The clip did not come out — nothing was charged'];
+  const VDT = (({ ru: ['Снимаю ролик… обычно 1–3 минуты', 'Скачать ролик', 'Снимем вручную за 24 часа или вернём деньги', 'Оплатить', 'отдельно от тарифа', 'после оплаты съёмка начнётся сама'], ua: ['Знімаю ролик… зазвичай 1–3 хвилини', 'Завантажити ролик', 'Знімемо вручну за 24 години або повернемо гроші', 'Оплатити', 'окремо від тарифу', 'після оплати зйомка почнеться сама'] } as Record<string, string[]>)[lang]) || ['Making the clip… usually 1–3 minutes', 'Download the clip', 'We film it by hand within 24 hours or refund', 'Pay', 'apart from your plan', 'filming starts by itself once paid'];
   function videoNode(v: Vid): HTMLElement {
     const box = el('div', 'vclip' + (v.aspect === '16:9' ? ' wide' : ''));
     if (v.status === 'ready' && v.url) {
@@ -1002,13 +1002,18 @@ const ico = {
       box.append(vd, row); return box;
     }
     if (v.status === 'failed') { box.append(el('small', 'mut', VDT[2])); return box; }
-    box.classList.add('wait'); box.append(el('i', 'spin'), el('span', '', VDT[0]));
+    if (v.status === 'unpaid' && v.pay) {
+      // A clip is its own purchase (06.12): price and a pay button; mono opens in a new tab, this card waits for the payment.
+      box.classList.add('buy');
+      const b = el('a', 'pri', `${VDT[3]} $${v.price ?? ''}`) as HTMLAnchorElement; b.href = v.pay; b.target = '_blank'; b.rel = 'noopener';
+      box.append(el('b', '', `🎬 ${v.title}`), el('small', 'mut', `${v.seconds} s · ${VDT[4]} · ${VDT[5]}`), b);
+    } else { box.classList.add('wait'); box.append(el('i', 'spin'), el('span', '', VDT[0])); }
     const chatAt = S.cur;
     const tick = async () => {
       if (!box.isConnected) return;
       const d = await fetch('/api/ws/video/' + v.id).then((r) => r.json()).catch(() => null);
       const nv: Vid | undefined = d?.video;
-      if (nv && nv.status !== 'making' && nv.status !== 'paid') { if (S.cur === chatAt) openChat(chatAt); return; }
+      if (nv && nv.status !== v.status && !(v.status === 'paid' && nv.status === 'making')) { if (S.cur === chatAt) openChat(chatAt); return; }
       setTimeout(tick, 6000);
     };
     setTimeout(tick, 6000);
@@ -3166,6 +3171,8 @@ const ico = {
   .wsp .pic { display: block; max-width: min(100%, 440px); margin-top: 10px; border-radius: 12px; }
   .wsp .vclip { margin-top: 10px; max-width: min(100%, 300px); }
   .wsp .vclip.wide { max-width: min(100%, 520px); }
+  .wsp .vclip.buy { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surf); }
+  .wsp .vclip.buy .pri { justify-self: start; text-decoration: none; }
   .wsp .vclip video { display: block; width: 100%; border-radius: 12px; background: #000; }
   .wsp .vclip .vrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 6px; font-size: 13px; }
   .wsp .vclip.wait { display: flex; align-items: center; gap: 10px; padding: 14px; border: 1px dashed var(--line); border-radius: 12px; color: var(--mut); font-size: 14px; }
