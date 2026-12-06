@@ -163,7 +163,7 @@ const ico = {
         <div class="who" data-who></div>
         <div class="langs">
           <button class="mini" type="button" data-theme-toggle aria-label="Theme">◐</button>
-          <details class="wl" data-wl><summary class="mini" aria-label={T.langL}>🌐 {lang.toUpperCase()} <i>▴</i></summary><div class="wlm">{[['en', 'English', '/app/'], ['ru', 'Русский', '/ru/app/'], ['ua', 'Українська', '/ua/app/']].map(([l, n, h]) => <a href={h} aria-current={l === lang ? 'true' : undefined}>{n}{l === lang && <b>✓</b>}</a>)}</div></details>
+          <details class="wl" data-wl><summary class="mini" aria-label={T.langL}>🌐 {lang.toUpperCase()} <i>▴</i></summary><div class="wlm">{[['en', 'English', '/app/'], ['ru', 'Русский', '/ru/app/'], ['ua', 'Українська', '/ua/app/']].map(([l, n, h]) => <a href={h} data-lang-link={l} aria-current={l === lang ? 'true' : undefined}>{n}{l === lang && <b>✓</b>}</a>)}</div></details>
         </div>
       </div>
     </aside>
@@ -412,12 +412,12 @@ const ico = {
   let secs: Record<string, boolean> = {}; try { secs = JSON.parse(localStorage.getItem('vaxo_ws_secs') || '{}'); } catch {}
   let pinnedChats = new Set<number>(); try { pinnedChats = new Set(JSON.parse(localStorage.getItem('vaxo_ws_pinchats') || '[]')); } catch {}
   const keepSecs = () => { try { localStorage.setItem('vaxo_ws_secs', JSON.stringify(secs)); localStorage.setItem('vaxo_ws_pinchats', JSON.stringify([...pinnedChats])); } catch {} };
-  let showAllProj = false;
+  let showAllProj = false, showAllChats = false;
   const PROJ_SHOWN = 5;
   const SX = ({
-    ru: { p: 'Проекты', c: 'Разговоры', pin: 'Закреплённые', more: 'Ещё проектов', less: 'Показать меньше', pinC: 'Закрепить', unpinC: 'Открепить', pdf: 'Скачать PDF', word: 'Скачать Word (.doc)', txt: 'Скопировать весь разговор', you: 'Вы', load: 'Готовлю файл…' },
-    ua: { p: 'Проєкти', c: 'Розмови', pin: 'Закріплені', more: 'Ще проєктів', less: 'Показати менше', pinC: 'Закріпити', unpinC: 'Відкріпити', pdf: 'Завантажити PDF', word: 'Завантажити Word (.doc)', txt: 'Скопіювати всю розмову', you: 'Ви', load: 'Готую файл…' },
-    en: { p: 'Projects', c: 'Chats', pin: 'Pinned', more: 'More projects', less: 'Show less', pinC: 'Pin', unpinC: 'Unpin', pdf: 'Download PDF', word: 'Download Word (.doc)', txt: 'Copy the whole chat', you: 'You', load: 'Preparing the file…' },
+    ru: { p: 'Проекты', c: 'Разговоры', pin: 'Закреплённые', more: 'Ещё проектов', moreC: 'Ещё разговоров', less: 'Показать меньше', pinC: 'Закрепить', unpinC: 'Открепить', pdf: 'Скачать PDF', word: 'Скачать Word (.doc)', txt: 'Скопировать весь разговор', you: 'Вы', load: 'Готовлю файл…', copyErr: 'Браузер не дал скопировать. Откройте разговор и выделите текст вручную.' },
+    ua: { p: 'Проєкти', c: 'Розмови', pin: 'Закріплені', more: 'Ще проєктів', moreC: 'Ще розмов', less: 'Показати менше', pinC: 'Закріпити', unpinC: 'Відкріпити', pdf: 'Завантажити PDF', word: 'Завантажити Word (.doc)', txt: 'Скопіювати всю розмову', you: 'Ви', load: 'Готую файл…', copyErr: 'Браузер не дав скопіювати. Відкрийте розмову й виділіть текст вручну.' },
+    en: { p: 'Projects', c: 'Chats', pin: 'Pinned', more: 'More projects', moreC: 'More chats', less: 'Show less', pinC: 'Pin', unpinC: 'Unpin', pdf: 'Download PDF', word: 'Download Word (.doc)', txt: 'Copy the whole chat', you: 'You', load: 'Preparing the file…', copyErr: 'The browser did not allow copying. Open the chat and select the text by hand.' },
   } as Record<string, Record<string, string>>)[lang] || ({} as Record<string, string>);
   function secHead(key: string, label: string, n: number) {
     const shut = !!secs[key], b = btn('sech' + (shut ? ' shut' : ''), '', () => { secs[key] = !shut; keepSecs(); drawChats(); });
@@ -447,7 +447,7 @@ const ico = {
     const objs = objectsOf();
     const chatNode = (c: Chat) => {
       const box = el('div', 'cnode'), row = el('div', 'crow');
-      const b = btn('chat' + (c.id === S.cur ? ' on' : ''), clean(c.title), () => { side(false); openChat(c.id); });
+      const b = btn('chat' + (c.id === S.cur ? ' on' : ''), '', () => { side(false); openChat(c.id); }); b.append(el('span', 'ct', clean(c.title))); b.title = clean(c.title);
       const n = objs.filter((o) => o.chat === c.id).length; if (n) b.append(el('i', 'cnt', String(n)));
       const more = btn('dots', '⋯', () => chatMenu(c, more)); more.title = T.chatMenu;
       row.append(b, more); box.append(row);
@@ -503,7 +503,13 @@ const ico = {
     const looseG = { p: null, chats: loose.chats.filter((c) => !pinnedChats.has(c.id)) };
     if (looseG.chats.length) {
       if (pg.length || pins.length) nav.append(secHead('chats', SX.c, looseG.chats.length));
-      if (!secs.chats || !(pg.length || pins.length)) drawGroup(looseG, nav);
+      // 06.12 audit: on a phone the whole menu scrolls, so 90 chats pushed «Мой кабинет» far down — show the latest 12 and «More».
+      const capC = matchMedia('(max-width: 760px)').matches && !showAllChats && looseG.chats.length > 14;
+      const shownC = capC ? looseG.chats.filter((c, k) => k < 12 || c.id === S.cur) : looseG.chats;
+      if (!secs.chats || !(pg.length || pins.length)) {
+        drawGroup({ p: null, chats: shownC }, nav);
+        if (matchMedia('(max-width: 760px)').matches && looseG.chats.length > 14) nav.append(btn('pmore', showAllChats ? SX.less : `${SX.moreC}: ${looseG.chats.length - shownC.length}`, () => { showAllChats = !showAllChats; drawChats(); }));
+      }
     }
     if (S.projects.length && !groups[groups.length - 1].chats.length) { const z = el('div', 'proj nodrop'); z.append(el('div', 'phead plain', T.noProj)); z.ondragover = (e) => { e.preventDefault(); z.classList.add('drop'); }; z.ondragleave = () => z.classList.remove('drop'); z.ondrop = async (e) => { e.preventDefault(); z.classList.remove('drop'); const c = S.chats.find((x) => String(x.id) === e.dataTransfer?.getData('text/vx-chat')); if (c?.project) { await moveChat(c, null); drawChats(); } }; nav.append(z); }
     if (!S.chats.length && !S.projects.length) nav.append(el('small', '', T.noChats));
@@ -553,19 +559,34 @@ const ico = {
   }
   // 06.12: как в Gemini — разговор целиком в PDF (печать → «Сохранить как PDF»), в Word или в буфер обмена.
   async function exportChat(c: Chat, kind: 'pdf' | 'doc' | 'txt') {
-    let msgs: Msg[] = c.id === S.cur ? S.msgs : c.msgs || [];
-    if (S.signed && c.id !== S.cur) { toast(SX.load); const d = await (await fetch('/api/ws/chat/' + c.id)).json().catch(() => null); msgs = d?.msgs || []; }
+    // 06.12 audit: everything that needs the click itself (clipboard, a new tab on a phone) starts before the chat is loaded,
+    // otherwise Safari drops the click: «copied» showed while nothing was copied, and print from a hidden frame printed the app page on iPhone.
+    const touch = matchMedia('(pointer: coarse)').matches;
+    const win = kind === 'pdf' && touch ? window.open('', '_blank') : null;
+    const load = async (): Promise<Msg[]> => {
+      if (!S.signed || c.id === S.cur) return c.id === S.cur ? S.msgs : c.msgs || [];
+      toast(SX.load); const d = await (await fetch('/api/ws/chat/' + c.id)).json().catch(() => null); return d?.msgs || [];
+    };
     const title = clean(c.title) || 'Vaxo';
     const who = (m: Msg) => (m.role === 'user' ? SX.you : 'Vax');
     const body = (m: Msg) => plain(m.content) || (artTitle(m) ? `[${artTitle(m)}]` : '');
-    if (kind === 'txt') { await copyText(`${title}\n\n` + msgs.map((m) => `${who(m)}:\n${body(m)}`).join('\n\n')); toast(T.copied); return; }
+    const asText = (msgs: Msg[]) => `${title}\n\n` + msgs.map((m) => `${who(m)}:\n${body(m)}`).join('\n\n');
+    if (kind === 'txt') {
+      const p = load().then(asText);
+      let ok = false;
+      try { await navigator.clipboard.write([new ClipboardItem({ 'text/plain': p.then((t) => new Blob([t], { type: 'text/plain' })) })]); ok = true; } catch {}
+      if (!ok) { try { await navigator.clipboard.writeText(await p); ok = true; } catch {} }
+      toast(ok ? T.copied : SX.copyErr); return;
+    }
+    const msgs = await load();
     const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const html = `<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><title>${esc(title)}</title><style>body{font:15px/1.55 -apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#111;max-width:720px;margin:32px auto;padding:0 20px}h1{font-size:22px;margin:0 0 4px}small{color:#666}.m{margin:18px 0;page-break-inside:avoid}.m b{display:block;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#a15c00;margin-bottom:4px}.m.me b{color:#555}.m div{white-space:normal}pre,code{white-space:pre-wrap;font-size:13px}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 6px}img{max-width:100%}</style></head><body><h1>${esc(title)}</h1><small>Vaxo · ${new Date().toLocaleDateString(lang)}</small>` +
       msgs.map((m) => `<div class="m${m.role === 'user' ? ' me' : ''}"><b>${who(m)}</b><div>${m.role === 'user' ? esc(body(m)).replace(/\n/g, '<br>') : md(body(m))}</div></div>`).join('') + '</body></html>';
-    const name = title.replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 60) || 'vaxo-chat';
+    const name = title.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60).trim() || 'vaxo-chat';
     if (kind === 'doc') {
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + html], { type: 'application/msword' })); a.download = name + '.doc'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return;
     }
+    if (win) { win.document.open(); win.document.write(html); win.document.close(); setTimeout(() => { try { win.focus(); win.print(); } catch {} }, 400); return; }
     const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0';
     document.body.append(f);
     const w = f.contentWindow!; w.document.open(); w.document.write(html); w.document.close();
@@ -2414,6 +2435,17 @@ const ico = {
   function humanAct(t: string): string {
     const i = lang === 'ru' ? 0 : lang === 'ua' || lang === 'uk' ? 1 : 2;
     const W: Record<string, string[]> = { new: ['новая', 'нова', 'new'], won: ['в работе', 'в роботі', 'in progress'], lost: ['отказ', 'відмова', 'lost'], contacted: ['на связи', "на зв'язку", 'contacted'], archived: ['в архиве', 'в архіві', 'archived'], color: ['цвет', 'колір', 'color'], services: ['услуги', 'послуги', 'services'], title: ['название', 'назва', 'title'], tagline: ['слоган', 'слоган', 'tagline'], about: ['о нас', 'про нас', 'about'], photo: ['фото', 'фото', 'photo'], faq: ['вопросы', 'питання', 'FAQ'], menu: ['меню', 'меню', 'menu'], hours: ['часы работы', 'години роботи', 'hours'], booking: ['запись', 'запис', 'booking'], reviews: ['отзывы', 'відгуки', 'reviews'], cta: ['кнопка', 'кнопка', 'button'], phone: ['телефон', 'телефон', 'phone'], address: ['адрес', 'адреса', 'address'], theme: ['оформление', 'оформлення', 'theme'], font: ['шрифт', 'шрифт', 'font'], hero: ['первый экран', 'перший екран', 'hero'] };
+    // 06.12 audit: the log is written in Russian on the server; UA and EN showed «Отмена: Вознаграждение партнёрам».
+    if (i) for (const [ru, ua, en] of [
+      ['Отмена: ', 'Скасування: ', 'Undone: '], ['заметка/сумма/ответственный', 'нотатка/сума/відповідальний', 'note/amount/owner'],
+      [': возврат к прошлой версии', ': повернення до минулої версії', ': back to the previous version'],
+      ['Партнёрская программа скрыта с сайта', 'Партнерську програму сховано з сайту', 'Partner programme hidden from the site'],
+      ['Партнёрская программа показана на сайте', 'Партнерську програму показано на сайті', 'Partner programme shown on the site'],
+      ['Полное доверие: VAX делает улучшения сам', 'Повна довіра: VAX робить покращення сам', 'Full trust: VAX makes improvements by itself'],
+      ['Партнёрская ссылка «', 'Партнерське посилання «', 'Partner link «'], ['Вознаграждение партнёрам', 'Винагорода партнерам', 'Partner reward'],
+      ['Заявка #', 'Заявка #', 'Request #'], ['Сайт «', 'Сайт «', 'Site «'], ['Отзыв ', 'Відгук ', 'Review '],
+      [': показан', ': показано', ': shown'], [': скрыт', ': сховано', ': hidden'], [': удалён', ': видалено', ': deleted'], ['photo', 'фото', 'photo'],
+    ]) t = t.split(ru).join(i === 1 ? ua : en);
     return t.replace(/(:\s*)([a-z_]+(?:,\s*[a-z_]+)*)\s*$/i, (m, pre, list) => pre + String(list).split(/,\s*/).map((w) => W[w.toLowerCase()]?.[i] ?? w).join(', '))
       .replace(/\b(new|won|lost|contacted|archived)\s*→\s*(new|won|lost|contacted|archived)\b/g, (m, a, b) => `${W[a][i]} → ${W[b][i]}`);
   }
@@ -3724,6 +3756,14 @@ const ico = {
   .wsp .pchat { display: block; width: 100%; text-align: left; margin-top: 6px; }
   .wsp .youh { display: flex; width: 100%; justify-content: space-between; align-items: center; background: none; border: 0; cursor: pointer; padding: 6px 8px 6px 0; border-radius: 8px; font: inherit; }
   .wsp .youh:hover { background: var(--surf2); }
+  /* 06.12 audit: «Мой кабинет» was bigger than the other labels (font: inherit reset the 11px); chat names now end with «…»;
+     on a phone the whole menu scrolls instead of a 4-row list; a tapped section header no longer turns see-through over the one below. */
+  .wsp .youh { font-size: 11px; }
+  .wsp .youh i { font-size: 13px; }
+  .wsp .crow .chat .ct { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wsp .chats > .sech:hover { background: var(--surf); box-shadow: inset 0 0 0 999px var(--hov, rgba(127,127,127,.12)); }
+  @media (hover: none) { .wsp .chats > .sech:hover { box-shadow: none; } .wsp .dots { width: 36px; height: 36px; } }
+  @media (max-width: 760px) { .wsp .side .chats { flex: none; max-height: none; min-height: 0; overflow: visible; } }
   .wsp .youh i { font-style: normal; font-size: 16px; color: var(--ink); width: 24px; text-align: center; transition: transform .2s; }
   .wsp .you.shut .youh i { transform: rotate(180deg); }
   .wsp .you.shut > :not(.youh) { display: none; }

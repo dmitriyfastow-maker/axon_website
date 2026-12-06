@@ -387,7 +387,9 @@ export default {
       const first = al.split(',')[0].trim().slice(0, 2);
       const ours = (request.headers.get('Referer') || '').includes(url.host);
       const target = first === 'uk' ? '/ua' : first === 'ru' ? '/ru' : '';
-      if (target && !ours && !/bot|crawl|spider|preview/i.test(request.headers.get('User-Agent') || ''))
+      // 06.12 audit: a language picked by hand (vaxo_lang cookie) wins over the browser language — an English choice no longer bounces back to /ru/ from a bookmark.
+      const picked = (request.headers.get('Cookie') || '').match(/(?:^|;\s*)vaxo_lang=(en|ru|ua)/)?.[1];
+      if (target && !picked && !ours && !/bot|crawl|spider|preview/i.test(request.headers.get('User-Agent') || ''))
         return Response.redirect(url.origin + target + url.pathname + url.search, 302);
     }
     const page = await env.ASSETS.fetch(request);
