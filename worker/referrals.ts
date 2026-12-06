@@ -43,10 +43,10 @@ export function planOf(l: { plan?: string | null; service?: string | null; inter
   return null;
 }
 
-type Who = { emails: string[]; phones: string[]; sites: string[] };
+export type Who = { emails: string[]; phones: string[]; sites: string[] };
 const digits = (s: string) => s.replace(/\D/g, '').slice(-9);
 const host = (s: string) => { try { return new URL(/^https?:/i.test(s) ? s : `https://${s}`).hostname.replace(/^www\./, '').toLowerCase(); } catch { return ''; } };
-function addContact(w: Who, raw: string | null | undefined) {
+export function addContact(w: Who, raw: string | null | undefined) {
   const v = (raw || '').trim().toLowerCase();
   if (!v) return;
   if (v.includes('@')) w.emails.push(v);
@@ -65,7 +65,7 @@ async function clientWho(db: DB, clientId: number): Promise<Who> {
   for (const l of leads) { addContact(w, l.contact); addContact(w, l.email_addr); }
   return w;
 }
-async function leadWho(db: DB, leadId: number): Promise<Who & { clientId: number | null }> {
+export async function leadWho(db: DB, leadId: number): Promise<Who & { clientId: number | null }> {
   const l = await db.prepare('SELECT contact, email_addr, client_id FROM leads WHERE id = ?').bind(leadId).first<{ contact: string; email_addr: string | null; client_id: number | null }>();
   const w = l?.client_id ? await clientWho(db, l.client_id) : { emails: [], phones: [], sites: [] };
   addContact(w, l?.contact); addContact(w, l?.email_addr);
