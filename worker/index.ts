@@ -113,6 +113,9 @@ export default {
       const to = /^pric|^plan/.test(habit[2]) ? `/${habit[1] ?? ''}${url.search}#pricing` : `/${habit[1] ?? ''}app/${url.search}${/^(login|sign|register)/.test(habit[2]) ? '#signin' : ''}`; // 04.12: «sign in» addresses open the sign-in form
       return Response.redirect(url.origin + to, 301);
     }
+    // 07.12.2026: /gifts/ and /gift/ were removed — clips are made in the workspace inside the plans.
+    const gifts = url.pathname.match(/^\/(ru\/|ua\/)?gifts?\/?$/);
+    if (gifts && request.method === 'GET') return Response.redirect(`${url.origin}/${gifts[1] ?? ''}app/`, 301);
     // More habit addresses: /faq, /contact, /help open the matching part of the home page; /sitemap.xml and /manifest.json point to the real files.
     const part = url.pathname.match(/^\/(ru\/|ua\/)?(faq|contact|contacts|help|support)\/?$/);
     if (part && request.method === 'GET') return Response.redirect(`${url.origin}/${part[1] ?? ''}${url.search}#${part[2] === 'faq' ? 'faq' : 'contact'}`, 301);
@@ -278,8 +281,8 @@ export default {
       const v = await vm.getVideo(env.LEADS, url.searchParams.get('id') || '');
       return json(200, { ok: !!v, v: v && { status: v.status, err: v.err, op: v.op, model: v.model, usd: v.usd } });
     }
-    if (url.pathname === '/api/gift/buy') { if (!env.LEADS) return json(503, { ok: false }); const { handleGiftBuy } = await import('./videoflow.js'); return handleGiftBuy(env.LEADS, request, env.MONO_ACQ_TOKEN, notify, url.origin); }
-    { const gm = url.pathname.match(/^\/api\/gift\/([a-f0-9]{24})$/); if (gm && env.LEADS) { const { handleGiftState } = await import('./videoflow.js'); return handleGiftState(env.LEADS, gm[1], env.VAX_VIDEO); } }
+    // 07.12.2026 (Dmitry): the separate gift-cartoon page is gone; clips live only inside the plans in /app/.
+    if (url.pathname.startsWith('/api/gift/')) return json(410, { ok: false, error: 'gone' });
     if (url.pathname === '/api/shop/buy') return env.LEADS ? handleShopBuy(env.LEADS, request, env.MONO_ACQ_TOKEN, notify, url.origin) : json(503, { ok: false });
     if (url.pathname === '/api/shop/dl') return env.LEADS ? handleShopDownload(env.LEADS, env.FILES, request) : json(503, { ok: false });
     if (url.pathname === '/api/level') return env.LEADS ? handleLevel(env.LEADS, request, env.AI).catch(() => json(503, { ok: false, error: 'soon' })) : json(503, { ok: false });
