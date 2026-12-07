@@ -231,6 +231,8 @@ export default {
     if (url.pathname === '/api/biz' || url.pathname.startsWith('/api/biz/')) return env.LEADS ? handleBiz(env.LEADS, request, url.pathname.slice('/api/biz'.length).replace(/^\//, ''), env.AI, notify, url.origin) : json(503, { ok: false });
     // Live voices for «Привет, VAXO» (worker/tts.ts).
     // Voice mode brain (03.12): a fast streamed spoken answer (worker/voice.ts).
+    // Live mode (07.12): real-time voice + camera through Gemini Live, proxied so the key stays here (worker/live.ts).
+    if (url.pathname === '/api/live' && env.LEADS) return (await import('./live.js')).handleLive(env as never, request, waitUntil);
     if (url.pathname === '/api/voice' && env.LEADS) return (await import('./voice.js')).handleVoice(env.LEADS, env.AI, request, waitUntil);
     if (url.pathname === '/api/tts' && env.LEADS) {
       const { handleTts } = await import('./tts.js');

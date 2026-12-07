@@ -3031,7 +3031,16 @@ const ico = {
         nav: () => { const p = pj(); if (!p) return null; const list = S.chats.filter((c) => c.project === p.id).slice(0, 8); return list.length > 1 ? { head: VH.chats, items: list.map((c) => ({ label: c.title, on: c.id === S.cur, go: () => openChat(c.id) })) } : null; },
       };
     }
-    vm.onclick = () => openVM();
+    // 07.12 (Dmitry: «как в ChatGPT — голос с камерой в реальном времени»): the voice button opens Live mode (Gemini Live
+    // through /api/live: streaming both ways, interrupt any time, camera). The older voice mode stays as the fallback.
+    vm.onclick = () => import('../scripts/live').then(({ openLive, liveSupported }) => {
+      if (!S.signed || !liveSupported()) return openVM();
+      openLive({ lang, chat: () => S.cur, fallback: () => openVM(), onClose: async (changed, chat) => {
+        if (!changed || !chat) return;
+        if (!S.chats.some((x) => x.id === chat)) { S.chats.unshift({ id: chat, title: '🎙 Live' } as never); drawChats(); }
+        await openChat(chat).catch(() => {});
+      } });
+    }).catch(() => openVM());
   }
   // Voice conversation (18.11): a question asked by voice gets its answer read aloud; typing switches it off again.
   mic.addEventListener('click', () => { voiceTurn = true; });
