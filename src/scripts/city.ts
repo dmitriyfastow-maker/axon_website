@@ -105,7 +105,18 @@ const CSS = `
 .vxc .c-now button:hover{border-color:#f2a93b}.vxc .c-now small{opacity:.75}
 .vxc .c-bar{position:absolute;left:0;right:0;height:0;background:#000;z-index:5;transition:height .9s cubic-bezier(.6,0,.2,1);pointer-events:none}.vxc .c-bar1{top:0}.vxc .c-bar2{bottom:0}
 .vxc .c-vx{position:absolute;left:50%;bottom:9vh;transform:translateX(-50%);z-index:6;color:#fff;font:600 13px Inter,sans-serif;letter-spacing:.04em;padding:8px 16px;border-radius:999px;background:rgba(0,0,0,.45);opacity:0;transition:opacity .6s;pointer-events:none}
-.vxc.clean .c-top,.vxc.clean .c-hint,.vxc.clean .c-pan,.vxc.clean .c-tip,.vxc.clean .c-guide,.vxc.clean .c-empty,.vxc.clean .c-lbl{display:none!important}
+.vxc .c-lbl.lock{border-style:dashed;border-color:rgba(255,214,150,.9);background:linear-gradient(180deg,rgba(60,40,10,.7),rgba(20,14,6,.7));animation:clock 2.4s ease-in-out infinite}
+@keyframes clock{50%{box-shadow:0 0 24px rgba(255,200,100,.6)}}
+.vxc .c-xp{position:absolute;left:50%;bottom:52px;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:10px;padding:8px 16px;color:inherit;font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap;max-width:94vw;overflow:hidden}
+.vxc .c-xp b{color:#ffd28a}.vxc[data-theme="light"] .c-xp b{color:#a8650a}
+.vxc .c-xpt{width:130px;height:7px;border-radius:9px;background:rgba(127,127,127,.25);overflow:hidden;flex:none}
+.vxc .c-xpt i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#f2a93b,#ffd28a,#7fe6f5);box-shadow:0 0 12px #f2a93b}
+.vxc .c-xpl{display:grid;gap:6px}.vxc .c-xpr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 10px;border-radius:12px;background:rgba(127,127,127,.08);opacity:.62}.vxc .c-xpr.on{opacity:1;background:rgba(242,169,59,.16)}.vxc .c-xpr small{grid-column:1;opacity:.75}.vxc .c-xpr span{grid-row:1/3;grid-column:2;align-self:center;font-size:12px}
+.vxc .c-unl{position:absolute;left:50%;top:20%;transform:translateX(-50%);z-index:5;padding:18px 30px;text-align:center;display:grid;gap:4px;pointer-events:none;animation:cunl .7s cubic-bezier(.2,1.4,.4,1);transition:opacity .8s}
+.vxc .c-unl b{font-size:28px;line-height:1.2}.vxc .c-unl small{letter-spacing:.08em;text-transform:uppercase;opacity:.8}.vxc .c-unl.out{opacity:0}
+@keyframes cunl{from{opacity:0;transform:translate(-50%,24px) scale(.8)}}
+@media (max-width:760px){.vxc .c-xp{bottom:12px}.vxc .c-xpt{width:70px}}
+.vxc.clean .c-top,.vxc.clean .c-hint,.vxc.clean .c-pan,.vxc.clean .c-tip,.vxc.clean .c-guide,.vxc.clean .c-empty,.vxc.clean .c-lbl,.vxc.clean .c-xp{display:none!important}
 .vxc.clean{cursor:none}.vxc.clean canvas.c-gl{cursor:none}
 .vxc.clean .c-bar{height:7vh}.vxc.clean.vxhint .c-vx{opacity:1}
 @media (max-width:760px){.vxc .c-top{gap:6px;left:8px;right:8px}.vxc .c-brand,.vxc .c-reset{display:none}.vxc .c-find{min-width:0;flex:1}.vxc .c-mus{padding:9px 11px;font-size:0}.vxc .c-mus::before{content:'♪';font-size:16px}.vxc .c-x{margin-left:0}.vxc .c-view{padding:9px 10px;font-size:0}.vxc .c-view::before{content:'🎬';font-size:18px}.vxc .c-guide{bottom:auto;top:62px}}
@@ -609,6 +620,140 @@ export function openCity(o: CityOpts): void {
   if (dark) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 3), new THREE.MeshBasicMaterial({ color: 0xcfefff, transparent: true })); scene.add(st); let s0 = -10, from = new THREE.Vector3(), to = new THREE.Vector3();
     life.push((tt) => { if (tt - s0 > 7) { s0 = tt; from.set((Math.random() - 0.5) * 200, 70 + Math.random() * 40, -80 - Math.random() * 60); to.copy(from).add(new THREE.Vector3(40, -18, 20)); st.lookAt(to); } const k = (tt - s0) / 1.1; st.visible = k < 1; if (k < 1) { st.position.lerpVectors(from, to, k); (st.material as THREE.MeshBasicMaterial).opacity = 1 - k; st.rotation.y = Math.atan2(-(to.z - from.z), to.x - from.x); } }); }
 
+  // ---------- 07.12 (Dmitry: «no WOW, no wish to grow the city»): city experience. Every real result, chat, project and
+  // business achievement gives experience; experience unlocks the city's visual wonders one by one — street lights, a park
+  // with water, a monorail, the aurora, fireworks, flying islands, the golden crown. The next wonder stands in the city as a
+  // locked hologram with «N more», so there is always something to grow toward. Honest: only real work counts.
+  const XT: Record<string, Record<string, string>> = {
+    ru: { xp: 'Опыт города', lv: 'Город · ур.', next: 'дальше', more: 'ещё', all: 'Все чудеса открыты', open: '🎉 Открыто', how: 'Как растёт город', got: 'Открыто', lock: 'Закрыто', s1: '✦ Готовый результат — +25', s2: '🏙 Разговор или задача — +10', s3: '📁 Проект-квартал — +40', s4: '🏗 Сайт заработал — +80 · 🪧 первая заявка — +100', s5: '👑 Первая оплата — +200 · 📡 задача сделана — +50', s6: '★ Уровень штаба — +30 за уровень', s7: 'Считается только настоящая работа — накрутить нельзя.', t0: 'Посёлок', t1: '💡 Огни улиц', t2: '⛲ Парк и вода', t3: '🚝 Монорельс', t4: '🌌 Северное сияние', t5: '🎆 Фейерверки', t6: '🏝 Летающие острова', t7: '👑 Золотая корона', d1: 'Фонари вдоль всех дорог', d2: 'Деревья и светящийся канал вокруг штаба', d3: 'Поезд на эстакаде вокруг всего города', d4: 'Живое сияние в ночном небе', d5: 'Салют над городом', d6: 'Острова парят над кварталами', d7: 'Штаб в золоте и корона в небе' },
+    ua: { xp: 'Досвід міста', lv: 'Місто · рів.', next: 'далі', more: 'ще', all: 'Усі дива відкрито', open: '🎉 Відкрито', how: 'Як росте місто', got: 'Відкрито', lock: 'Закрито', s1: '✦ Готовий результат — +25', s2: '🏙 Розмова або задача — +10', s3: '📁 Проєкт-квартал — +40', s4: '🏗 Сайт запрацював — +80 · 🪧 перша заявка — +100', s5: '👑 Перша оплата — +200 · 📡 задачу виконано — +50', s6: '★ Рівень штабу — +30 за рівень', s7: 'Рахується лише справжня робота — накрутити не можна.', t0: 'Селище', t1: '💡 Вогні вулиць', t2: '⛲ Парк і вода', t3: '🚝 Монорейка', t4: '🌌 Північне сяйво', t5: '🎆 Феєрверки', t6: '🏝 Летючі острови', t7: '👑 Золота корона', d1: 'Ліхтарі вздовж усіх доріг', d2: 'Дерева й сяючий канал навколо штабу', d3: 'Потяг на естакаді навколо всього міста', d4: 'Живе сяйво в нічному небі', d5: 'Салют над містом', d6: 'Острови ширяють над кварталами', d7: 'Штаб у золоті й корона в небі' },
+    en: { xp: 'City experience', lv: 'City · lv', next: 'next', more: 'more', all: 'All wonders unlocked', open: '🎉 Unlocked', how: 'How the city grows', got: 'Unlocked', lock: 'Locked', s1: '✦ A finished result — +25', s2: '🏙 A chat or a task — +10', s3: '📁 A project district — +40', s4: '🏗 Site goes live — +80 · 🪧 first request — +100', s5: '👑 First payment — +200 · 📡 a task done — +50', s6: '★ HQ level — +30 per level', s7: 'Only real work counts — it cannot be faked.', t0: 'Village', t1: '💡 Street lights', t2: '⛲ Park and water', t3: '🚝 Monorail', t4: '🌌 Aurora', t5: '🎆 Fireworks', t6: '🏝 Flying islands', t7: '👑 Golden crown', d1: 'Lamps along every road', d2: 'Trees and a glowing canal round the HQ', d3: 'A train on a viaduct round the whole city', d4: 'A living glow in the night sky', d5: 'Fireworks over the city', d6: 'Islands floating over the districts', d7: 'A golden HQ and a crown in the sky' },
+  };
+  const xt = XT[o.lang] || XT.en;
+  const TIERS = [0, 120, 300, 600, 1000, 1600, 2500, 4000];
+  const cityXp = (() => {
+    let x = 0;
+    for (const c of chats) x += 10 + c.results * 25 + Math.min(40, Math.floor(c.msgs / 2));
+    x += projects.length * 40;
+    for (const b of o.data.biz || []) { const a = b.ach; if (a) x += (a.site ? 80 : 0) + (a.lead ? 100 : 0) + (a.paid ? 200 : 0) + (a.auto ? 50 : 0); }
+    x += Math.max(0, (o.level?.n || 1) - 1) * 30;
+    try { const dbg = Number(localStorage.getItem('vx_city_xp_test')); if (dbg > 0) x = dbg; } catch { /* */ }
+    return Math.round(x);
+  })();
+  const tier = TIERS.filter((v) => cityXp >= v).length - 1; // 0..7
+  const outer = Math.max(R + 12, ...plates.map((p) => p.center.length() + (p.mesh.geometry as THREE.BoxGeometry).parameters.width * 0.75 + 5));
+  // fireworks: a shared burst (also the celebration of a new unlock)
+  const fw: { p: THREE.Points; v: Float32Array; l: number }[] = [];
+  const burst = (at: THREE.Vector3, color: number) => {
+    const n = 90, pos = new Float32Array(n * 3), vel = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { const u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2, s = 7 + Math.random() * 3, r = Math.sqrt(1 - u * u); vel.set([r * Math.cos(th) * s, u * s, r * Math.sin(th) * s], i * 3); pos.set([at.x, at.y, at.z], i * 3); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const p = new THREE.Points(g, new THREE.PointsMaterial({ color, size: 0.55, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    scene.add(p); fw.push({ p, v: vel, l: 1.8 });
+  };
+  life.push((_tt, dt) => {
+    for (let k = fw.length - 1; k >= 0; k--) {
+      const f = fw[k], a = f.p.geometry.getAttribute('position') as THREE.BufferAttribute, arr = a.array as Float32Array; f.l -= dt;
+      for (let i = 0; i < arr.length; i += 3) { f.v[i + 1] -= dt * 4; f.v[i] *= 0.985; f.v[i + 1] *= 0.985; f.v[i + 2] *= 0.985; arr[i] += f.v[i] * dt; arr[i + 1] += f.v[i + 1] * dt; arr[i + 2] += f.v[i + 2] * dt; }
+      a.needsUpdate = true; (f.p.material as THREE.PointsMaterial).opacity = Math.max(0, f.l / 1.8);
+      if (f.l <= 0) { scene.remove(f.p); f.p.geometry.dispose(); (f.p.material as THREE.Material).dispose(); fw.splice(k, 1); }
+    }
+  });
+  const FWC = [0xffd28a, 0x7fe6f5, 0xff6fae, 0x9dff8a, 0xf2a93b];
+  // each wonder: where its locked hologram stands, and how it is built when unlocked
+  const W: { at: THREE.Vector3; build: () => void }[] = [
+    { at: new THREE.Vector3(0, 0, 0), build: () => {} },
+    { at: roads[0] ? roads[0][0].clone().lerp(roads[0][1], 0.5) : new THREE.Vector3(12, 0, 0), build: () => { // street lights
+      const pole = new THREE.CylinderGeometry(0.06, 0.08, 2.2, 6), bulb = new THREE.SphereGeometry(0.22, 10, 10);
+      const pm = new THREE.MeshStandardMaterial({ color: 0x2a3140, metalness: 0.7, roughness: 0.4 }), bm = new THREE.MeshBasicMaterial({ color: 0xffd9a0 });
+      const lamp = (x: number, z: number) => { const a = new THREE.Mesh(pole, pm); a.position.set(x, 1.1, z); scene.add(a); const b = new THREE.Mesh(bulb, bm); b.position.set(x, 2.3, z); scene.add(b); };
+      for (const [a, b] of roads) { const dir = b.clone().sub(a), len = dir.length(), side = new THREE.Vector3(-dir.z, 0, dir.x).normalize(); for (let s = 9; s < len - 8; s += 4) { const p = a.clone().lerp(b, s / len); lamp(p.x + side.x * 1.3, p.z + side.z * 1.3); lamp(p.x - side.x * 1.3, p.z - side.z * 1.3); } }
+      for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; lamp(Math.cos(a) * 9, Math.sin(a) * 9); }
+    } },
+    { at: new THREE.Vector3(11.5, 0, 0), build: () => { // park and water
+      const water = new THREE.Mesh(new THREE.RingGeometry(10.2, 11.2, 96), new THREE.MeshBasicMaterial({ color: 0x3fd0ff, transparent: true, opacity: 0.55, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+      water.rotation.x = -Math.PI / 2; water.position.y = 0.06; scene.add(water); life.push((tt) => { (water.material as THREE.MeshBasicMaterial).opacity = 0.42 + 0.18 * Math.sin(tt * 1.7); });
+      const trunk = new THREE.CylinderGeometry(0.1, 0.14, 0.8, 6), crownG = new THREE.ConeGeometry(0.7, 1.7, 8);
+      const tm = new THREE.MeshStandardMaterial({ color: 0x5a3b22 }), cm = new THREE.MeshStandardMaterial({ color: 0x2f9e5b, emissive: 0x1f7a44, emissiveIntensity: 0.35, roughness: 0.7 });
+      const angs = roads.map(([, b]) => Math.atan2(b.z, b.x));
+      for (let i = 0; i < 40; i++) { const a = (i / 40) * Math.PI * 2; if (angs.some((r) => Math.abs(Math.atan2(Math.sin(a - r), Math.cos(a - r))) < 0.14)) continue; const r = 12.6 + (i % 2) * 0.9, x = Math.cos(a) * r, z = Math.sin(a) * r, s = 0.8 + ((i * 7) % 5) / 10;
+        const tr = new THREE.Mesh(trunk, tm); tr.position.set(x, 0.4, z); scene.add(tr); const cr = new THREE.Mesh(crownG, cm); cr.position.set(x, 1.5 * s, z); cr.scale.setScalar(s); cr.castShadow = true; scene.add(cr); }
+    } },
+    { at: new THREE.Vector3(outer, 4, 0), build: () => { // monorail round the whole city
+      const track = new THREE.Mesh(new THREE.TorusGeometry(outer, 0.22, 8, 160), new THREE.MeshStandardMaterial({ color: 0xcfd8e3, emissive: CYAN, emissiveIntensity: 0.5, metalness: 0.8, roughness: 0.3 }));
+      track.rotation.x = Math.PI / 2; track.position.y = 4; scene.add(track);
+      const pyl = new THREE.CylinderGeometry(0.18, 0.25, 4, 6), pm = new THREE.MeshStandardMaterial({ color: 0x3a4252, metalness: 0.6 });
+      for (let i = 0; i < 28; i++) { const a = (i / 28) * Math.PI * 2, m = new THREE.Mesh(pyl, pm); m.position.set(Math.cos(a) * outer, 2, Math.sin(a) * outer); scene.add(m); }
+      const car = new THREE.BoxGeometry(2.6, 0.8, 0.9), cmat = new THREE.MeshStandardMaterial({ color: 0xf4f6fa, emissive: AMBER, emissiveIntensity: 0.55, metalness: 0.6, roughness: 0.25 });
+      const cars: THREE.Mesh[] = []; for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(car, cmat); scene.add(m); cars.push(m); }
+      life.push((tt) => { cars.forEach((m, i) => { const a = tt * 0.09 - i * (3 / outer); m.position.set(Math.cos(a) * outer, 4.65, Math.sin(a) * outer); m.rotation.y = -a; }); });
+    } },
+    { at: new THREE.Vector3(0, 55, -outer - 40), build: () => { // the aurora
+      const mk = (z: number, x: number, ry: number, c1: number, c2: number) => {
+        const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+          uniforms: { t: { value: 0 }, a: { value: new THREE.Color(c1) }, b: { value: new THREE.Color(c2) } },
+          vertexShader: 'uniform float t;varying vec2 vu;void main(){vu=uv;vec3 p=position;p.z+=sin(p.x*.04+t*.6)*9.+sin(p.x*.11-t*.9)*3.;p.y+=sin(p.x*.05+t*.4)*4.;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
+          fragmentShader: 'uniform float t;uniform vec3 a;uniform vec3 b;varying vec2 vu;void main(){float f=smoothstep(0.,.35,vu.y)*(1.-smoothstep(.45,1.,vu.y));float s=.55+.45*sin(vu.x*40.+t*1.3)*sin(vu.x*13.-t*.7);gl_FragColor=vec4(mix(a,b,vu.y),f*s*.55);}' });
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(360, 50, 120, 1), mat); m.position.set(x, 62, z); m.rotation.y = ry; scene.add(m); life.push((tt) => { mat.uniforms.t.value = tt; });
+      };
+      mk(-outer - 60, 0, 0, 0x2bffb0, 0x7a5cff); mk(-outer - 20, outer + 40, -1.0, 0x38e0ff, 0xff5cc8);
+    } },
+    { at: new THREE.Vector3(0, hqH + 22, 0), build: () => { // fireworks over the city
+      let acc = 0; life.push((_tt, dt) => { acc += dt; if (acc > 3.2) { acc = Math.random() * 1.2; const p = plates[Math.floor(Math.random() * plates.length)]?.center || new THREE.Vector3(); burst(new THREE.Vector3(p.x * 0.7, 22 + Math.random() * 12, p.z * 0.7), FWC[Math.floor(Math.random() * FWC.length)]); } });
+    } },
+    { at: new THREE.Vector3(0, 34, outer * 0.6), build: () => { // flying islands
+      const rock = new THREE.MeshStandardMaterial({ color: 0x4a3a30, roughness: 0.9 }), grass = new THREE.MeshStandardMaterial({ color: 0x3fae6a, emissive: 0x1f7a44, emissiveIntensity: 0.3 }), glow = new THREE.MeshBasicMaterial({ color: 0x7fe6f5 });
+      for (let i = 0; i < 3; i++) {
+        const g = new THREE.Group(), r = 3 + i;
+        const base = new THREE.Mesh(new THREE.ConeGeometry(r, r * 1.6, 7), rock); base.rotation.x = Math.PI; base.position.y = -r * 0.8; g.add(base);
+        const top = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.4, 7), grass); g.add(top);
+        const tw = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.5, 3, 6), glow); tw.position.y = 1.6; g.add(tw);
+        scene.add(g); const a0 = (i / 3) * Math.PI * 2, rr = outer * (0.45 + i * 0.12), y0 = 26 + i * 6;
+        life.push((tt) => { const a = a0 + tt * 0.02; g.position.set(Math.cos(a) * rr, y0 + Math.sin(tt * 0.6 + i) * 1.2, Math.sin(a) * rr); g.rotation.y = tt * 0.05; });
+      }
+    } },
+    { at: new THREE.Vector3(0, hqH + 40, 0), build: () => { // the golden crown
+      (tower.material as THREE.MeshStandardMaterial).color.set(0xd4a017); (tower.material as THREE.MeshStandardMaterial).metalness = 0.95; (tower.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.6;
+      crown.scale.setScalar(1.6); (beam.material as THREE.MeshBasicMaterial).opacity = 0.22;
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(14, 0.35, 10, 128), new THREE.MeshBasicMaterial({ color: 0xffd28a }));
+      halo.rotation.x = Math.PI / 2; halo.position.y = hqH + 40; scene.add(halo);
+      const spikes = new THREE.Group(); for (let i = 0; i < 12; i++) { const s = new THREE.Mesh(new THREE.ConeGeometry(0.7, 3.2, 6), new THREE.MeshBasicMaterial({ color: 0xffc93c })); const a = (i / 12) * Math.PI * 2; s.position.set(Math.cos(a) * 14, 1.6, Math.sin(a) * 14); spikes.add(s); }
+      spikes.position.y = hqH + 40; scene.add(spikes);
+      life.push((tt) => { spikes.rotation.y = tt * 0.08; halo.position.y = spikes.position.y = hqH + 40 + Math.sin(tt * 0.7) * 1.2; });
+    } },
+  ];
+  for (let i = 1; i <= tier; i++) W[i].build();
+  if (tier >= 5) for (let i = 0; i < 2; i++) burst(new THREE.Vector3(0, hqH + 20, 0), FWC[i]);
+  // the next wonder: a locked hologram — a pulsing circle and a sign with how much is left
+  if (tier < 7) {
+    const left = TIERS[tier + 1] - cityXp, nx = { at: new THREE.Vector3(6.2, 0, 6.2) }; // in front of the HQ, facing the overview camera, so it is always seen
+    const ring = new THREE.Mesh(new THREE.RingGeometry(2.6, 3, 48), new THREE.MeshBasicMaterial({ color: 0xffd28a, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+    ring.position.copy(nx.at).setY(nx.at.y + 0.1); if (nx.at.y < 1) ring.rotation.x = -Math.PI / 2; else ring.lookAt(0, nx.at.y, 0); scene.add(ring);
+    life.push((tt) => { const s = 1 + 0.18 * Math.sin(tt * 2.4); ring.scale.setScalar(s); (ring.material as THREE.MeshBasicMaterial).opacity = 0.35 + 0.3 * Math.sin(tt * 2.4); });
+    mkLabel(`🔒 ${esc(xt['t' + (tier + 1)])}<small>${xt.more} ${left} ✦</small>`, nx.at.clone().setY(nx.at.y + 3.4), 'lock', () => xpPanel());
+  }
+  // the bar: level, progress to the next wonder; a tap shows every wonder and how the city grows
+  const xpBar = el('button', 'c-xp c-glass'); xpBar.type = 'button';
+  { const lo = TIERS[tier], hi = TIERS[Math.min(7, tier + 1)], pct = tier >= 7 ? 100 : Math.round(((cityXp - lo) / (hi - lo)) * 100);
+    xpBar.innerHTML = `<b>★ ${xt.lv} ${tier + 1}</b><span class="c-xpt"><i style="width:${pct}%"></i></span><small>${cityXp}${tier < 7 ? ' / ' + hi : ''} ✦ · ${tier < 7 ? xt.next + ': ' + esc(xt['t' + (tier + 1)]) : xt.all}</small>`; }
+  xpBar.onclick = () => xpPanel(); d.append(xpBar);
+  function xpPanel() {
+    const list = el('div', 'c-xpl');
+    for (let i = 1; i <= 7; i++) { const r = el('div', 'c-xpr' + (i <= tier ? ' on' : '')); r.append(el('b', '', xt['t' + i]), el('small', '', xt['d' + i]), el('span', '', i <= tier ? '✓ ' + xt.got : `🔒 ${TIERS[i]} ✦`)); list.append(r); }
+    const how = el('div', 'c-msg'); how.style.cssText = 'display:grid;gap:4px'; for (const k of ['s1', 's2', 's3', 's4', 's5', 's6']) how.append(el('div', '', xt[k])); how.append(el('small', '', xt.s7));
+    showPanel(xt.xp + ` · ${cityXp} ✦`, `${xt.lv} ${tier + 1} · ${tier ? xt['t' + tier] : xt.t0}`, [list, el('div', 'c-sec', xt.how), how]);
+  }
+  // a new wonder since the last visit: a celebration after the fly-in
+  let seen = -1; try { seen = Number(localStorage.getItem('vx_city_tier') ?? -1); } catch { /* */ }
+  const celebrate = tier > seen && tier > 0;
+  try { localStorage.setItem('vx_city_tier', String(tier)); } catch { /* */ }
+  let partied = false; setTimeout(() => celebrateNow(), 4200); // also when a click cut the fly-in short
+  const celebrateNow = () => {
+    if (!celebrate || !alive || partied) return; partied = true;
+    const toast = el('div', 'c-unl c-glass'); toast.innerHTML = `<small>${xt.open}</small><b>${esc(xt['t' + tier])}</b><span>${esc(xt['d' + tier])}</span>`; d.append(toast);
+    for (let i = 0; i < 5; i++) setTimeout(() => burst(new THREE.Vector3((Math.random() - 0.5) * 30, hqH + 14 + Math.random() * 10, (Math.random() - 0.5) * 30), FWC[i % FWC.length]), i * 380);
+    setTimeout(() => toast.classList.add('out'), 4200); setTimeout(() => toast.remove(), 5000);
+  };
   // ---------- post: a soft glow (bloom) at night
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, cam));
@@ -618,9 +763,11 @@ export function openCity(o: CityOpts): void {
   size(); const ro = new ResizeObserver(size); ro.observe(d);
   // start: a high view that sweeps down
   const span = R + 18;
-  cam.position.set(span * 1.1, span * 1.25, span * 1.1); ctl.target.set(0, 0, 0);
+  // 07.12: a cinematic fly-in — from high above, sweeping half a turn round the city down to the overview
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  { const a = Math.PI / 4 - (calm ? 0 : 2.4), r = span * (calm ? 1.55 : 2.4); cam.position.set(Math.cos(a) * r, span * (calm ? 1.25 : 2.6), Math.sin(a) * r); } ctl.target.set(0, 0, 0);
   const home = { pos: new THREE.Vector3(span * 0.8, span * 0.95, span * 0.8), tgt: new THREE.Vector3(0, 2, 0) };
-  let fly: { p0: THREE.Vector3; p1: THREE.Vector3; t0: THREE.Vector3; t1: THREE.Vector3; s: number } | null = { p0: cam.position.clone(), p1: home.pos.clone(), t0: ctl.target.clone(), t1: home.tgt.clone(), s: performance.now() };
+  let fly: { p0: THREE.Vector3; p1: THREE.Vector3; t0: THREE.Vector3; t1: THREE.Vector3; s: number; d?: number } | null = { p0: cam.position.clone(), p1: home.pos.clone(), t0: ctl.target.clone(), t1: home.tgt.clone(), s: performance.now(), d: calm ? 1100 : 3600 };
   function bizPanel(pid: number, ob: { st: string; label: string; tab: string }) {
     const b = el('button', 'c-pri', t.bOpen); b.type = 'button'; b.onclick = () => { close(); o.openProject(pid, ob.tab); };
     const p = projects.find((x) => x.id === pid);
@@ -942,7 +1089,14 @@ export function openCity(o: CityOpts): void {
     if (!alive) return;
     const tt = (now - t0) / 1000, dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
     if (!inOffice) for (const f of life) f(tt, dt);
-    if (fly) { const k = Math.min(1, (now - fly.s) / 1100), e = 1 - Math.pow(1 - k, 3); cam.position.lerpVectors(fly.p0, fly.p1, e); ctl.target.lerpVectors(fly.t0, fly.t1, e); if (k >= 1) fly = null; }
+    if (fly) {
+      const k = Math.min(1, (now - fly.s) / (fly.d || 1100)), e = fly.d ? (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2) : 1 - Math.pow(1 - k, 3);
+      if (fly.d) { // the intro orbits: angle, radius and height glide separately, so the camera sweeps round instead of a straight line
+        const a0 = Math.atan2(fly.p0.z, fly.p0.x), a1 = Math.atan2(fly.p1.z, fly.p1.x), r0 = Math.hypot(fly.p0.x, fly.p0.z), r1 = Math.hypot(fly.p1.x, fly.p1.z), a = a0 + Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)) * e, rr = r0 + (r1 - r0) * e;
+        cam.position.set(Math.cos(a) * rr, fly.p0.y + (fly.p1.y - fly.p0.y) * e, Math.sin(a) * rr);
+      } else cam.position.lerpVectors(fly.p0, fly.p1, e);
+      ctl.target.lerpVectors(fly.t0, fly.t1, e); if (k >= 1) { const intro = !!fly.d; fly = null; if (intro) celebrateNow(); }
+    }
     if (clean) glide(now); else ctl.update();
     skyMesh.position.copy(cam.position); // the sky is always around the eye: the horizon glow stays on the horizon
     rings.forEach((r, i) => { r.rotation.z = tt * (0.3 + i * 0.25) * (i % 2 ? -1 : 1); r.position.y = hqH * (0.45 + i * 0.2) + Math.sin(tt * 1.2 + i) * 0.3; });
