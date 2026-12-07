@@ -79,6 +79,7 @@ export const MONTH_CAPS: Record<string, number> = { start: 300, lite: 240, perso
  *  (hq ask 12.11, proposal [5, 10, 25]). The description must NOT start with "Vaxo ": monthly billing treats those as
  *  subscription invoices. */
 export const TOPUP_PACKS: number[] = [];
+export const LOYAL_PCT = 20;
 export const TOPUP_RATE = 40; // allowance units (AI cents) per $1
 export const TOPUP_DESC = 'Extra allowance for Vaxo Workspace';
 export const topupDesc = (usd: number, month: string) => `${TOPUP_DESC}, +$${usd} for ${month}`;
@@ -99,7 +100,7 @@ export const ceilingCap = (cap: number, price: number, share: number, paidTopup:
   price > 0 ? Math.min(cap, Math.round(price * share * 40) + paidTopup) : cap;
 /** Share of the monthly plan volume a prepaid month gets: what was really paid per month ÷ the monthly price. */
 export const prepaidShare = (months: number) => 1 - (PERIODS[months] ?? 0);
-export type Limits = { day: { pct: number; reset: string }; week: { pct: number; reset: string }; month: { pct: number; reset: string }; blocked: 'month' | null; packs: number[]; gift?: { pct: number; until: string }; ramp?: { share: number; until: string }; invited?: boolean; friends?: number; cap?: number; base?: number; bonus?: number; window?: { start: string; end: string; expired: boolean } };
+export type Limits = { day: { pct: number; reset: string }; week: { pct: number; reset: string }; month: { pct: number; reset: string }; blocked: 'month' | null; packs: number[]; gift?: { pct: number; until: string }; ramp?: { share: number; until: string }; invited?: boolean; friends?: number; cap?: number; base?: number; bonus?: number; window?: { start: string; end: string; expired: boolean }; coupon?: number };
 /** What the person may see (point 9 of the owner brief 30.11): percentages, renewal time, bonuses in %. Never the
  *  volume in AI cents, the paid-period internals or any money. */
 export function publicLimits(l: Limits) {
@@ -149,7 +150,9 @@ export async function wsLimits(db: DB, clientId: number, plan: string): Promise<
   if (win) { start = new Date(win.start); next = new Date(win.end); }
   const extra = (await db.prepare(`SELECT COALESCE(SUM(i.amount), 0) AS n FROM invoices i JOIN leads l ON l.id = i.lead_id WHERE l.client_id = ? AND i.status = 'paid' AND i.currency = 'USD' AND i.description LIKE ? AND (? = 0 OR i.at >= ?)`).bind(clientId, win ? `${TOPUP_DESC}, %` : `${TOPUP_DESC}, % for ${start.toISOString().slice(0, 7)}`, win ? 1 : 0, start.toISOString().slice(0, 19).replace('T', ' ')).first<{ n: number }>().catch(() => null))?.n ?? 0;
   const lv = Number((await db.prepare('SELECT value FROM settings WHERE key = ?').bind('game_lv_' + clientId).first<{ value: string }>().catch(() => null))?.value) || 1;
-  const mult = Math.max(paidMonths >= 3 ? 1.2 : 1, plan === 'start' || paidMonths >= 2 ? 1 + (GAME_BONUS[lv] ?? 0) / 100 : 1);
+  // 07.12.2026 (Dmitry): the loyalty +20% is no longer automatic: it is a coupon the person turns on (coupons.ts), added
+  // on top of the 40% ceiling below because only renewals earn it.
+  const mult = plan === 'start' || paidMonths >= 2 ? 1 + (GAME_BONUS[lv] ?? 0) / 100 : 1;
   // Cashback (Decision 52 v2): 5% of every renewal paid this month (not the first payment) back as Vax bonuses = more work.
   const renew = plan === 'start' || paidMonths < 2 ? 0 : (await db.prepare(`SELECT COALESCE(SUM(i.amount), 0) AS n FROM invoices i JOIN leads l ON l.id = i.lead_id WHERE l.client_id = ? AND i.status = 'paid' AND i.currency = 'USD' AND i.description LIKE 'Vaxo %subscription%' AND i.at >= ? AND i.id > (SELECT MIN(i2.id) FROM invoices i2 JOIN leads l2 ON l2.id = i2.lead_id WHERE l2.client_id = ? AND i2.status = 'paid' AND i2.description LIKE 'Vaxo %subscription%')`).bind(clientId, start.toISOString().slice(0, 19).replace('T', ' '), clientId).first<{ n: number }>().catch(() => null))?.n ?? 0;
   const cashback = renew * 0.935 * 0.05 * TOPUP_RATE;
@@ -205,14 +208,15 @@ export async function wsLimits(db: DB, clientId: number, plan: string): Promise<
     if (until > Date.now()) { ownCap = Math.round(ownCap * RAMP_SHARE); ramp = { share: RAMP_SHARE, until: new Date(until).toISOString() }; }
   }
   if (win?.expired) ownCap = 0; // paid period over, no renewal yet: no new AI money, so no new limit (top-ups still count)
-  let cap = ownCap + legacyInvites + extra * TOPUP_RATE;
+  const coupon = plan !== 'start' && win && !win.expired ? await (await import('./coupons.js')).couponUnits(db, clientId, win.start).catch(() => 0) : 0;
+  let cap = ownCap + coupon + legacyInvites + extra * TOPUP_RATE;
   if (!(cap > 0)) cap = win ? 0 : 1; // a paid period with no AI money (expired or $0) opens nothing
   const used = (await db.prepare('SELECT COALESCE(SUM(work), 0) AS n FROM ws_work WHERE client_id = ? AND at >= ?').bind(clientId, start.toISOString().slice(0, 19).replace('T', ' ')).first<{ n: number }>().catch(() => null))?.n ?? 0;
   const m = { pct: cap > 0 ? Math.min(100, Math.round((used / cap) * 100)) : 100, reset: next.toISOString() };
   // P1: the person sees what their volume is made of — the plan itself and the bonuses on top (in % of the plan).
   const base = Math.round((MONTH_CAPS[plan] ?? MONTH_CAPS.start) * paidShare);
   const bonus = Math.max(0, Math.round(((cap - base) / base) * 100));
-  return { cap, base, bonus, day: m, week: m, month: m, blocked: used >= cap ? 'month' : null, window: { start: start.toISOString(), end: next.toISOString(), expired: !!win?.expired }, packs: plan === 'start' ? [] : TOPUP_PACKS, ...(gift ? { gift } : {}), ...(ramp ? { ramp } : {}), ...(ref ? { invited: true } : {}), ...(forFriends ? { friends: friends.length } : {}) };
+  return { cap, base, bonus, day: m, week: m, month: m, blocked: used >= cap ? 'month' : null, window: { start: start.toISOString(), end: next.toISOString(), expired: !!win?.expired }, ...(coupon ? { coupon: LOYAL_PCT } : {}), packs: plan === 'start' ? [] : TOPUP_PACKS, ...(gift ? { gift } : {}), ...(ramp ? { ramp } : {}), ...(ref ? { invited: true } : {}), ...(forFriends ? { friends: friends.length } : {}) };
 }
 export async function wsLimitsOld(db: DB, clientId: number, plan: string) {
   const w = windows();

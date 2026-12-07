@@ -57,7 +57,13 @@ export async function startWsVideo(c: WsVideoCtx): Promise<{ reply: string; vide
   if (!c.wf || !(await videoReady(db))) return { status: 200, reply: OFF(lang), error: 'off' };
   const p = await videoPrompt(c.ai, c.said, lang);
   if (!p) return { status: 200, reply: L3(lang, 'Такой ролик я снять не могу: в нём реальные известные люди, бренды или то, что нельзя показывать. Опишите сцену с вымышленными героями — сниму.', 'Такий ролик я зняти не можу: у ньому реальні відомі люди, бренди або те, що не можна показувати. Опишіть сцену з вигаданими героями — зніму.', 'I cannot make this clip: it has real famous people, brands or something that cannot be shown. Describe the scene with made-up characters and I will make it.'), error: 'blocked' };
-  const price = await clipPrice(db);
+  const list = await clipPrice(db);
+  const cp = await import('./coupons.js');
+  // Orders left unpaid past their due date give back the coupon and bonus money they held.
+  const stale = (await db.prepare(`SELECT v.id, v.inv FROM videos v JOIN invoices i ON i.token = v.inv WHERE v.client_id = ? AND v.kind = 'ws' AND v.status = 'unpaid' AND i.status = 'open' AND i.due < date('now')`).bind(c.me.id).all<{ id: string; inv: string }>().catch(() => ({ results: [] as { id: string; inv: string }[] }))).results || [];
+  for (const o of stale) { await cp.undoClipDeal(db, o.id); await db.prepare(`UPDATE invoices SET status = 'cancelled' WHERE token = ? AND status = 'open'`).bind(o.inv).run(); await db.prepare(`UPDATE videos SET status = 'failed', err = 'unpaid' WHERE id = ?`).bind(o.id).run(); }
+  const deal = await cp.clipDealFor(db, c.me.id, list).catch(() => cp.clipDeal(list, { months: 0, armed: null, bonusBalance: 0 }));
+  const price = deal.price;
   const email = String(c.me.email || '');
   // The purchase sits on the person's account (a lead tied to the client) and is booked apart from the plan.
   const lead = await db.prepare(`INSERT INTO leads (mode, name, contact, interest, message, lang, page, room, status, email_addr, source, client_id) VALUES ('request', ?, ?, 'video-clip', ?, ?, '/app/', ?, 'new', ?, 'app', ?)`)
@@ -67,11 +73,20 @@ export async function startWsVideo(c: WsVideoCtx): Promise<{ reply: string; vide
   await db.prepare(`INSERT INTO invoices (number, token, lead_id, buyer, currency, amount, description, part, lang, due) VALUES (?, ?, ?, ?, 'USD', ?, ?, 'product', ?, date('now', '+2 days'))`)
     .bind(number, token, leadId, email || 'client ' + c.me.id, price, CLIP_DESC, lang).run();
   const orient = L3(lang, c.aspect === '9:16' ? 'вертикальный' : 'горизонтальный', c.aspect === '9:16' ? 'вертикальний' : 'горизонтальний', c.aspect === '9:16' ? 'vertical' : 'horizontal');
+  // What made the price lower, in one short line (the full rules sit behind «i» in Bonuses).
+  const why = (l: string) => [
+    deal.why === 'loyal' ? L3(l, `−${deal.pct}% как постоянному клиенту`, `−${deal.pct}% як постійному клієнту`, `−${deal.pct}% as a regular customer`) : '',
+    deal.why === 'coupon' ? L3(l, `купон −${deal.pct}%`, `купон −${deal.pct}%`, `coupon −${deal.pct}%`) : '',
+    deal.bonus > 0 ? L3(l, `$${deal.bonus} бонусами`, `$${deal.bonus} бонусами`, `$${deal.bonus} in bonuses`) : '',
+  ].filter(Boolean).join(', ');
+  const w = why(lang);
+  const cost = w ? `$${price} (${L3(lang, 'вместо', 'замість', 'instead of')} $${list}: ${w})` : `$${price}`;
   const reply = L3(lang,
-    `🎬 Ролик «${p.title}»: ${CLIP_SEC} секунд со звуком, ${orient}. Стоимость $${price} — это отдельная покупка, тариф и его объём не тратятся. После оплаты сниму за 1–3 минуты, ролик появится здесь сам.`,
-    `🎬 Ролик «${p.title}»: ${CLIP_SEC} секунд зі звуком, ${orient}. Вартість $${price} — це окрема покупка, тариф і його обсяг не витрачаються. Після оплати зніму за 1–3 хвилини, ролик зʼявиться тут сам.`,
-    `🎬 Clip «${p.title}»: ${CLIP_SEC} seconds with sound, ${orient}. It costs $${price}: a separate purchase, your plan and its volume are not used. Once paid I film it in 1–3 minutes and it appears here by itself.`);
+    `🎬 Ролик «${p.title}»: ${CLIP_SEC} секунд со звуком, ${orient}. Стоимость ${cost} — это отдельная покупка, тариф и его объём не тратятся. После оплаты сниму за 1–3 минуты, ролик появится здесь сам.`,
+    `🎬 Ролик «${p.title}»: ${CLIP_SEC} секунд зі звуком, ${orient}. Вартість ${cost} — це окрема покупка, тариф і його обсяг не витрачаються. Після оплати зніму за 1–3 хвилини, ролик зʼявиться тут сам.`,
+    `🎬 Clip «${p.title}»: ${CLIP_SEC} seconds with sound, ${orient}. It costs ${cost}: a separate purchase, your plan and its volume are not used. Once paid I film it in 1–3 minutes and it appears here by itself.`);
   const id = await newVideo(db, { client_id: c.me.id, chat_id: c.chat || null, kind: 'ws', title: p.title, prompt: p.prompt, aspect: c.aspect, seconds: CLIP_SEC, inv: token, lang, price, status: 'unpaid' });
+  await cp.bookClipDeal(db, c.me.id, id, deal).catch((e) => console.error('[clip deal]', e));
   const msg = c.chat ? (await db.prepare(`INSERT INTO ws_msgs (chat_id, role, text, video) VALUES (?, 'assistant', ?, ?) RETURNING id`).bind(c.chat, reply, JSON.stringify({ id })).first<{ id: number }>())?.id ?? null : null;
   if (msg) await db.prepare('UPDATE videos SET msg_id = ? WHERE id = ?').bind(msg, id).run();
   // The owner's internal test accounts (test-…@vaxogroup.com, HQ «look as») film without a card: the platform pays Google,
@@ -112,6 +127,7 @@ export async function finishVideo(env: FinEnv, id: string, r: { ok: boolean; err
     // A gift gets one more take with a plainer scene before its hold is let go.
     else if (!(v.kind === 'gift' && v.gift && !(JSON.parse(v.gift) as Gift).retried)) released = await m.monoRelease(db, mt, tok).catch(() => false);
   }
+  if (!r.ok && v.kind === 'ws') await (await import('./coupons.js')).undoClipDeal(db, v.id).catch(() => {});
   if (v.kind === 'ws') {
     // Paid for apart from the plan: the plan's volume is not touched; a miss after payment is remade by hand or refunded.
     const text = r.ok

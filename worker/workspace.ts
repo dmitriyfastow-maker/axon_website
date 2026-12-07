@@ -1039,6 +1039,22 @@ export async function handleWorkspace(db: DB, ai: AiBinding | undefined, request
       const al = await allowance(db, await clientLeads(db, me.id)).catch(() => null);
       return out(200, { ok: true, usage: publicLimits(await wsLimits(db, me.id, al?.plan ?? 'start')) });
     }
+    // Coupons (07.12.2026): every bonus the person has, can earn and can turn on — the same list for plans and clips.
+    if (path === 'coupons' && m === 'GET') {
+      const { listCoupons, CLIP_LOYAL_PCT, CLIP_INVITE_PCT, LOYAL } = await import('./coupons.js');
+      const { bonusBalance } = await import('./cabinet.js');
+      const lids = await clientLeads(db, me.id);
+      return out(200, { ok: true, ...(await listCoupons(db, me.id)), pct: { loyal: LOYAL.pct, clipLoyal: CLIP_LOYAL_PCT, clipInvite: CLIP_INVITE_PCT }, bonus: await bonusBalance(db, me.id, lids).catch(() => 0) });
+    }
+    const cpm = path.match(/^coupons\/(\d+)\/on$/);
+    if (cpm && m === 'POST') {
+      const { activateCoupon } = await import('./coupons.js');
+      const al = await allowance(db, await clientLeads(db, me.id)).catch(() => null);
+      const plan = al?.plan ?? 'start';
+      const lim = await wsLimits(db, me.id, plan);
+      const r = await activateCoupon(db, me.id, Number(cpm[1]), plan, lim.window, lim.base ?? 0);
+      return out(r.ok ? 200 : 400, { ...r, usage: r.ok ? publicLimits(await wsLimits(db, me.id, plan)) : undefined });
+    }
     // Extra allowance: an invoice for one pack on this month (card payment on the invoice page). Off until the price is approved.
     if (path === 'topup' && m === 'POST') {
       const usd = Number(b.usd);

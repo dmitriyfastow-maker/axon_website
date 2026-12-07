@@ -2534,10 +2534,54 @@ const ico = {
     }
     if (!ME.me?.verified) box.append(verifyBox());
     box.append(passwordBox());
-    const bal = el('section', 'blk');
-    bal.append(el('h3', '', `${CT.bonus}: ${money(ME.bonus || 0)}`), el('p', 'hint', CT.bonusRule));
-    box.append(bal);
+    box.append(couponsBox());
     return box;
+  }
+  // 07.12.2026 (Dmitry): every bonus is a coupon — seen in advance, kept, turned on when the person wants (like Claude's
+  // gifts). Short lines; the full rules open under «i».
+  const CPT = (({
+    ru: { h: '🎟 Купоны и бонусы', none: 'Купонов пока нет — вот как их получить:', on: 'Активировать', armed: 'Включён — сработает на следующем ролике', used: 'Использован', exp: 'Истёк', until: 'до', loyal: '+{p}% к объёму тарифа', loyalD: 'На текущий оплаченный период. Один купон за период.', clip: '−{p}% на ролик', clipD: 'Подарок за приглашение. Сработает на следующем ролике.', ok: 'Готово: купон включён.', okClip: 'Готово: скидка сработает на следующем ролике.', err: { no_plan: 'Купон на объём работает с платным тарифом.', one_per_period: 'В этом периоде купон уже включён. Следующий можно включить в новом периоде.', expired_period: 'Оплаченный период закончился — продлите тариф, и купон можно включить.', used: 'Этот купон уже использован.', not_found: 'Купон не найден.' }, bal: 'Бонусы на счёте', how: 'Как получить', g1: 'Купон +{p}% к объёму — за каждый оплаченный месяц, начиная с {n}-го. Оплаты складываются, даже с перерывами.', prog: 'Оплачено месяцев: {m} из {n}', progDone: 'Оплачено месяцев: {m} — купон приходит каждый месяц', g2: 'Ролики −{p}% — постоянным клиентам (от {n} оплаченных месяцев), без купона.', g3: 'Купон −{p}% на первый ролик — тем, кто пришёл по приглашению.', g4: '5% с каждой оплаты возвращаются бонусами. Ими можно оплатить до 20% следующего заказа, в том числе ролика.', g5: 'Бесплатно всегда: достижения и уровни, шаблоны, оформление кабинета.', info: 'Подробнее о правилах', rules: 'Купон на объём добавляет {p}% месячного объёма вашего тарифа до конца текущего оплаченного периода; неиспользованное сгорает вместе с периодом. Включайте в начале периода — так выгоднее. Купоны хранятся 12 месяцев. Скидки на ролик не складываются: действует бо́льшая; бонусами можно доплатить до 20% цены. Если ролик не получился, купон и бонусы возвращаются. Бонусы и купоны не обмениваются на деньги.', terms: 'Полные правила' },
+    ua: { h: '🎟 Купони та бонуси', none: 'Купонів поки немає — ось як їх отримати:', on: 'Активувати', armed: 'Увімкнено — спрацює на наступному ролику', used: 'Використано', exp: 'Минув', until: 'до', loyal: '+{p}% до обсягу тарифу', loyalD: 'На поточний оплачений період. Один купон за період.', clip: '−{p}% на ролик', clipD: 'Подарунок за запрошення. Спрацює на наступному ролику.', ok: 'Готово: купон увімкнено.', okClip: 'Готово: знижка спрацює на наступному ролику.', err: { no_plan: 'Купон на обсяг працює з платним тарифом.', one_per_period: 'У цьому періоді купон уже увімкнено. Наступний можна увімкнути в новому періоді.', expired_period: 'Оплачений період закінчився — продовжте тариф, і купон можна увімкнути.', used: 'Цей купон уже використано.', not_found: 'Купон не знайдено.' }, bal: 'Бонуси на рахунку', how: 'Як отримати', g1: 'Купон +{p}% до обсягу — за кожен оплачений місяць, починаючи з {n}-го. Оплати додаються, навіть з перервами.', prog: 'Оплачено місяців: {m} з {n}', progDone: 'Оплачено місяців: {m} — купон приходить щомісяця', g2: 'Ролики −{p}% — постійним клієнтам (від {n} оплачених місяців), без купона.', g3: 'Купон −{p}% на перший ролик — тим, хто прийшов за запрошенням.', g4: '5% з кожної оплати повертаються бонусами. Ними можна сплатити до 20% наступного замовлення, зокрема ролика.', g5: 'Безкоштовно завжди: досягнення й рівні, шаблони, оформлення кабінету.', info: 'Докладніше про правила', rules: 'Купон на обсяг додає {p}% місячного обсягу вашого тарифу до кінця поточного оплаченого періоду; невикористане згорає разом із періодом. Вмикайте на початку періоду — так вигідніше. Купони зберігаються 12 місяців. Знижки на ролик не додаються: діє більша; бонусами можна доплатити до 20% ціни. Якщо ролик не вийшов, купон і бонуси повертаються. Бонуси й купони не обмінюються на гроші.', terms: 'Повні правила' },
+  } as Record<string, any>)[lang]) || { h: '🎟 Coupons and bonuses', none: 'No coupons yet. Here is how to get them:', on: 'Activate', armed: 'On: works on your next clip', used: 'Used', exp: 'Expired', until: 'until', loyal: '+{p}% plan volume', loyalD: 'For the current paid period. One coupon per period.', clip: '−{p}% on a clip', clipD: 'An invite gift. Works on your next clip.', ok: 'Done: the coupon is on.', okClip: 'Done: the discount works on your next clip.', err: { no_plan: 'The volume coupon works with a paid plan.', one_per_period: 'A coupon is already on in this period. The next one can go on in a new period.', expired_period: 'The paid period is over: renew the plan and turn the coupon on.', used: 'This coupon is already used.', not_found: 'Coupon not found.' }, bal: 'Bonus balance', how: 'How to get them', g1: 'A +{p}% volume coupon for every paid month from the {n}rd. Payments add up, even with breaks.', prog: 'Paid months: {m} of {n}', progDone: 'Paid months: {m}: a coupon arrives every month', g2: 'Clips −{p}% for regular customers ({n}+ paid months), no coupon needed.', g3: 'A −{p}% coupon on the first clip for people who came by an invite.', g4: '5% of every payment comes back as bonuses. They pay up to 20% of your next order, clips included.', g5: 'Always free: achievements and levels, templates, cabinet looks.', info: 'More about the rules', rules: 'The volume coupon adds {p}% of your plan\'s monthly volume until the end of the current paid period; what is unused ends with the period. Turn it on early in a period: you get more out of it. Coupons are kept 12 months. Clip discounts do not add up: the larger one counts; bonuses can pay up to 20% of the price. If a clip does not come out, the coupon and bonuses come back. Bonuses and coupons are never paid out as money.', terms: 'Full rules' };
+  function couponsBox() {
+    const sec = el('section', 'blk cpn'), list = el('div', 'cpl'), bal = el('p', 'hint'), how = el('div', 'cph');
+    sec.append(el('h3', '', CPT.h), list, bal, how);
+    const fill = (t: string, d: R) => t.replace('{p}', String(d.p)).replace('{n}', String(d.n)).replace('{m}', String(d.m));
+    const draw = (d: R) => {
+      const P = d.pct || { loyal: 20, clipLoyal: 10, clipInvite: 20 }, n = d.loyalFrom || 3, m = d.months || 0;
+      const cs = (d.coupons || []) as R[];
+      const live = cs.filter((c) => c.status === 'new' || c.status === 'armed');
+      list.replaceChildren(...(live.length ? live.map((c) => {
+        const row = el('div', 'cp' + (c.status === 'armed' ? ' armed' : ''));
+        const tx = el('div');
+        tx.append(el('b', '', c.kind === 'loyal20' ? fill(CPT.loyal, { p: P.loyal }) : fill(CPT.clip, { p: P.clipInvite })), el('small', '', `${c.kind === 'loyal20' ? CPT.loyalD : CPT.clipD} ${CPT.until} ${new Date(String(c.expires).replace(' ', 'T') + 'Z').toLocaleDateString(lang === 'en' ? 'en-GB' : 'uk-UA')}`));
+        row.append(tx);
+        if (c.status === 'armed') row.append(el('small', 'ok', CPT.armed));
+        else row.append(btn('pri sm', CPT.on, async () => {
+          const { d: r } = await postJ(`/api/ws/coupons/${c.id}/on`, {});
+          if (r?.ok) { toast(c.kind === 'clip20' ? CPT.okClip : CPT.ok); if (r.usage) { S.usage = r.usage; drawUsage(); } load(); }
+          else toast(CPT.err[r?.error] || CPT.err.not_found);
+        }));
+        return row;
+      }) : [el('p', 'hint', CPT.none)]));
+      bal.textContent = `${CPT.bal}: ${money(d.bonus || 0)}`;
+      const ul = el('ul');
+      const li = (t: string) => { const x = el('li', '', t); ul.append(x); return x; };
+      li(fill(CPT.g1, { p: P.loyal, n }));
+      const pr = el('div', 'bar'), fl = el('i'); fl.style.width = `${Math.min(100, Math.round((m / n) * 100))}%`; pr.append(fl);
+      const pl = li(''); pl.className = 'prog'; pl.append(el('small', '', fill(m >= n ? CPT.progDone : CPT.prog, { m, n })), pr);
+      li(fill(CPT.g2, { p: P.clipLoyal, n }));
+      li(fill(CPT.g3, { p: P.clipInvite }));
+      li(CPT.g4);
+      li(CPT.g5);
+      const det = el('details'), sm = el('summary', '', 'ⓘ ' + CPT.info), a = el('a', 'lnk', CPT.terms + ' →') as HTMLAnchorElement;
+      a.href = `${pre}/terms/`; a.target = '_blank';
+      det.append(sm, el('p', 'hint', fill(CPT.rules, { p: P.loyal })), a);
+      how.replaceChildren(el('h4', '', CPT.how), ul, det);
+    };
+    const load = () => fetch('/api/ws/coupons').then((r) => r.json()).then((d) => d?.ok && draw(d)).catch(() => {});
+    if (S.signed) load(); else draw({});
+    return sec;
   }
   function verifyBox() {
     const sec = el('section', 'blk'), p = el('p', 'hint', CT.sEmailP), f = el('form', 'add'), i = el('input');
@@ -3638,6 +3682,19 @@ const ico = {
   .wsp .gfrb.on { border-color: #e8b04a; } .wsp .gfrb.lock { opacity: .55; cursor: default; }
   .wsp .gfrb.fr1 i { box-shadow: 0 0 0 2px #b0763b; } .wsp .gfrb.fr2 i { box-shadow: 0 0 0 2px #b9c2cc; } .wsp .gfrb.fr3 i { box-shadow: 0 0 0 2px #e8b04a; } .wsp .gfrb.fr4 i { box-shadow: 0 0 0 2px #c86bff, 0 0 10px rgba(200,107,255,.6); }
   @media (max-width: 420px) { .wsp .gavg { grid-template-columns: repeat(6, 1fr); } }
+  .wsp .cpn .cpl { display: grid; gap: 8px; margin: 8px 0; }
+  .wsp .cpn .cp { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px dashed var(--acc, #7c5cff); border-radius: 12px; background: var(--surf); }
+  .wsp .cpn .cp b { display: block; font-size: 15px; }
+  .wsp .cpn .cp small { display: block; opacity: .75; font-size: 12px; line-height: 1.35; }
+  .wsp .cpn .cp.armed { border-style: solid; }
+  .wsp .cpn .cp .ok { color: var(--accText); opacity: 1; text-align: right; max-width: 45%; }
+  .wsp .cpn .cph h4 { margin: 12px 0 4px; font-size: 13px; }
+  .wsp .cpn .cph ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; line-height: 1.4; }
+  .wsp .cpn .cph li.prog { list-style: none; margin-left: -18px; }
+  .wsp .cpn .bar { height: 6px; border-radius: 3px; background: var(--line, rgba(127,127,127,.2)); overflow: hidden; margin-top: 3px; }
+  .wsp .cpn .bar i { display: block; height: 100%; background: var(--acc, #7c5cff); }
+  .wsp .cpn details { margin-top: 8px; font-size: 13px; }
+  .wsp .cpn summary { cursor: pointer; color: var(--accText); }
   .wsp .usage .gift { display: block; margin-top: 4px; color: var(--accText); font-size: 11.5px; line-height: 1.3; }
   .wsp .tiernote { display: grid; gap: 4px; margin: -4px 0 14px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 12px; color: var(--mut); font-size: 13.5px; line-height: 1.45; }
   .wsp .tiernote .lnk { justify-self: start; }

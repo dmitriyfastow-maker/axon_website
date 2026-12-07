@@ -109,10 +109,10 @@ describe('wsLimits: the 40% ceiling on the real volume (owner rule 30.11.2026)',
     const l = await wsLimits(db2(null, 4), 7, 'pro');
     expect(l.cap).toBe(11960);
   });
-  it('Lite: loyalty and cashback together stop at the $3.20 ceiling', async () => {
+  it('Lite: loyalty is a coupon now (07.12), cashback stays inside the $3.20 ceiling', async () => {
     const l = await wsLimits(db2(null, 4, 8), 7, 'lite');
-    // $2.40 × 1.2 + cashback 5% of three $8 renewals (≈$0.45) = $3.33 → cut to the $3.20 ceiling
-    expect(l.cap).toBe(320);
+    // $2.40 + cashback 5% of three $8 renewals (≈$0.45); the +20% comes only from a coupon the person turns on
+    expect(l.cap).toBeLessThanOrEqual(320); expect(l.cap).toBeGreaterThan(240);
   });
 });
 
