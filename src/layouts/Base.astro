@@ -23,11 +23,18 @@ const altLinks = LANGS.filter((l) => !alts || alts[l]).map((l) => ({ l, href: al
 const site = Astro.site!;
 const abs = (p: string) => new URL(p, site).href;
 const ogImage = abs(`/og-${lang}.png`);
+// The organization's own description, the same on every page (not the page's description).
+const ORG_DESC: Record<Lang, string> = {
+  en: 'Vaxo: write a task in your own words and Vax sees it through — a site with booking and payments, a CRM, an AI consultant for your customers.',
+  ru: 'Vaxo: напишите задачу своими словами, и Vax доведёт её до конца — сайт с записью и оплатой, CRM, ИИ-консультант для клиентов.',
+  ua: 'Vaxo: напишіть завдання своїми словами, і Vax доведе його до кінця — сайт із записом і оплатою, CRM, ШІ-консультант для клієнтів.',
+};
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
   name: 'Vaxo',
-  description,
+  description: ORG_DESC[lang] ?? description,
+  logo: abs('/icon-512.png'),
   url: abs(langPath(lang)),
   image: ogImage,
   areaServed: ['Ukraine', 'Europe', 'United States', 'United Kingdom', 'United Arab Emirates', 'Canada'],
