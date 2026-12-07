@@ -14,6 +14,57 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'holiday-returns-exchanges-simple-policy',
+    date: '2026-12-07',
+    t: {
+      en: {
+        title: 'Returns and exchanges after the holidays: a simple, fair policy for a small business', seo: 'Holiday returns and exchanges for a small business: a clear policy, ready replies and turning returns into sales',
+        desc: 'After the holidays come returns: wrong size, duplicate gifts, changed minds. A simple, fair policy and ready replies so returns stay calm — and often turn into a new sale.',
+        body: [
+          ['Why decide this now', ['Many gifts bought in December come back in January. If the rules are not clear, every return becomes a long conversation and an upset customer. If they are written in advance, returns take minutes and people come back to buy again.']],
+          ['1. Write your rules in one short paragraph', ['How many days a customer has, in what condition the item must be, whether a receipt is needed, and what they get: a refund, an exchange or store credit. Keep it to a few lines that anyone can understand. Check that your rules follow the consumer law of your country.']],
+          ['2. Give holiday buyers a little more time', ['Many shops extend the return period for gifts bought in December, for example until the end of January. It costs little and removes the main worry of people buying gifts: “what if it does not fit?”.']],
+          ['3. Offer gift receipts', ['A gift receipt shows the item but not the price. The person who got the gift can exchange it without awkward questions, and you keep the sale instead of losing it.']],
+          ['4. Prepare ready replies', ['Write short answers to the most common questions: how to return, how long it takes, how to exchange for another size, when the money comes back. The same clear answer every time saves hours and avoids arguments.']],
+          ['5. Turn a return into an exchange', ['Kindly suggest an alternative first: another size, another colour, a similar item or store credit with a small bonus. Many people prefer that to a refund — and the money stays in your business.']],
+          ['6. Keep a simple log of returns', ['Write down what came back and why. After a month you will see the pattern: a size chart that misleads, a photo that looks different from the product, a description that needs one more line. Fix the cause and returns go down.']],
+          ['7. Stay friendly, even when it is annoying', ['A calm, fast return is remembered and talked about. A difficult one turns into a bad review. The way you handle returns is often what decides whether someone buys from you again.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Help me write a holiday returns and exchanges policy for my shop” — Vax will draft clear rules, ready replies for customers and a simple returns log. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Возвраты и обмены после праздников: простые и честные правила для малого бизнеса', seo: 'Возвраты и обмены после праздников для малого бизнеса: понятные правила, готовые ответы и как превратить возврат в продажу',
+        desc: 'После праздников приходят возвраты: не тот размер, два одинаковых подарка, передумали. Простые честные правила и готовые ответы, чтобы возвраты проходили спокойно — и часто превращались в новую покупку.',
+        body: [
+          ['Почему решить это сейчас', ['Многие подарки, купленные в декабре, возвращаются в январе. Если правила непонятны, каждый возврат превращается в долгую переписку и недовольного клиента. Если они написаны заранее, возврат занимает минуты, а люди приходят снова.']],
+          ['1. Опишите правила одним коротким абзацем', ['Сколько дней есть у клиента, в каком состоянии должен быть товар, нужен ли чек и что он получает: деньги, обмен или сумму на следующую покупку. Несколько строк, понятных любому. Проверьте, что правила соответствуют закону о защите прав потребителей вашей страны.']],
+          ['2. Дайте праздничным покупателям чуть больше времени', ['Многие магазины продлевают срок возврата для подарков, купленных в декабре, например до конца января. Это почти ничего не стоит и снимает главный страх покупателя подарка: «а вдруг не подойдёт?».']],
+          ['3. Предложите подарочный чек', ['Подарочный чек показывает товар, но не цену. Человек, получивший подарок, может обменять его без неловких вопросов, а вы сохраняете продажу, а не теряете её.']],
+          ['4. Заготовьте готовые ответы', ['Напишите короткие ответы на самые частые вопросы: как вернуть, сколько это занимает, как обменять на другой размер, когда вернутся деньги. Один и тот же понятный ответ каждый раз экономит часы и избавляет от споров.']],
+          ['5. Превратите возврат в обмен', ['Сначала вежливо предложите альтернативу: другой размер, другой цвет, похожий товар или сумму на следующую покупку с небольшим бонусом. Многие предпочтут это возврату денег — и деньги останутся в вашем бизнесе.']],
+          ['6. Ведите простой список возвратов', ['Записывайте, что вернули и почему. Через месяц станет видно закономерность: таблица размеров вводит в заблуждение, фото отличается от товара, в описании не хватает одной строки. Уберите причину — и возвратов станет меньше.']],
+          ['7. Оставайтесь доброжелательными, даже когда неприятно', ['Спокойный и быстрый возврат запоминают и о нём рассказывают. Тяжёлый превращается в плохой отзыв. Именно то, как вы принимаете возвраты, часто решает, купит ли человек у вас снова.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Помоги составить правила возврата и обмена после праздников для моего магазина» — Vax подготовит понятные правила, готовые ответы клиентам и простой список возвратов. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Повернення й обмін після свят: прості й чесні правила для малого бізнесу', seo: 'Повернення й обмін після свят для малого бізнесу: зрозумілі правила, готові відповіді та як перетворити повернення на продаж',
+        desc: 'Після свят приходять повернення: не той розмір, два однакові подарунки, передумали. Прості чесні правила й готові відповіді, щоб повернення проходили спокійно — і часто ставали новою покупкою.',
+        body: [
+          ['Чому вирішити це зараз', ['Багато подарунків, куплених у грудні, повертаються в січні. Якщо правила незрозумілі, кожне повернення перетворюється на довге листування й незадоволеного клієнта. Якщо вони написані заздалегідь, повернення займає хвилини, а люди приходять знову.']],
+          ['1. Опишіть правила одним коротким абзацом', ['Скільки днів має клієнт, у якому стані має бути товар, чи потрібен чек і що він отримує: гроші, обмін чи суму на наступну покупку. Кілька рядків, зрозумілих будь-кому. Перевірте, що правила відповідають закону про захист прав споживачів вашої країни.']],
+          ['2. Дайте святковим покупцям трохи більше часу', ['Багато магазинів подовжують термін повернення для подарунків, куплених у грудні, наприклад до кінця січня. Це майже нічого не коштує й знімає головний страх покупця подарунка: «а раптом не підійде?».']],
+          ['3. Запропонуйте подарунковий чек', ['Подарунковий чек показує товар, але не ціну. Людина, яка отримала подарунок, може обміняти його без незручних запитань, а ви зберігаєте продаж, а не втрачаєте його.']],
+          ['4. Заготуйте готові відповіді', ['Напишіть короткі відповіді на найчастіші запитання: як повернути, скільки це триває, як обміняти на інший розмір, коли повернуться гроші. Та сама зрозуміла відповідь щоразу заощаджує години й позбавляє суперечок.']],
+          ['5. Перетворіть повернення на обмін', ['Спершу ввічливо запропонуйте альтернативу: інший розмір, інший колір, схожий товар або суму на наступну покупку з невеликим бонусом. Багато хто обере це замість повернення грошей — і гроші залишаться у вашому бізнесі.']],
+          ['6. Ведіть простий список повернень', ['Записуйте, що повернули й чому. За місяць стане видно закономірність: таблиця розмірів вводить в оману, фото відрізняється від товару, в описі бракує одного рядка. Приберіть причину — і повернень поменшає.']],
+          ['7. Залишайтеся доброзичливими, навіть коли неприємно', ['Спокійне й швидке повернення запам’ятовують і про нього розповідають. Важке перетворюється на поганий відгук. Саме те, як ви приймаєте повернення, часто вирішує, чи купить людина у вас знову.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Допоможи скласти правила повернення й обміну після свят для мого магазину» — Vax підготує зрозумілі правила, готові відповіді клієнтам і простий список повернень. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'december-rush-small-business-simple-plan',
     date: '2026-12-07',
     t: {
