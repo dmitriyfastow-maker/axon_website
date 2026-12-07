@@ -14,6 +14,57 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'december-rush-small-business-simple-plan',
+    date: '2026-12-07',
+    t: {
+      en: {
+        title: 'The December rush: a simple plan for a small business’s busiest weeks', seo: 'How a small business can handle the December rush: orders, stock, team and customer messages without chaos',
+        desc: 'December brings more orders, more messages and less time. A simple plan for a small business to get through the busiest weeks calmly — and keep customers happy.',
+        body: [
+          ['Why plan the rush', ['In December there are more customers, more questions and more mistakes from being tired. A few hours of planning now saves days of chaos later and protects your reputation at the moment when the most people are watching.']],
+          ['1. Write down your last order date', ['Decide until which day you can still deliver before the holidays, and say it everywhere: on the website, in your profile, in replies. A clear date removes dozens of “will it arrive in time?” messages and disappointed customers.']],
+          ['2. Check stock for the bestsellers', ['Look at what sold most last December or in recent weeks. Make sure you have enough of those items or materials, and decide in advance what you will offer if something runs out.']],
+          ['3. Make the most popular choices easier', ['Prepare ready sets, gift options or a short “most popular” list. When customers choose faster, you answer fewer questions and serve more people.']],
+          ['4. Prepare answers to repeated questions', ['Delivery times, payment, returns, opening hours, gift wrapping — write short ready answers once and use them every time. It is faster and nobody gets a different answer.']],
+          ['5. Plan the team’s days', ['Write who works on which day, who takes orders, who packs, who answers messages. Agree on breaks and days off in advance — a tired team makes the most mistakes.']],
+          ['6. One list of all orders', ['Keep every order in one place with a status: new, in work, ready, sent. Orders scattered across chats, notes and memory are where things get lost in December.']],
+          ['7. Say thank you after the rush', ['When the busy weeks are over, thank customers and the team. A short message and a small bonus for the next visit turn holiday buyers into regular customers.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Help me plan the December rush for my business” — Vax will make the plan with your dates, prepare ready answers to common questions and set up one list of orders with statuses. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Декабрьский наплыв: простой план для самых загруженных недель малого бизнеса', seo: 'Как малому бизнесу пережить декабрьский наплыв: заказы, запасы, команда и сообщения клиентов без хаоса',
+        desc: 'Декабрь — это больше заказов, больше сообщений и меньше времени. Простой план, чтобы спокойно пройти самые загруженные недели и сохранить довольных клиентов.',
+        body: [
+          ['Зачем планировать наплыв', ['В декабре больше клиентов, больше вопросов и больше ошибок от усталости. Несколько часов планирования сейчас экономят дни хаоса потом и берегут репутацию в тот момент, когда на вас смотрит больше всего людей.']],
+          ['1. Назовите последний день заказа', ['Решите, до какого числа вы ещё успеваете выполнить заказ до праздников, и напишите это везде: на сайте, в профиле, в ответах. Понятная дата убирает десятки сообщений «успеете ли?» и разочарованных клиентов.']],
+          ['2. Проверьте запасы самого ходового', ['Посмотрите, что лучше всего продавалось в прошлом декабре или в последние недели. Убедитесь, что этих товаров или материалов хватит, и заранее решите, что предложите, если что-то закончится.']],
+          ['3. Упростите самый частый выбор', ['Подготовьте готовые наборы, подарочные варианты или короткий список «самое популярное». Когда клиенты выбирают быстрее, вы отвечаете на меньше вопросов и обслуживаете больше людей.']],
+          ['4. Заготовьте ответы на повторяющиеся вопросы', ['Сроки доставки, оплата, возврат, часы работы, подарочная упаковка — один раз напишите короткие готовые ответы и используйте их каждый раз. Это быстрее, и все получают одинаковый ответ.']],
+          ['5. Распланируйте дни команды', ['Запишите, кто в какой день работает, кто принимает заказы, кто упаковывает, кто отвечает на сообщения. Договоритесь о перерывах и выходных заранее — уставшая команда ошибается чаще всего.']],
+          ['6. Один список всех заказов', ['Держите каждый заказ в одном месте со статусом: новый, в работе, готов, отправлен. Заказы, разбросанные по чатам, заметкам и памяти, — именно там в декабре всё теряется.']],
+          ['7. Скажите спасибо после наплыва', ['Когда загруженные недели закончатся, поблагодарите клиентов и команду. Короткое сообщение и небольшой бонус на следующий визит превращают праздничных покупателей в постоянных клиентов.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Помоги спланировать декабрьский наплыв в моём бизнесе» — Vax составит план с вашими датами, подготовит готовые ответы на частые вопросы и заведёт один список заказов со статусами. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Грудневий наплив: простий план для найзавантаженіших тижнів малого бізнесу', seo: 'Як малому бізнесу пережити грудневий наплив: замовлення, запаси, команда й повідомлення клієнтів без хаосу',
+        desc: 'Грудень — це більше замовлень, більше повідомлень і менше часу. Простий план, щоб спокійно пройти найзавантаженіші тижні й зберегти задоволених клієнтів.',
+        body: [
+          ['Навіщо планувати наплив', ['У грудні більше клієнтів, більше запитань і більше помилок від утоми. Кілька годин планування зараз заощаджують дні хаосу потім і бережуть репутацію саме тоді, коли на вас дивиться найбільше людей.']],
+          ['1. Назвіть останній день замовлення', ['Вирішіть, до якого числа ви ще встигаєте виконати замовлення до свят, і напишіть це всюди: на сайті, у профілі, у відповідях. Зрозуміла дата прибирає десятки повідомлень «чи встигнете?» і розчарованих клієнтів.']],
+          ['2. Перевірте запаси найходовішого', ['Подивіться, що найкраще продавалося минулого грудня чи останніми тижнями. Переконайтеся, що цих товарів або матеріалів вистачить, і заздалегідь вирішіть, що запропонуєте, якщо щось закінчиться.']],
+          ['3. Спростіть найчастіший вибір', ['Підготуйте готові набори, подарункові варіанти або короткий список «найпопулярніше». Коли клієнти обирають швидше, ви відповідаєте на менше запитань і обслуговуєте більше людей.']],
+          ['4. Заготуйте відповіді на повторювані запитання', ['Терміни доставки, оплата, повернення, години роботи, подарункове пакування — один раз напишіть короткі готові відповіді й використовуйте їх щоразу. Це швидше, і всі отримують однакову відповідь.']],
+          ['5. Сплануйте дні команди', ['Запишіть, хто в який день працює, хто приймає замовлення, хто пакує, хто відповідає на повідомлення. Домовтеся про перерви й вихідні заздалегідь — утомлена команда помиляється найчастіше.']],
+          ['6. Один список усіх замовлень', ['Тримайте кожне замовлення в одному місці зі статусом: нове, у роботі, готове, відправлене. Замовлення, розкидані по чатах, нотатках і пам’яті, — саме там у грудні все губиться.']],
+          ['7. Скажіть дякую після напливу', ['Коли завантажені тижні закінчаться, подякуйте клієнтам і команді. Коротке повідомлення й невеликий бонус на наступний візит перетворюють святкових покупців на постійних клієнтів.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Допоможи спланувати грудневий наплив у моєму бізнесі» — Vax складе план із вашими датами, підготує готові відповіді на часті запитання й заведе один список замовлень зі статусами. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'protect-business-accounts-website-simple-security',
     date: '2026-12-06',
     t: {
