@@ -100,11 +100,11 @@ export const ceilingCap = (cap: number, price: number, share: number, paidTopup:
   price > 0 ? Math.min(cap, Math.round(price * share * 40) + paidTopup) : cap;
 /** Share of the monthly plan volume a prepaid month gets: what was really paid per month ÷ the monthly price. */
 export const prepaidShare = (months: number) => 1 - (PERIODS[months] ?? 0);
-export type Limits = { day: { pct: number; reset: string }; week: { pct: number; reset: string }; month: { pct: number; reset: string }; blocked: 'month' | null; packs: number[]; gift?: { pct: number; until: string }; ramp?: { share: number; until: string }; invited?: boolean; friends?: number; cap?: number; base?: number; bonus?: number; window?: { start: string; end: string; expired: boolean }; coupon?: number };
+export type Limits = { day: { pct: number; reset: string }; week: { pct: number; reset: string }; month: { pct: number; reset: string }; blocked: 'month' | null; packs: number[]; gift?: { pct: number; until: string }; ramp?: { share: number; until: string }; invited?: boolean; friends?: number; cap?: number; base?: number; bonus?: number; window?: { start: string; end: string; expired: boolean }; coupon?: number; used?: number };
 /** What the person may see (point 9 of the owner brief 30.11): percentages, renewal time, bonuses in %. Never the
  *  volume in AI cents, the paid-period internals or any money. */
 export function publicLimits(l: Limits) {
-  const { cap: _c, base: _b, window: _w, ...rest } = l;
+  const { cap: _c, base: _b, window: _w, used: _u, ...rest } = l;
   return rest;
 }
 /** The paid period that funds AI right now (owner brief 01.12.2026): the last paid subscription invoice, from the moment
@@ -216,7 +216,7 @@ export async function wsLimits(db: DB, clientId: number, plan: string): Promise<
   // P1: the person sees what their volume is made of — the plan itself and the bonuses on top (in % of the plan).
   const base = Math.round((MONTH_CAPS[plan] ?? MONTH_CAPS.start) * paidShare);
   const bonus = Math.max(0, Math.round(((cap - base) / base) * 100));
-  return { cap, base, bonus, day: m, week: m, month: m, blocked: used >= cap ? 'month' : null, window: { start: start.toISOString(), end: next.toISOString(), expired: !!win?.expired }, ...(coupon ? { coupon: LOYAL_PCT } : {}), packs: plan === 'start' ? [] : TOPUP_PACKS, ...(gift ? { gift } : {}), ...(ramp ? { ramp } : {}), ...(ref ? { invited: true } : {}), ...(forFriends ? { friends: friends.length } : {}) };
+  return { cap, base, bonus, used, day: m, week: m, month: m, blocked: used >= cap ? 'month' : null, window: { start: start.toISOString(), end: next.toISOString(), expired: !!win?.expired }, ...(coupon ? { coupon: LOYAL_PCT } : {}), packs: plan === 'start' ? [] : TOPUP_PACKS, ...(gift ? { gift } : {}), ...(ramp ? { ramp } : {}), ...(ref ? { invited: true } : {}), ...(forFriends ? { friends: friends.length } : {}) };
 }
 export async function wsLimitsOld(db: DB, clientId: number, plan: string) {
   const w = windows();

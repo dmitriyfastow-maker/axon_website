@@ -36,14 +36,13 @@ export async function videoPrompt(ai: AiBinding | undefined, said: string, lang:
 }
 
 const CLIP_SEC = 8;
-/** A clip is its own product (Dmitry 06.12): paid apart from the plan, booked as its own line («Video: …» invoices), the
- *  plan's volume is never touched. Price in the setting `video_clip_usd` (default $2.99 ≈ Google cost $0.80 = 27%). */
+/** 07.12.2026 (Dmitry: «всё входит в стоимость любого тарифа, каждое действие тратит свою долю лимитов»): a clip is part
+ *  of every paid plan and spends the plan volume at its real cost (seconds × Google price, in AI cents like every other
+ *  answer), so the 40% ceiling of the plan keeps holding. The Free plan films with a «friend» coupon (coupons.ts).
+ *  `videos.inv` remembers how the clip was funded: 'vol:<units>' or 'cp:<coupon id>' — given back if it does not come out. */
 export const CLIP_DESC = 'Video: AI clip';
-export const CLIP_PRICE = 2.99;
-export async function clipPrice(db: DB): Promise<number> {
-  const v = Number((await db.prepare(`SELECT value FROM settings WHERE key = 'video_clip_usd'`).first<{ value: string }>().catch(() => null))?.value);
-  return Number.isFinite(v) && v > 0 ? v : CLIP_PRICE;
-}
+export async function clipUnits(db: DB): Promise<number> { return Math.ceil(CLIP_SEC * (await usdPerSec(db)) * 100); }
+const PLAN_NAME: Record<string, string> = { lite: 'Lite', personal: 'Plus', care: 'Pro', growth: 'Max', pro: 'Ultra' };
 const OFF = (lang: string) => L3(lang, 'Ролики со звуком скоро будут сниматься прямо здесь — съёмку сейчас подключаем, денег за это не беру. Пока могу написать сценарий, раскадровку и текст для озвучки — просто попросите.', 'Ролики зі звуком скоро зніматимуться просто тут — зйомку зараз підключаємо, грошей за це не беру. Поки можу написати сценарій, розкадровку й текст для озвучення — просто попросіть.', 'Clips with sound will soon be filmed right here: we are connecting the filming now and charge nothing for it. Meanwhile I can write the script, the storyboard and the voiceover text: just ask.');
 
 export type WsVideoCtx = {
@@ -57,45 +56,51 @@ export async function startWsVideo(c: WsVideoCtx): Promise<{ reply: string; vide
   if (!c.wf || !(await videoReady(db))) return { status: 200, reply: OFF(lang), error: 'off' };
   const p = await videoPrompt(c.ai, c.said, lang);
   if (!p) return { status: 200, reply: L3(lang, 'Такой ролик я снять не могу: в нём реальные известные люди, бренды или то, что нельзя показывать. Опишите сцену с вымышленными героями — сниму.', 'Такий ролик я зняти не можу: у ньому реальні відомі люди, бренди або те, що не можна показувати. Опишіть сцену з вигаданими героями — зніму.', 'I cannot make this clip: it has real famous people, brands or something that cannot be shown. Describe the scene with made-up characters and I will make it.'), error: 'blocked' };
-  const list = await clipPrice(db);
+  const { allowance, wsLimits, spendWork, MONTH_CAPS } = await import('./allowance.js');
   const cp = await import('./coupons.js');
-  // Orders left unpaid past their due date give back the coupon and bonus money they held.
-  const stale = (await db.prepare(`SELECT v.id, v.inv FROM videos v JOIN invoices i ON i.token = v.inv WHERE v.client_id = ? AND v.kind = 'ws' AND v.status = 'unpaid' AND i.status = 'open' AND i.due < date('now')`).bind(c.me.id).all<{ id: string; inv: string }>().catch(() => ({ results: [] as { id: string; inv: string }[] }))).results || [];
-  for (const o of stale) { await cp.undoClipDeal(db, o.id); await db.prepare(`UPDATE invoices SET status = 'cancelled' WHERE token = ? AND status = 'open'`).bind(o.inv).run(); await db.prepare(`UPDATE videos SET status = 'failed', err = 'unpaid' WHERE id = ?`).bind(o.id).run(); }
-  const deal = await cp.clipDealFor(db, c.me.id, list).catch(() => cp.clipDeal(list, { months: 0, armed: null, bonusBalance: 0 }));
-  const price = deal.price;
+  const leadIds = ((await db.prepare('SELECT id FROM leads WHERE client_id = ?').bind(c.me.id).all<{ id: number }>().catch(() => ({ results: [] as { id: number }[] }))).results || []).map((r) => r.id);
+  const plan = (await allowance(db, leadIds).catch(() => null))?.plan ?? 'start';
+  const units = await clipUnits(db);
   const email = String(c.me.email || '');
-  // The purchase sits on the person's account (a lead tied to the client) and is booked apart from the plan.
-  const lead = await db.prepare(`INSERT INTO leads (mode, name, contact, interest, message, lang, page, room, status, email_addr, source, client_id) VALUES ('request', ?, ?, 'video-clip', ?, ?, '/app/', ?, 'new', ?, 'app', ?)`)
-    .bind(email.split('@')[0] || 'client ' + c.me.id, email || 'client ' + c.me.id, `AI clip: ${p.title}`.slice(0, 200), lang, hex(12), email || null, c.me.id).run();
-  const leadId = Number((lead as { meta?: { last_row_id?: number } }).meta?.last_row_id) || null;
-  const number = await (await import('./invoices.js')).nextInvoiceNumber(db), token = hex(16);
-  await db.prepare(`INSERT INTO invoices (number, token, lead_id, buyer, currency, amount, description, part, lang, due) VALUES (?, ?, ?, ?, 'USD', ?, ?, 'product', ?, date('now', '+2 days'))`)
-    .bind(number, token, leadId, email || 'client ' + c.me.id, price, CLIP_DESC, lang).run();
+  const tester = /^test-[a-z]+@vaxogroup\.com$/.test(email);
+  const lim = plan === 'start' ? null : await wsLimits(db, c.me.id, plan).catch(() => null);
+  const left = lim ? Math.max(0, (lim.cap ?? 0) - (lim.used ?? 0)) : 0;
+  const pctOf = (u: number) => (lim?.cap ? Math.max(1, Math.round((u / lim.cap) * 100)) : 0);
   const orient = L3(lang, c.aspect === '9:16' ? 'вертикальный' : 'горизонтальный', c.aspect === '9:16' ? 'вертикальний' : 'горизонтальний', c.aspect === '9:16' ? 'vertical' : 'horizontal');
-  // What made the price lower, in one short line (the full rules sit behind «i» in Bonuses).
-  const why = (l: string) => [
-    deal.why === 'loyal' ? L3(l, `−${deal.pct}% как постоянному клиенту`, `−${deal.pct}% як постійному клієнту`, `−${deal.pct}% as a regular customer`) : '',
-    deal.why === 'coupon' ? L3(l, `купон −${deal.pct}%`, `купон −${deal.pct}%`, `coupon −${deal.pct}%`) : '',
-    deal.bonus > 0 ? L3(l, `$${deal.bonus} бонусами`, `$${deal.bonus} бонусами`, `$${deal.bonus} in bonuses`) : '',
-  ].filter(Boolean).join(', ');
-  const w = why(lang);
-  const cost = w ? `$${price} (${L3(lang, 'вместо', 'замість', 'instead of')} $${list}: ${w})` : `$${price}`;
+  let fund: string, how: string;
+  if (plan !== 'start' && left >= units) {
+    fund = 'vol:' + units;
+    how = L3(lang, `Входит в тариф: займёт около ${pctOf(units)}% месячного объёма (останется ~${Math.max(0, 100 - (lim?.month.pct ?? 0) - pctOf(units))}%).`, `Входить у тариф: займе близько ${pctOf(units)}% місячного обсягу (залишиться ~${Math.max(0, 100 - (lim?.month.pct ?? 0) - pctOf(units))}%).`, `Included in your plan: it uses about ${pctOf(units)}% of the monthly volume (about ${Math.max(0, 100 - (lim?.month.pct ?? 0) - pctOf(units))}% left after it).`);
+  } else {
+    const coupon = await cp.armedClip(db, c.me.id).catch(() => null) ?? (await db.prepare(`SELECT id FROM coupons WHERE client_id = ? AND kind = 'friend' AND status = 'new' ORDER BY id LIMIT 1`).bind(c.me.id).first<{ id: number }>().catch(() => null))?.id ?? null;
+    if (coupon) {
+      fund = 'cp:' + coupon;
+      how = L3(lang, 'Снимаю по купону «Друг оплатил» — бесплатно.', 'Знімаю за купоном «Друг оплатив» — безкоштовно.', 'Filmed with your «Friend paid» coupon: free.');
+    } else if (tester) {
+      fund = 'vol:0'; how = L3(lang, 'Тестовый аккаунт: снимаю без списания.', 'Тестовий акаунт: знімаю без списання.', 'Test account: filmed without charge.');
+    } else {
+      const per = (p: string) => Math.floor((MONTH_CAPS[p] ?? 0) / units);
+      const reset = lim?.month.reset ? new Date(lim.month.reset).toLocaleDateString(lang === 'en' ? 'en-GB' : 'uk-UA') : '';
+      const reply = plan === 'start'
+        ? L3(lang, `Ролики со звуком входят в любой платный тариф и тратят его объём: на Lite около ${per('lite')} роликов в месяц, на Plus около ${per('personal')}, на Pro около ${per('care')} (если объём не уходит на другое). На бесплатном тарифе ролик можно снять по купону «Друг оплатил»: пригласите друга по своей ссылке (Профиль и оплата → Пригласить), и через 14 дней после его первой оплаты купон придёт сам. Пока могу написать сценарий и раскадровку — просто попросите.`,
+          `Ролики зі звуком входять у будь-який платний тариф і витрачають його обсяг: на Lite близько ${per('lite')} роликів на місяць, на Plus близько ${per('personal')}, на Pro близько ${per('care')} (якщо обсяг не йде на інше). На безкоштовному тарифі ролик можна зняти за купоном «Друг оплатив»: запросіть друга за своїм посиланням (Профіль і оплата → Запросити), і через 14 днів після його першої оплати купон прийде сам. Поки можу написати сценарій і розкадровку — просто попросіть.`,
+          `Clips with sound are part of every paid plan and use its volume: about ${per('lite')} clips a month on Lite, ${per('personal')} on Plus, ${per('care')} on Pro (if the volume is not spent on other work). On the Free plan you can film one with a «Friend paid» coupon: invite a friend with your link (Profile and billing → Invite), and 14 days after their first payment the coupon arrives by itself. Meanwhile I can write the script and storyboard: just ask.`)
+        : L3(lang, `Для ролика нужно около ${pctOf(units)}% месячного объёма, а его почти не осталось. Объём обновится ${reset}. Сейчас можно: перейти на тариф выше (${PLAN_NAME[plan] || ''} → больше объёма) в «Профиль и оплата», включить купон «+20%», если он есть, или пригласить друга — купон «Друг оплатил» даёт +30% объёма.`,
+          `Для ролика потрібно близько ${pctOf(units)}% місячного обсягу, а його майже не залишилося. Обсяг оновиться ${reset}. Зараз можна: перейти на вищий тариф у «Профіль і оплата», увімкнути купон «+20%», якщо він є, або запросити друга — купон «Друг оплатив» дає +30% обсягу.`,
+          `A clip needs about ${pctOf(units)}% of the monthly volume and there is almost none left. The volume renews on ${reset}. Right now you can move up a plan in «Profile and billing», turn on a «+20%» coupon if you have one, or invite a friend: a «Friend paid» coupon adds 30% volume.`);
+      return { status: 200, reply, error: 'volume' };
+    }
+  }
   const reply = L3(lang,
-    `🎬 Ролик «${p.title}»: ${CLIP_SEC} секунд со звуком, ${orient}. Стоимость ${cost} — это отдельная покупка, тариф и его объём не тратятся. После оплаты сниму за 1–3 минуты, ролик появится здесь сам.`,
-    `🎬 Ролик «${p.title}»: ${CLIP_SEC} секунд зі звуком, ${orient}. Вартість ${cost} — це окрема покупка, тариф і його обсяг не витрачаються. Після оплати зніму за 1–3 хвилини, ролик зʼявиться тут сам.`,
-    `🎬 Clip «${p.title}»: ${CLIP_SEC} seconds with sound, ${orient}. It costs ${cost}: a separate purchase, your plan and its volume are not used. Once paid I film it in 1–3 minutes and it appears here by itself.`);
-  const id = await newVideo(db, { client_id: c.me.id, chat_id: c.chat || null, kind: 'ws', title: p.title, prompt: p.prompt, aspect: c.aspect, seconds: CLIP_SEC, inv: token, lang, price, status: 'unpaid' });
-  await cp.bookClipDeal(db, c.me.id, id, deal).catch((e) => console.error('[clip deal]', e));
+    `🎬 Снимаю ролик «${p.title}»: ${CLIP_SEC} секунд со звуком, ${orient}. ${how} Это займёт 1–3 минуты — ролик появится здесь сам. Если не получится, объём вернётся.`,
+    `🎬 Знімаю ролик «${p.title}»: ${CLIP_SEC} секунд зі звуком, ${orient}. ${how} Це займе 1–3 хвилини — ролик зʼявиться тут сам. Якщо не вийде, обсяг повернеться.`,
+    `🎬 Filming the clip «${p.title}»: ${CLIP_SEC} seconds with sound, ${orient}. ${how} It takes 1–3 minutes and appears here by itself. If it does not come out, the volume comes back.`);
+  const id = await newVideo(db, { client_id: c.me.id, chat_id: c.chat || null, kind: 'ws', title: p.title, prompt: p.prompt, aspect: c.aspect, seconds: CLIP_SEC, inv: fund, lang, price: 0, status: 'paid' });
+  if (fund.startsWith('cp:')) await cp.useClipCoupon(db, Number(fund.slice(3)), id).catch((e) => console.error('[clip coupon]', e));
+  else if (units > 0 && fund !== 'vol:0') await spendWork(db, c.me.id, units).catch((e) => console.error('[clip work]', e));
   const msg = c.chat ? (await db.prepare(`INSERT INTO ws_msgs (chat_id, role, text, video) VALUES (?, 'assistant', ?, ?) RETURNING id`).bind(c.chat, reply, JSON.stringify({ id })).first<{ id: number }>())?.id ?? null : null;
   if (msg) await db.prepare('UPDATE videos SET msg_id = ? WHERE id = ?').bind(msg, id).run();
-  // The owner's internal test accounts (test-…@vaxogroup.com, HQ «look as») film without a card: the platform pays Google,
-  // the invoice is $0, so the whole chain can be checked end to end without real money.
-  if (/^test-[a-z]+@vaxogroup\.com$/.test(email)) {
-    await db.prepare(`UPDATE invoices SET amount = 0, status = 'paid' WHERE token = ?`).bind(token).run();
-    await db.prepare(`UPDATE videos SET status = 'paid' WHERE id = ?`).bind(id).run();
-    await startPaidVideos(db, c.wf);
-  }
+  await startPaidVideos(db, c.wf);
   const v = await getVideo(db, id);
   return { status: 200, reply, video: v ? publicVideo(v) : undefined, msg: msg ?? undefined };
 }
@@ -118,7 +123,12 @@ export async function finishVideo(env: FinEnv, id: string, r: { ok: boolean; err
   if (v.hold_id) { if (r.ok) await settle(db, { id: v.hold_id, est: v.hold_est }, usd); else await release(db, { id: v.hold_id, est: v.hold_est }, 'video_' + (r.err || 'failed').slice(0, 20)); }
   await db.prepare(`UPDATE videos SET status = ?, err = ?, usd = ?, upd = datetime('now') WHERE id = ?`).bind(r.ok ? 'ready' : 'failed', r.ok ? null : (r.err || 'failed').slice(0, 200), usd, id).run();
   // The buyer's money was only held: ready → take it; not made (after every retry) → it goes back, nothing is charged.
-  const tok = v.inv || (v.gift ? (JSON.parse(v.gift) as Gift).inv : null);
+  // A workspace clip is funded by the plan volume or a coupon ('vol:<units>' / 'cp:<id>'): a miss gives it back.
+  if (v.kind === 'ws' && v.inv && /^(vol|cp):/.test(v.inv)) {
+    if (!r.ok && v.inv.startsWith('vol:') && Number(v.inv.slice(4)) > 0 && v.client_id) await (await import('./allowance.js')).spendWork(db, v.client_id, -Number(v.inv.slice(4))).catch(() => {});
+    if (!r.ok && v.inv.startsWith('cp:')) await (await import('./coupons.js')).undoClipCoupon(db, v.id).catch(() => {});
+  }
+  const tok = v.inv && !/^(vol|cp):/.test(v.inv) ? v.inv : v.gift ? (JSON.parse(v.gift) as Gift).inv : null;
   let released = false;
   if (tok) {
     const m = await import('./mono.js');
@@ -127,13 +137,12 @@ export async function finishVideo(env: FinEnv, id: string, r: { ok: boolean; err
     // A gift gets one more take with a plainer scene before its hold is let go.
     else if (!(v.kind === 'gift' && v.gift && !(JSON.parse(v.gift) as Gift).retried)) released = await m.monoRelease(db, mt, tok).catch(() => false);
   }
-  if (!r.ok && v.kind === 'ws') await (await import('./coupons.js')).undoClipDeal(db, v.id).catch(() => {});
   if (v.kind === 'ws') {
     // Paid for apart from the plan: the plan's volume is not touched; a miss after payment is remade by hand or refunded.
     const text = r.ok
       ? L3(lang, `🎬 Готово: «${v.title}» — ${v.seconds} секунд. Скачать можно под роликом. Хотите другой вариант — напишите, что поменять.`, `🎬 Готово: «${v.title}» — ${v.seconds} секунд. Завантажити можна під роликом. Хочете інший варіант — напишіть, що змінити.`, `🎬 Ready: «${v.title}», ${v.seconds} seconds. Download it under the clip. Want another take? Write what to change.`)
       : released || !tok
-        ? L3(lang, `Ролик «${v.title}» не снялся даже после нескольких попыток — деньги не списаны, сумма на карте разморожена. Опишите сцену чуть иначе, и я сниму снова.`, `Ролик «${v.title}» не знявся навіть після кількох спроб — гроші не списано, суму на картці розморожено. Опишіть сцену трохи інакше, і я зніму знову.`, `The clip «${v.title}» did not come out even after several tries. Nothing was charged and the hold on your card is released. Describe the scene a little differently and I will film it again.`)
+        ? L3(lang, `Ролик «${v.title}» не снялся даже после нескольких попыток — объём тарифа (или купон) вернулся, ничего не списано. Опишите сцену чуть иначе, и я сниму снова.`, `Ролик «${v.title}» не знявся навіть після кількох спроб — обсяг тарифу (або купон) повернувся, нічого не списано. Опишіть сцену трохи інакше, і я зніму знову.`, `The clip «${v.title}» did not come out even after several tries. The plan volume (or coupon) is back and nothing was used. Describe the scene a little differently and I will film it again.`)
         : L3(lang, `Ролик «${v.title}» автоматически не получился. Деньги вернём полностью в течение суток — или, если хотите, снимем его вручную: напишите здесь.`, `Ролик «${v.title}» автоматично не вийшов. Гроші повернемо повністю протягом доби — або, якщо хочете, знімемо його вручну: напишіть тут.`, `The clip «${v.title}» did not come out automatically. We refund in full within a day, or film it by hand if you prefer: just say so here.`);
     if (v.msg_id) await db.prepare('UPDATE ws_msgs SET text = ?, video = ? WHERE id = ?').bind(text, JSON.stringify({ id }), v.msg_id).run();
     if (v.task_id) { const { closeTask } = await import('./tasks.js'); await closeTask(db, v.task_id, { ok: r.ok, msg: v.msg_id, what: 'video', usd, note: r.ok ? undefined : L3(lang, 'снимем вручную за 24 ч', 'знімемо вручну за 24 год', 'we film it by hand within 24 h') }); }
@@ -253,7 +262,7 @@ export const startPaidGifts = startPaidVideos;
 
 /** A clip waiting for payment: the person came back from mono before the webhook, so ask mono now and start it. */
 export async function refreshVideo(db: DB, v: VideoRow, wf: Wf | undefined): Promise<VideoRow> {
-  const tok = v.inv || (v.gift ? (JSON.parse(v.gift) as Gift).inv : null);
+  const tok = v.inv && !/^(vol|cp):/.test(v.inv) ? v.inv : v.gift ? (JSON.parse(v.gift) as Gift).inv : null;
   if (v.status === 'unpaid' && tok) {
     const inv = await db.prepare(`SELECT id, status, mono_status FROM invoices WHERE token = ?`).bind(tok).first<{ id: number; status: string; mono_status: string | null }>();
     if (inv?.status === 'paid') await videoOnPaid(db, inv.id);
