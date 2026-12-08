@@ -16,6 +16,7 @@ export const GATE = {
   minSales: 4,
   maxChargebacks: 2,   // chargebacks on the partner's clients → blocked
   strikes: 2,          // owner's strikes on the partner (fraud, brand bidding, spam, coupon sites) → blocked
+  offsetRate: 0.5,     // a sale sent without the code while the partner owes us counts this share of it against the debt
 };
 
 export type GateInput = {
@@ -26,6 +27,7 @@ export type GateInput = {
   ipLeads: number;               // this partner's leads from the buyer's IP in 7 days (this one included)
   sales: number; reversed: number; chargebacks: number;
   code: string | null;           // partner's Creem referral_code (creem_affiliates)
+  debt?: number;                 // USD Creem paid on sales that were later refunded / charged back, not yet offset
 };
 export type GateResult = { code: string | null; reason: string };
 
@@ -40,6 +42,9 @@ export function affiliateDecision(x: GateInput): GateResult {
   if (x.disposable) return { code: null, reason: 'disposable e-mail' };
   if (x.ipLeads >= GATE.ipBurst) return { code: null, reason: `${x.ipLeads} leads of this partner from one IP in 7 days` };
   if (x.sales >= GATE.minSales && x.reversed / x.sales > GATE.maxReversed) return { code: null, reason: `partner refund rate ${Math.round((100 * x.reversed) / x.sales)}%` };
+  // Dmitry 08.12: a refund after Creem's hold must still fall on the partner. Creem cannot take a commission back, so
+  // the partner's next sales go without the code until what they would have earned covers the debt — automatically.
+  if ((x.debt || 0) > 0.005) return { code: null, reason: `debt offset: partner owes $${(x.debt || 0).toFixed(2)} for refunded sales` };
   if (!x.code) return { code: null, reason: 'partner has no Creem affiliate account (must join with the same e-mail)' };
   return { code: x.code, reason: 'ok' };
 }
@@ -47,7 +52,17 @@ export function affiliateDecision(x: GateInput): GateResult {
 const domainOf = (e: string) => (e.split('@')[1] || '').toLowerCase();
 
 /** The affiliate_code to pass into a Creem checkout for this lead, or null with the reason (logged on the lead). */
-export async function affiliateCodeFor(db: DB, leadId: number, buyerEmail?: string | null): Promise<GateResult> {
+/** USD a partner still owes: Creem commissions kept on refunded / disputed sales minus sales already withheld to offset them. */
+export async function partnerDebt(db: DB, partnerId: number): Promise<number> {
+  await db.prepare(`CREATE TABLE IF NOT EXISTS creem_offsets (lead_id INTEGER PRIMARY KEY, partner_id INTEGER NOT NULL, amount_usd REAL NOT NULL, at TEXT NOT NULL DEFAULT (datetime('now')))`).run();
+  const owed = await db.prepare(`SELECT COALESCE(SUM(c.amount_usd), 0) AS s FROM creem_commissions c JOIN pay_events e ON e.provider = 'creem' AND e.type IN ('refund.created', 'dispute.created') AND e.ref = c.sale
+    WHERE c.partner_id = ? AND c.status IN ('pending', 'approved', 'paid') AND COALESCE(c.mode, 'prod') != 'test'`).bind(partnerId).first<{ s: number }>().catch(() => null);
+  // Only offsets of sales that were really paid (lead won) count.
+  const off = await db.prepare(`SELECT COALESCE(SUM(o.amount_usd), 0) AS s FROM creem_offsets o JOIN leads d ON d.id = o.lead_id AND d.status = 'won' WHERE o.partner_id = ?`).bind(partnerId).first<{ s: number }>().catch(() => null);
+  return Math.max(0, Math.round(((owed?.s ?? 0) - (off?.s ?? 0)) * 100) / 100);
+}
+
+export async function affiliateCodeFor(db: DB, leadId: number, buyerEmail?: string | null, amountUsd?: number): Promise<GateResult> {
   try {
     const ref = await db.prepare(`SELECT kind, status, referrer_partner_id, ip_hash FROM referrals WHERE lead_id = ? ORDER BY id LIMIT 1`).bind(leadId)
       .first<{ kind: string; status: string; referrer_partner_id: number | null; ip_hash: string | null }>();
@@ -66,7 +81,12 @@ export async function affiliateCodeFor(db: DB, leadId: number, buyerEmail?: stri
       referral: ref, partner: partner ? { id: partner.id, strikes: partner.strikes || 0, closer: partner.closer } : null,
       sameOwner: sameOwner(buyer, pw), disposable: buyer.emails.some((e) => DISPOSABLE.has(domainOf(e))),
       ipLeads, sales: st?.n ?? 0, reversed: st?.rev ?? 0, chargebacks: cb?.n ?? 0, code: aff?.referral_code ?? null,
+      debt: await partnerDebt(db, pid).catch(() => 0),
     });
+    // The withheld sale pays the debt off by what the partner would have earned on it (counted once the sale is paid).
+    if (res.reason.startsWith('debt offset') && amountUsd && amountUsd > 0)
+      await db.prepare(`INSERT INTO creem_offsets (lead_id, partner_id, amount_usd) VALUES (?, ?, ?) ON CONFLICT (lead_id) DO UPDATE SET amount_usd = excluded.amount_usd`)
+        .bind(leadId, pid, Math.round(amountUsd * GATE.offsetRate * 100) / 100).run().catch(() => {});
     if (!res.code && res.reason !== 'no partner link')
       await db.prepare(`INSERT INTO lead_events (lead_id, actor, kind, text) VALUES (?, 'system', 'note', ?)`).bind(leadId, `Partner code not passed to Creem: ${res.reason}`).run().catch(() => {});
     return res;

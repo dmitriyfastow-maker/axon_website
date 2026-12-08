@@ -22,8 +22,16 @@ export const LOYAL = { from: 3, pct: 20, keepMonths: 12 };
  *  only the AI it really uses, at cost (~35% of the price) — at most ~3.5% of the payment, ~1–2% on average, because unused
  *  volume burns with the period. Worst case (a partner's renewal 30% + team 10%, card fee, tax, the whole 40% used, +20%)
  *  still stays ≥ 0; without a partner ≥ ~11%. It replaces the automatic 5% cashback and the loyal20 coupon. */
-export const CASH = { pct: 10, pctFrom3: 20, keepMonths: 3 };
-export const cashPct = (paidMonth: number) => (paidMonth >= LOYAL.from ? CASH.pctFrom3 : CASH.pct);
+export const CASH = { keepMonths: 15 };
+/** v4 (08.12, Dmitry: «накопительный купон: 1 оплата — 5%, не использовал и оплатил ещё — 10%, третья подряд — 20%»).
+ *  One «копилка» (piggy bank): every paid month adds a step; the % grows with the number of steps saved since it was last
+ *  used, as long as the months go on without a break. Using it empties it (next step starts at 5% again); a gap in payments
+ *  (a month not paid, see streakFrom) burns it. Still plan volume, not money: the worst case with 30% stays above zero
+ *  (tests/unit/coupons.test.ts) — 30% of the volume is at most ~11% of the price, ~2–4% on average. */
+export const STACK: [number, number][] = [[12, 30], [6, 25], [3, 20], [2, 10], [1, 5]];
+export const stackPct = (saved: number) => (STACK.find(([k]) => saved >= k)?.[1] ?? 0);
+/** @deprecated v3 name kept for old tests/imports: the % of a piggy bank of n saved months */
+export const cashPct = (n: number) => stackPct(n);
 export const FRIEND = { pct: 30, maxShareOfFriend: 0.25 };
 
 export type Coupon = { id: number; kind: 'loyal20' | 'friend' | 'clip20' | 'cash'; seq: number; at: string; expires: string; status: 'new' | 'armed' | 'used' | 'expired'; used_at: string | null; win: string | null; units: number; ref: string | null };
@@ -51,6 +59,22 @@ export async function paidMonths(db: DB, clientId: number, now = new Date()): Pr
   return n;
 }
 
+/** The first paid month (1-based, as paidMonths counts) of the current unbroken run: a payment that came more than 10
+ *  days after the previous paid time ran out starts a new run, and the piggy bank of the old run burns. */
+export async function streakFrom(db: DB, clientId: number): Promise<number> {
+  const rows = (await db.prepare(`SELECT i.description AS d, i.amount AS a, COALESCE(i.paid_at, i.at) AS at FROM invoices i JOIN leads l ON l.id = i.lead_id WHERE l.client_id = ? AND i.status = 'paid' AND i.description LIKE 'Vaxo %subscription%' ORDER BY COALESCE(i.paid_at, i.at)`).bind(clientId).all<{ d: string; a: number; at: string }>().catch(() => ({ results: [] as { d: string; a: number; at: string }[] }))).results || [];
+  let from = 1, count = 0, end = 0;
+  for (const r of rows) {
+    if (/consent check|not to be paid/i.test(r.d)) continue;
+    const months = Math.max(1, Math.min(12, Number(r.d.match(/(\d+) months from/)?.[1]) || 1));
+    const t = Date.parse(String(r.at).replace(' ', 'T') + (String(r.at).includes('Z') ? '' : 'Z'));
+    if (!Number.isFinite(t)) { count += months; continue; }
+    if (end && t > end + 10 * 864e5) from = count + 1;
+    count += months; end = Math.max(end, t) + months * 30.44 * 864e5;
+  }
+  return from;
+}
+
 const addM = (d: Date, m: number) => { const x = new Date(d); x.setUTCMonth(x.getUTCMonth() + m); return x; };
 const sql = (d: Date) => d.toISOString().slice(0, 19).replace('T', ' ');
 
@@ -64,6 +88,9 @@ export async function syncCoupons(db: DB, clientId: number): Promise<{ months: n
   for (let m = 1; m <= months; m++) if (!legacy.has(m)) await db.prepare(`INSERT OR IGNORE INTO coupons (client_id, kind, seq, expires) VALUES (?, 'cash', ?, ?)`).bind(clientId, m, cexp).run();
   // A refunded or cancelled payment takes back the coupons it brought (the newest unused ones).
   await db.prepare(`UPDATE coupons SET status = 'expired' WHERE client_id = ? AND kind = 'cash' AND status = 'new' AND seq > ?`).bind(clientId, months).run();
+  // v4: a break in payments burns the piggy bank saved before it
+  const from = await streakFrom(db, clientId);
+  if (from > 1) await db.prepare(`UPDATE coupons SET status = 'expired' WHERE client_id = ? AND kind = 'cash' AND status = 'new' AND seq < ?`).bind(clientId, from).run();
   await db.prepare(`UPDATE coupons SET status = 'expired' WHERE client_id = ? AND kind = 'loyal20' AND status = 'new' AND seq > ?`).bind(clientId, Math.max(0, months - LOYAL.from + 1)).run();
   // A friend whose first payment stayed 14 days (status credited/applied) brings one coupon; a refund later takes it back.
   const fr = (await db.prepare(`SELECT id, plan, status FROM referrals WHERE referrer_client_id = ?`).bind(clientId).all<{ id: number; plan: string | null; status: string }>().catch(() => ({ results: [] as { id: number; plan: string | null; status: string }[] }))).results || [];
@@ -81,7 +108,14 @@ export async function listCoupons(db: DB, clientId: number) {
   const { months } = await syncCoupons(db, clientId);
   const rows = (await db.prepare(`SELECT id, kind, seq, at, expires, status, used_at, win, units, ref FROM coupons WHERE client_id = ? AND kind != 'clip20' ORDER BY CASE status WHEN 'armed' THEN 0 WHEN 'new' THEN 1 ELSE 2 END, id DESC LIMIT 40`).bind(clientId).all<Coupon>()).results || [];
   // ready: a cashback coupon waits for the next payment (seq = the month that earned it)
-  return { months, loyalFrom: LOYAL.from, toNext: Math.max(0, LOYAL.from - months), coupons: rows.map(({ units: _u, win: _w, ref: _r, ...c }) => ({ ...c, ...(c.kind === 'cash' ? { pct: cashPct(c.seq), ready: months > c.seq } : c.kind === 'loyal20' ? { pct: LOYAL.pct, ready: true } : {}) })) };
+  // v4: the cashback coupons are shown as ONE piggy bank: saved = the steps earned in earlier periods (usable now)
+  const cash = rows.filter((c) => c.kind === 'cash' && c.status === 'new');
+  const saved = cash.filter((c) => c.seq < months).length, growing = cash.some((c) => c.seq >= months);
+  const top = cash.sort((a, b) => b.seq - a.seq)[0];
+  const next = stackPct(saved + 1);
+  const list = rows.filter((c) => c.kind !== 'cash' || c.status !== 'new');
+  const stack = top ? [{ ...top, id: top.id, pct: stackPct(saved), saved, next, ready: saved > 0, growing }] : [];
+  return { months, loyalFrom: LOYAL.from, toNext: Math.max(0, LOYAL.from - months), ladder: STACK.slice().reverse(), coupons: [...stack, ...list.map(({ units: _u, win: _w, ref: _r, ...c }) => ({ ...c, ...(c.kind === 'cash' ? { pct: stackPct(1) } : c.kind === 'loyal20' ? { pct: LOYAL.pct, ready: true } : {}) }))] };
 }
 
 /** Extra volume units from a loyal20 coupon turned on in this paid period. */
@@ -112,9 +146,17 @@ export async function activateCoupon(db: DB, clientId: number, couponId: number,
     const friendUsd = PLAN_PRICES[c.ref || ''] || 0;
     units = Math.round(Math.min(b * FRIEND.pct / 100, friendUsd > 0 ? friendUsd * FRIEND.maxShareOfFriend * 100 : b * FRIEND.pct / 100));
   } else {
-    if (c.kind === 'cash' && months <= c.seq) return { ok: false, error: 'next_payment' };
     if (await db.prepare(`SELECT 1 AS x FROM coupons WHERE client_id = ? AND kind IN ('loyal20', 'cash') AND status = 'used' AND win = ?`).bind(clientId, win.start).first()) return { ok: false, error: 'one_per_period' };
-    units = Math.round(b * (c.kind === 'cash' ? cashPct(c.seq) : LOYAL.pct) / 100);
+    if (c.kind === 'cash') {
+      // the whole piggy bank opens at once: every step saved in earlier periods
+      const ready = ((await db.prepare(`SELECT id FROM coupons WHERE client_id = ? AND kind = 'cash' AND status = 'new' AND seq < ? ORDER BY seq`).bind(clientId, months).all<{ id: number }>()).results || []).map((r) => r.id);
+      if (!ready.length) return { ok: false, error: 'next_payment' };
+      units = Math.round(b * stackPct(ready.length) / 100);
+      const head = ready[ready.length - 1];
+      for (const id of ready) await db.prepare(`UPDATE coupons SET status = 'used', used_at = datetime('now'), win = ?, units = ? WHERE id = ? AND status = 'new'`).bind(win.start, id === head ? units : 0, id).run();
+      return { ok: true, kind: 'cash', until: win.end };
+    }
+    units = Math.round(b * LOYAL.pct / 100);
   }
   await db.prepare(`UPDATE coupons SET status = 'used', used_at = datetime('now'), win = ?, units = ? WHERE id = ? AND status = 'new'`).bind(win.start, units, c.id).run();
   return { ok: true, kind: c.kind, until: win.end };

@@ -922,9 +922,9 @@ const ico = {
   const hasArt = (m: Msg) => !!(m.tool || m.doc || m.site);
   let G: R | null = null;
   const GX = ({
-    ru: { av: 'Ваш аватар', fr: 'Рамка', frN: ['Без рамки', 'Бронза', 'Серебро', 'Золото', 'Легенда'], frAt: 'с уровня {n}', streak: '🔥 {n} дн. подряд', streakH: 'Серия: {n} дн. подряд. Заходите каждый день, чтобы не прервать.', up: '🎉 Новый уровень {n}: {name}!', upFr: 'Открыта новая рамка — выберите её в «Ваш прогресс».' },
-    ua: { av: 'Ваш аватар', fr: 'Рамка', frN: ['Без рамки', 'Бронза', 'Срібло', 'Золото', 'Легенда'], frAt: 'з рівня {n}', streak: '🔥 {n} дн. поспіль', streakH: 'Серія: {n} дн. поспіль. Заходьте щодня, щоб не перервати.', up: '🎉 Новий рівень {n}: {name}!', upFr: 'Відкрито нову рамку — оберіть її у «Ваш прогрес».' },
-    en: { av: 'Your avatar', fr: 'Frame', frN: ['No frame', 'Bronze', 'Silver', 'Gold', 'Legend'], frAt: 'from level {n}', streak: '🔥 {n}-day streak', streakH: 'Streak: {n} days in a row. Come back daily to keep it.', up: '🎉 New level {n}: {name}!', upFr: 'A new frame is open: pick it in «Your progress».' },
+    ru: { av: 'Ваш аватар', fr: 'Рамка', frN: ['Без рамки', 'Бронза', 'Серебро', 'Золото', 'Легенда'], frAt: 'с уровня {n}', streak: '🔥 {n} дн. подряд', streakH: 'Серия: {n} дн. подряд. Заходите каждый день, чтобы не прервать.', up: '🎉 Новый уровень {n}: {name}!', upFr: 'Открыта новая рамка — выберите её в «Ваш прогресс».', now: 'Сейчас у вас', nextR: 'Уровень {n} даст', gap: 'До уровня {n}: ещё {x} опыта', fast: 'Быстрее всего: {w}', fastW: { site: 'сайт +40', week: 'неделя работы +40', req: 'заявка клиента +15', friend: 'друг оплатил +200' }, quick: 'Быстрые победы', ever: 'Опыт всегда', everL: ['Каждая неделя с Vax: +40', 'Каждый опубликованный сайт: +40', 'Каждая заявка клиента: +15', 'Друг оплатил по вашей ссылке: +200 — больше всего'], st: 'Серия', stD: 'дн. подряд', stNext: 'До бонуса +{x} опыта: ещё {n} дн.', stMax: 'Бонус серии получен: +{x} опыта', path: 'Ваш путь', look: 'Аватар и рамка', pig: 'Копилка: +{p}% объёма', pigGo: 'Купоны →', maxed: 'Максимальный уровень — вы Легенда' },
+    ua: { av: 'Ваш аватар', fr: 'Рамка', frN: ['Без рамки', 'Бронза', 'Срібло', 'Золото', 'Легенда'], frAt: 'з рівня {n}', streak: '🔥 {n} дн. поспіль', streakH: 'Серія: {n} дн. поспіль. Заходьте щодня, щоб не перервати.', up: '🎉 Новий рівень {n}: {name}!', upFr: 'Відкрито нову рамку — оберіть її у «Ваш прогрес».', now: 'Зараз у вас', nextR: 'Рівень {n} дасть', gap: 'До рівня {n}: ще {x} досвіду', fast: 'Найшвидше: {w}', fastW: { site: 'сайт +40', week: 'тиждень роботи +40', req: 'заявка клієнта +15', friend: 'друг оплатив +200' }, quick: 'Швидкі перемоги', ever: 'Досвід завжди', everL: ['Кожен тиждень з Vax: +40', 'Кожен опублікований сайт: +40', 'Кожна заявка клієнта: +15', 'Друг оплатив за вашим посиланням: +200 — найбільше'], st: 'Серія', stD: 'дн. поспіль', stNext: 'До бонусу +{x} досвіду: ще {n} дн.', stMax: 'Бонус серії отримано: +{x} досвіду', path: 'Ваш шлях', look: 'Аватар і рамка', pig: 'Скарбничка: +{p}% обсягу', pigGo: 'Купони →', maxed: 'Максимальний рівень — ви Легенда' },
+    en: { av: 'Your avatar', fr: 'Frame', frN: ['No frame', 'Bronze', 'Silver', 'Gold', 'Legend'], frAt: 'from level {n}', streak: '🔥 {n}-day streak', streakH: 'Streak: {n} days in a row. Come back daily to keep it.', up: '🎉 New level {n}: {name}!', upFr: 'A new frame is open: pick it in «Your progress».', now: 'You have now', nextR: 'Level {n} gives', gap: 'To level {n}: {x} more experience', fast: 'Fastest: {w}', fastW: { site: 'a site +40', week: 'a week of work +40', req: 'a client request +15', friend: 'a friend paid +200' }, quick: 'Quick wins', ever: 'Experience, always', everL: ['Every week with Vax: +40', 'Every published site: +40', 'Every client request: +15', 'A friend paid by your link: +200, the most'], st: 'Streak', stD: 'days in a row', stNext: 'Bonus +{x} experience in {n} more days', stMax: 'Streak bonus earned: +{x} experience', path: 'Your path', look: 'Avatar and frame', pig: 'Piggy bank: +{p}% volume', pigGo: 'Coupons →', maxed: 'Top level: you are a Legend' },
   } as Record<string, any>)[lang];
   const AVS = ['🦝', '🦊', '🐼', '🐯', '🦁', '🐨', '🐸', '🦉', '🐙', '🦄', '🐝', '🐳', '🚀', '⚡', '🌿', '💎'];
   const FR_AT = [1, 3, 5, 7, 9];
@@ -940,37 +940,77 @@ const ico = {
     b.innerHTML = `<i><b>${G.av?.a || G.level}</b></i><span><strong>${T.game.names[G.level - 1]} · ${G.level}</strong><small>${G.streak ? GX.streak.replace('{n}', String(G.streak)) : `${G.xp} ${T.game.xp}`}</small></span>`;
     // A level-up is celebrated once per browser.
     try { const seen = +(localStorage.getItem('vx_lv_seen') || 0); if (seen && G.level > seen) { toast(`${GX.up.replace('{n}', String(G.level)).replace('{name}', T.game.names[G.level - 1])} ${T.game.rw[G.level - 1] && T.game.rw[G.level - 1] !== '—' ? T.game.rw[G.level - 1] + '. ' : ''}${FR_AT.includes(G.level) ? GX.upFr : ''}`); b.classList.add('lvup'); } localStorage.setItem('vx_lv_seen', String(G.level)); } catch { /* private mode */ }
+    // 08.12 (Dmitry: «окно прогресса выглядит сыро и не мотивирует»): one clear path — what you have now, what the next
+    // level gives, exactly how much is left and the fastest way there; a streak with a bonus; quick wins with their XP;
+    // the piggy bank; the money for friends. Avatar and frame are folded below: they are a nice extra, not the point.
     b.onclick = () => {
-      const box = el('div', 'gpanel');
-      box.append(el('p', 'hint', T.game.why));
-      if (G!.streak) box.append(el('p', 'gstreak', GX.streakH.replace('{n}', String(G!.streak))));
-      // Avatar and frame: chosen here, shown in the corner of the workspace.
-      const save = async (a: string, f: number) => { G!.av = { a, f }; drawGame(); paintAv(); if (S.signed) await post('/api/ws/avatar', { a, f }); };
+      const g = G!, box = el('div', 'gpanel gp2'), fill = (t: string, d: R) => Object.keys(d).reduce((x, k) => x.split('{' + k + '}').join(String(d[k])), t);
+      const rw = (i: number) => (T.game.rw[i] && T.game.rw[i] !== '—' ? T.game.rw[i] : '');
+      const frameAt = FR_AT.indexOf(g.level + 1);
+      // hero: the ring, the name, the experience
+      const hero = el('div', 'ghero'), ring = el('div', 'gring fr' + (g.av?.f ?? 0)); ring.style.setProperty('--p', String(pct));
+      ring.append(el('b', '', g.av?.a || String(g.level)), el('small', '', String(g.level)));
+      const hx = el('div'); hx.append(el('strong', '', `${T.game.names[g.level - 1]}`), el('span', 'gxp', g.to ? `${g.xp} / ${g.to} ${T.game.xp}` : `${g.xp} ${T.game.xp}`));
+      if (g.to) {
+        const left = g.to - g.xp, ways: string[] = [];
+        if (!g.done?.site || (g.pages ?? 0) < 10) ways.push(GX.fastW.site);
+        ways.push(GX.fastW.week); if (left > 60) ways.push(GX.fastW.friend); else ways.push(GX.fastW.req);
+        hx.append(el('span', 'ggap', fill(GX.gap, { n: g.level + 1, x: left })), el('small', 'hint', fill(GX.fast, { w: ways.slice(0, 3).join(' · ') })));
+      } else hx.append(el('span', 'ggap', GX.maxed));
+      hero.append(ring, hx); box.append(hero);
+      // the reward now → next
+      const rr = el('div', 'grw');
+      const curR = [...T.game.rw.slice(0, g.level)].reverse().find((x: string) => x && x !== '—') || '—';
+      const a1 = el('div', 'grw1'); a1.append(el('small', '', GX.now), el('b', '', curR)); rr.append(a1);
+      if (g.to) { const a2 = el('div', 'grw2'); a2.append(el('small', '', fill(GX.nextR, { n: g.level + 1 })), el('b', '', [rw(g.level), frameAt > 0 ? '🖼 ' + GX.frN[frameAt] : ''].filter(Boolean).join(' + ') || '★')); rr.append(a2); }
+      box.append(rr);
+      // the streak: 7 and 30 days give bonus experience (server: progress())
+      const st = Number(g.streak || 0), goal = st < 7 ? 7 : 30, bonus = goal === 7 ? 50 : 150;
+      const sc = el('div', 'gst'); const dots = el('div', 'gdots');
+      for (let i = 0; i < 7; i++) dots.append(el('i', i < Math.min(st, 7) ? 'on' : ''));
+      sc.append(el('b', '', `🔥 ${st}`), el('span', '', `${GX.st}: ${st} ${GX.stD}`), dots, el('small', 'hint', st >= 30 ? fill(GX.stMax, { x: 200 }) : fill(GX.stNext, { x: bonus, n: goal - st })));
+      box.append(sc);
+      // quick wins: the one-time steps not done yet, with their experience and a button that starts them
+      const todo = Object.keys(T.game.steps).filter((k) => !g.done?.[k]);
+      if (todo.length) {
+        box.append(el('h4', '', GX.quick));
+        const XPK: R = { result: 50, memory: 30, site: 100, request: 100, partner: 50, team: 50 };
+        for (const k of todo) {
+          const row = el('div', 'gstep');
+          row.append(el('span', '', T.game.steps[k]), el('em', 'gpill', '+' + XPK[k]));
+          if (T.game.go[k]) row.append(btn('pri sm', '→', () => { $<HTMLDialogElement>('[data-pick]').close(); ask(T.game.go[k]); }));
+          if (k === 'memory') row.append(btn('pri sm', '→', () => { $<HTMLDialogElement>('[data-pick]').close(); openProf('memory'); }));
+          box.append(row);
+        }
+      }
+      const ev = el('div', 'gever'); ev.append(el('h4', '', GX.ever)); for (const t of GX.everL) ev.append(el('small', '', '＋ ' + t)); box.append(ev);
+      // the path: ten levels, rewards on the way, you are here
+      box.append(el('h4', '', GX.path));
+      const lad = el('div', 'gpath');
+      T.game.names.forEach((n: string, i: number) => {
+        const lv = i + 1, r = el('div', 'gnode' + (lv === g.level ? ' cur' : lv < g.level ? ' ok' : ''));
+        const fi = FR_AT.indexOf(lv);
+        r.append(el('i', '', lv < g.level ? '✓' : String(lv)), el('b', '', n), el('small', '', [rw(i), fi > 0 ? '🖼 ' + GX.frN[fi] : ''].filter(Boolean).join(' · ')));
+        lad.append(r);
+      });
+      box.append(lad);
+      requestAnimationFrame(() => { const c = lad.querySelector<HTMLElement>('.cur'); if (c) lad.scrollLeft = c.offsetLeft - lad.offsetLeft - (lad.clientWidth - c.offsetWidth) / 2; });
+      // money and the piggy bank
+      const m = el('div', 'gmoney'); m.append(el('span', '', T.game.money), btn('pri sm', T.game.moneyGo, () => { $<HTMLDialogElement>('[data-pick]').close(); $<HTMLButtonElement>('[data-earn]').click(); })); box.append(m);
+      // avatar and frame, folded
+      const det = document.createElement('details'); det.className = 'glook'; const sm = document.createElement('summary'); sm.textContent = GX.look; det.append(sm);
+      const save = async (a: string, f: number) => { g.av = { a, f }; drawGame(); paintAv(); if (S.signed) await post('/api/ws/avatar', { a, f }); };
       const avBox = el('div', 'gav');
       const paintAv = () => {
         avBox.replaceChildren(el('b', '', GX.av));
         const grid = el('div', 'gavg');
-        for (const a of AVS) { const x = btn('gava' + (G!.av?.a === a ? ' on' : ''), a, () => save(G!.av?.a === a ? '' : a, G!.av?.f ?? 0)); grid.append(x); }
+        for (const a of AVS) { const x = btn('gava' + (g.av?.a === a ? ' on' : ''), a, () => save(g.av?.a === a ? '' : a, g.av?.f ?? 0)); grid.append(x); }
         avBox.append(grid, el('b', '', GX.fr));
         const fr = el('div', 'gfr');
-        GX.frN.forEach((n: string, i: number) => { const open = i <= (G!.frames ?? 0); const x = btn('gfrb fr' + i + ((G!.av?.f ?? 0) === i ? ' on' : '') + (open ? '' : ' lock'), '', () => { if (open) save(G!.av?.a || '', i); }); x.append(el('i', '', G!.av?.a || '★'), el('small', '', open ? n : '🔒 ' + GX.frAt.replace('{n}', String(FR_AT[i])))); fr.append(x); });
+        GX.frN.forEach((n: string, i: number) => { const open = i <= (g.frames ?? 0); const x = btn('gfrb fr' + i + ((g.av?.f ?? 0) === i ? ' on' : '') + (open ? '' : ' lock'), '', () => { if (open) save(g.av?.a || '', i); }); x.append(el('i', '', g.av?.a || '★'), el('small', '', open ? n : '🔒 ' + GX.frAt.replace('{n}', String(FR_AT[i])))); fr.append(x); });
         avBox.append(fr);
       };
-      paintAv(); box.append(avBox);
-      const bar = el('div', 'meter'); const f = el('i'); f.style.width = pct + '%'; bar.append(f); box.append(bar);
-      for (const k of Object.keys(T.game.steps)) {
-        const done = !!G!.done?.[k], row = el('div', 'gstep' + (done ? ' ok' : ''));
-        row.append(el('span', '', (done ? '✓ ' : '○ ') + T.game.steps[k]));
-        if (!done && T.game.go[k]) row.append(btn('sec sm', '→', () => { $<HTMLDialogElement>('[data-pick]').close(); ask(T.game.go[k]); }));
-        if (!done && k === 'memory') row.append(btn('sec sm', '→', () => { $<HTMLDialogElement>('[data-pick]').close(); openProf('memory'); }));
-        box.append(row);
-      }
-      box.append(el('p', 'hint', T.game.more));
-      // The ladder: what each level gives; the current one highlighted.
-      const lad = el('div', 'glad');
-      T.game.names.forEach((n: string, i: number) => { if (!T.game.rw[i] || T.game.rw[i] === '—') return; const r = el('div', 'grow' + (i + 1 === G!.level ? ' cur' : i + 1 < G!.level ? ' ok' : '')); r.append(el('b', '', `${i + 1} · ${n}`), el('span', '', T.game.rw[i])); lad.append(r); });
-      box.append(lad);
-      const m = el('div', 'gmoney'); m.append(el('span', '', T.game.money), btn('sec sm', T.game.moneyGo, () => { $<HTMLDialogElement>('[data-pick]').close(); $<HTMLButtonElement>('[data-earn]').click(); })); box.append(m);
+      paintAv(); det.append(avBox); box.append(det);
       box.append(btn('lnk', T.game.hide, () => { try { localStorage.setItem('vx_game', '0'); } catch { /* */ } $<HTMLDialogElement>('[data-pick]').close(); drawGame(); }));
       $('[data-pick-h]').textContent = `${T.game.h} · ${T.game.lv} ${G!.level}`;
       $('[data-pick-body]').replaceChildren(box); $<HTMLDialogElement>('[data-pick]').showModal();
@@ -1505,7 +1545,7 @@ const ico = {
   function appView(m: Msg) {
     const AT = ({ ru: { full: '⛶ На весь экран', dl: '⬇ Скачать', code: '</> Код', run: '▶ Запустить', save: 'Сохранить', saved: 'Сохранено', again: '↻ Заново', ask: 'Улучшить', askQ: 'Улучши игру/приложение «{t}»: ' }, ua: { full: '⛶ На весь екран', dl: '⬇ Завантажити', code: '</> Код', run: '▶ Запустити', save: 'Зберегти', saved: 'Збережено', again: '↻ Заново', ask: 'Покращити', askQ: 'Покращ гру/застосунок «{t}»: ' }, en: { full: '⛶ Full screen', dl: '⬇ Download', code: '</> Code', run: '▶ Run', save: 'Save', saved: 'Saved', again: '↻ Restart', ask: 'Improve', askQ: 'Improve the game/app “{t}”: ' } } as Record<string, Record<string, string>>)[lang] || {};
     const box = el('div', 'appv'), bar = el('div', 'tbar'), f = el('iframe', 'appf') as HTMLIFrameElement, area = el('textarea', 'src') as HTMLTextAreaElement;
-    f.setAttribute('sandbox', 'allow-scripts allow-pointer-lock'); f.setAttribute('allow', 'fullscreen; autoplay'); f.title = m.doc!.title;
+    f.setAttribute('sandbox', 'allow-scripts allow-pointer-lock allow-popups allow-popups-to-escape-sandbox'); f.setAttribute('allow', 'fullscreen; autoplay'); f.title = m.doc!.title;
     // Audit (27.11, real browser runs): a closed HTML can still crash on start. The page reports its own errors; on the
     // first one Vax says so and fixes it once by itself (the newest result only), otherwise a «Fix» button stays.
     const GUARD = '<scr' + 'ipt>(function(){var s=0;function r(m){if(s++>2)return;try{parent.postMessage({vxAppErr:String(m).slice(0,240)},"*")}catch(e){}}addEventListener("error",function(e){r(e.message||e.error)});addEventListener("unhandledrejection",function(e){r(e.reason)})})()</scr' + 'ipt>';
@@ -2542,9 +2582,9 @@ const ico = {
   // v2 07.12 (Dmitry): clips and everything else are part of the plan; coupons are earned by actions that bring money in:
   // staying (a coupon every paid month from the 3rd) and friends who pay (worker/coupons.ts).
   const CPT = (({
-    ru: { h: '🎟 Купоны и бонусы', none: 'Купонов пока нет — вот как их получить:', on: 'Активировать', armed: 'Включён — следующий ролик бесплатно', until: 'до', cash: 'Кэшбэк за оплату: +{p}% к объёму', cashD: 'Бонус за продление: включается в следующем оплаченном периоде. Один за период.', cashWait: 'Включится после следующей оплаты', loyal: '+{p}% к объёму тарифа', loyalD: 'На текущий оплаченный период. Один такой купон за период.', friend: 'Друг оплатил: +{p}% к объёму', friendD: 'На текущий оплаченный период. Можно включать вместе с другими.', friendFree: 'Друг оплатил: ролик в подарок', friendFreeD: 'Ролик 8 секунд со звуком — бесплатно.', ok: 'Готово: купон включён, объём уже больше.', okClip: 'Готово: следующий ролик снимется бесплатно.', err: { no_plan: 'Этот купон работает с платным тарифом.', one_per_period: 'В этом периоде такой купон уже включён. Следующий можно включить в новом периоде.', expired_period: 'Оплаченный период закончился — продлите тариф, и купон можно включить.', used: 'Этот купон уже использован.', not_found: 'Купон не найден.', next_payment: 'Кэшбэк включается после следующей оплаты — это бонус за продление.' }, how: 'Как получить', g1: 'Кэшбэк за каждую оплату: купон +10% к объёму, а с {n}-й оплаты +20%. Включается в следующем оплаченном периоде — так продление выгоднее. Хранится 3 месяца.', prog: 'Оплачено месяцев: {m} — до кэшбэка +20% осталось {r}', progDone: 'Оплачено месяцев: {m} — кэшбэк +20% за каждую оплату', g2: 'Купон «Друг оплатил» — за каждого друга, который пришёл по вашей ссылке и оплатил любой тариф: на платном тарифе +{p}% к объёму, на бесплатном — ролик со звуком. Приходит через 14 дней после оплаты друга, до 12 в год.', link: 'Ваша ссылка', copy: 'Копировать', copied: 'Ссылка скопирована', fr: 'Пришли по ссылке: {i} · ждут 14 дней: {w} · купонов за друзей: {c}', g3: 'Без купонов, автоматически: уровни и достижения дают до +10% объёма.', g4: 'Всё на платформе входит в тариф: ответы, документы, сайты, картинки и ролики. Каждое действие тратит свою долю объёма, купоны её добавляют.', info: 'Подробнее о правилах', rules: 'Купон на объём добавляет долю месячного объёма вашего тарифа до конца текущего оплаченного периода; неиспользованное сгорает вместе с периодом, поэтому включайте его, когда работы много. Кэшбэк-купон — один за период, хранится 3 месяца; купоны «Друг оплатил» можно складывать, они хранятся 12 месяцев. Если оплату вернули, кэшбэк за неё гаснет. Если друг вернул деньги, его купон гаснет. Пригласить самого себя нельзя (та же почта, телефон, сайт, устройство или сеть). Купоны не обмениваются на деньги. Партнёры получают за друзей деньги по правилам партнёрки, а не купоны.', terms: 'Полные правила' },
-    ua: { h: '🎟 Купони та бонуси', none: 'Купонів поки немає — ось як їх отримати:', on: 'Активувати', armed: 'Увімкнено — наступний ролик безкоштовно', until: 'до', cash: 'Кешбек за оплату: +{p}% до обсягу', cashD: 'Бонус за продовження: вмикається в наступному оплаченому періоді. Один за період.', cashWait: 'Увімкнеться після наступної оплати', loyal: '+{p}% до обсягу тарифу', loyalD: 'На поточний оплачений період. Один такий купон за період.', friend: 'Друг оплатив: +{p}% до обсягу', friendD: 'На поточний оплачений період. Можна вмикати разом з іншими.', friendFree: 'Друг оплатив: ролик у подарунок', friendFreeD: 'Ролик 8 секунд зі звуком — безкоштовно.', ok: 'Готово: купон увімкнено, обсяг уже більший.', okClip: 'Готово: наступний ролик буде безкоштовним.', err: { no_plan: 'Цей купон працює з платним тарифом.', one_per_period: 'У цьому періоді такий купон уже увімкнено. Наступний можна увімкнути в новому періоді.', expired_period: 'Оплачений період закінчився — продовжте тариф, і купон можна увімкнути.', used: 'Цей купон уже використано.', not_found: 'Купон не знайдено.', next_payment: 'Кешбек вмикається після наступної оплати — це бонус за продовження.' }, how: 'Як отримати', g1: 'Кешбек за кожну оплату: купон +10% до обсягу, а з {n}-ї оплати +20%. Вмикається в наступному оплаченому періоді — так продовження вигідніше. Зберігається 3 місяці.', prog: 'Оплачено місяців: {m} — до кешбеку +20% залишилось {r}', progDone: 'Оплачено місяців: {m} — кешбек +20% за кожну оплату', g2: 'Купон «Друг оплатив» — за кожного друга, який прийшов за вашим посиланням і оплатив будь-який тариф: на платному тарифі +{p}% до обсягу, на безкоштовному — ролик зі звуком. Приходить через 14 днів після оплати друга, до 12 на рік.', link: 'Ваше посилання', copy: 'Копіювати', copied: 'Посилання скопійовано', fr: 'Прийшли за посиланням: {i} · чекають 14 днів: {w} · купонів за друзів: {c}', g3: 'Без купонів, автоматично: рівні й досягнення дають до +10% обсягу.', g4: 'Усе на платформі входить у тариф: відповіді, документи, сайти, зображення й ролики. Кожна дія витрачає свою частку обсягу, купони її додають.', info: 'Докладніше про правила', rules: 'Купон на обсяг додає частку місячного обсягу вашого тарифу до кінця поточного оплаченого періоду; невикористане згорає разом із періодом, тож вмикайте його, коли роботи багато. Кешбек-купон — один за період, зберігається 3 місяці; купони «Друг оплатив» можна додавати, вони зберігаються 12 місяців. Якщо оплату повернули, кешбек за неї гасне. Якщо друг повернув гроші, його купон гасне. Запросити самого себе не можна (та сама пошта, телефон, сайт, пристрій або мережа). Купони не обмінюються на гроші. Партнери отримують за друзів гроші за правилами партнерки, а не купони.', terms: 'Повні правила' },
-  } as Record<string, any>)[lang]) || { h: '🎟 Coupons and bonuses', none: 'No coupons yet. Here is how to get them:', on: 'Activate', armed: 'On: your next clip is free', until: 'until', cash: 'Cashback for a payment: +{p}% volume', cashD: 'A reward for renewing: it goes on in your next paid period. One per period.', cashWait: 'Unlocks after your next payment', loyal: '+{p}% plan volume', loyalD: 'For the current paid period. One of these per period.', friend: 'Friend paid: +{p}% volume', friendD: 'For the current paid period. Can be combined with others.', friendFree: 'Friend paid: a free clip', friendFreeD: 'An 8-second clip with sound, free.', ok: 'Done: the coupon is on and your volume is bigger.', okClip: 'Done: your next clip is free.', err: { no_plan: 'This coupon works with a paid plan.', one_per_period: 'One of these is already on in this period. The next one can go on in a new period.', expired_period: 'The paid period is over: renew the plan and turn the coupon on.', used: 'This coupon is already used.', not_found: 'Coupon not found.', next_payment: 'Cashback goes on after your next payment: it is the reward for renewing.' }, how: 'How to get them', g1: 'Cashback for every payment: a +10% volume coupon, +20% from your {n}rd payment. It goes on in your next paid period, so renewing pays off. Kept 3 months.', prog: 'Paid months: {m}: {r} more to +20% cashback', progDone: 'Paid months: {m}: +20% cashback for every payment', g2: 'A «Friend paid» coupon for every friend who came by your link and paid for any plan: +{p}% volume on a paid plan, a clip with sound on the Free plan. It arrives 14 days after the friend pays, up to 12 a year.', link: 'Your link', copy: 'Copy', copied: 'Link copied', fr: 'Came by your link: {i} · waiting 14 days: {w} · coupons for friends: {c}', g3: 'Automatic, no coupon needed: levels and achievements add up to +10% volume.', g4: 'Everything on the platform is part of your plan: answers, documents, websites, images and clips. Each action uses its share of the volume; coupons add to it.', info: 'More about the rules', rules: 'A volume coupon adds a share of your plan\'s monthly volume until the end of the current paid period; what is unused ends with the period, so turn it on when you have a lot of work. A cashback coupon is one per period and kept 3 months; «Friend paid» coupons can be combined and are kept 12 months. If a payment is refunded, its cashback goes out. If a friend gets a refund, that coupon goes out. You cannot invite yourself (same email, phone, site, device or network). Coupons are never paid out as money. Partners get money for referrals under the partner rules, not coupons.', terms: 'Full rules' };
+    ru: { h: '🎟 Купоны и бонусы', none: 'Купонов пока нет — вот как их получить:', on: 'Активировать', armed: 'Включён — следующий ролик бесплатно', until: 'до', cash: 'Копилка: +{p}% к объёму', cashD: 'Растёт, пока вы платите без перерыва и не включаете её. Следующая оплата → +{q}%.', cashWait: 'Откроется после следующей оплаты: сейчас +{q}%', loyal: '+{p}% к объёму тарифа', loyalD: 'На текущий оплаченный период. Один такой купон за период.', friend: 'Друг оплатил: +{p}% к объёму', friendD: 'На текущий оплаченный период. Можно включать вместе с другими.', friendFree: 'Друг оплатил: ролик в подарок', friendFreeD: 'Ролик 8 секунд со звуком — бесплатно.', ok: 'Готово: купон включён, объём уже больше.', okClip: 'Готово: следующий ролик снимется бесплатно.', err: { no_plan: 'Этот купон работает с платным тарифом.', one_per_period: 'В этом периоде такой купон уже включён. Следующий можно включить в новом периоде.', expired_period: 'Оплаченный период закончился — продлите тариф, и купон можно включить.', used: 'Этот купон уже использован.', not_found: 'Купон не найден.', next_payment: 'Копилка открывается после следующей оплаты — это бонус за продление.' }, how: 'Как получить', g1: 'Копилка за каждую оплату: 1 месяц — +5%, 2 подряд — +10%, 3 — +20%, 6 — +25%, 12 — +30% к объёму. Не включаете — растёт; включили — начинается снова с 5%. Перерыв в оплате — копилка сгорает.', prog: 'Копилка: +{p}% · после следующей оплаты +{q}%', progDone: 'Копилка на максимуме: +30%', g2: 'Купон «Друг оплатил» — за каждого друга, который пришёл по вашей ссылке и оплатил любой тариф: на платном тарифе +{p}% к объёму, на бесплатном — ролик со звуком. Приходит через 14 дней после оплаты друга, до 12 в год.', link: 'Ваша ссылка', copy: 'Копировать', copied: 'Ссылка скопирована', fr: 'Пришли по ссылке: {i} · ждут 14 дней: {w} · купонов за друзей: {c}', g3: 'Без купонов, автоматически: уровни и достижения дают до +10% объёма.', g4: 'Всё на платформе входит в тариф: ответы, документы, сайты, картинки и ролики. Каждое действие тратит свою долю объёма, купоны её добавляют.', info: 'Подробнее о правилах', rules: 'Купон на объём добавляет долю месячного объёма вашего тарифа до конца текущего оплаченного периода; неиспользованное сгорает вместе с периодом, поэтому включайте его, когда работы много. Копилка открывается целиком, один раз за период, и растёт, пока оплаты идут без перерыва; купоны «Друг оплатил» можно складывать, они хранятся 12 месяцев. Если оплату вернули, её шаг копилки гаснет. Если друг вернул деньги, его купон гаснет. Пригласить самого себя нельзя (та же почта, телефон, сайт, устройство или сеть). Купоны не обмениваются на деньги. Партнёры получают за друзей деньги по правилам партнёрки, а не купоны.', terms: 'Полные правила' },
+    ua: { h: '🎟 Купони та бонуси', none: 'Купонів поки немає — ось як їх отримати:', on: 'Активувати', armed: 'Увімкнено — наступний ролик безкоштовно', until: 'до', cash: 'Скарбничка: +{p}% до обсягу', cashD: 'Росте, поки ви платите без перерви й не вмикаєте її. Наступна оплата → +{q}%.', cashWait: 'Відкриється після наступної оплати: зараз +{q}%', loyal: '+{p}% до обсягу тарифу', loyalD: 'На поточний оплачений період. Один такий купон за період.', friend: 'Друг оплатив: +{p}% до обсягу', friendD: 'На поточний оплачений період. Можна вмикати разом з іншими.', friendFree: 'Друг оплатив: ролик у подарунок', friendFreeD: 'Ролик 8 секунд зі звуком — безкоштовно.', ok: 'Готово: купон увімкнено, обсяг уже більший.', okClip: 'Готово: наступний ролик буде безкоштовним.', err: { no_plan: 'Цей купон працює з платним тарифом.', one_per_period: 'У цьому періоді такий купон уже увімкнено. Наступний можна увімкнути в новому періоді.', expired_period: 'Оплачений період закінчився — продовжте тариф, і купон можна увімкнути.', used: 'Цей купон уже використано.', not_found: 'Купон не знайдено.', next_payment: 'Скарбничка відкривається після наступної оплати — це бонус за продовження.' }, how: 'Як отримати', g1: 'Скарбничка за кожну оплату: 1 місяць — +5%, 2 поспіль — +10%, 3 — +20%, 6 — +25%, 12 — +30% до обсягу. Не вмикаєте — росте; увімкнули — починається знову з 5%. Перерва в оплаті — скарбничка згорає.', prog: 'Скарбничка: +{p}% · після наступної оплати +{q}%', progDone: 'Скарбничка на максимумі: +30%', g2: 'Купон «Друг оплатив» — за кожного друга, який прийшов за вашим посиланням і оплатив будь-який тариф: на платному тарифі +{p}% до обсягу, на безкоштовному — ролик зі звуком. Приходить через 14 днів після оплати друга, до 12 на рік.', link: 'Ваше посилання', copy: 'Копіювати', copied: 'Посилання скопійовано', fr: 'Прийшли за посиланням: {i} · чекають 14 днів: {w} · купонів за друзів: {c}', g3: 'Без купонів, автоматично: рівні й досягнення дають до +10% обсягу.', g4: 'Усе на платформі входить у тариф: відповіді, документи, сайти, зображення й ролики. Кожна дія витрачає свою частку обсягу, купони її додають.', info: 'Докладніше про правила', rules: 'Купон на обсяг додає частку місячного обсягу вашого тарифу до кінця поточного оплаченого періоду; невикористане згорає разом із періодом, тож вмикайте його, коли роботи багато. Кешбек-купон — один за період, зберігається 3 місяці; купони «Друг оплатив» можна додавати, вони зберігаються 12 місяців. Якщо оплату повернули, кешбек за неї гасне. Якщо друг повернув гроші, його купон гасне. Запросити самого себе не можна (та сама пошта, телефон, сайт, пристрій або мережа). Купони не обмінюються на гроші. Партнери отримують за друзів гроші за правилами партнерки, а не купони.', terms: 'Повні правила' },
+  } as Record<string, any>)[lang]) || { h: '🎟 Coupons and bonuses', none: 'No coupons yet. Here is how to get them:', on: 'Activate', armed: 'On: your next clip is free', until: 'until', cash: 'Piggy bank: +{p}% volume', cashD: 'It grows while you pay without a break and keep it. Next payment → +{q}%.', cashWait: 'Opens after your next payment: now +{q}%', loyal: '+{p}% plan volume', loyalD: 'For the current paid period. One of these per period.', friend: 'Friend paid: +{p}% volume', friendD: 'For the current paid period. Can be combined with others.', friendFree: 'Friend paid: a free clip', friendFreeD: 'An 8-second clip with sound, free.', ok: 'Done: the coupon is on and your volume is bigger.', okClip: 'Done: your next clip is free.', err: { no_plan: 'This coupon works with a paid plan.', one_per_period: 'One of these is already on in this period. The next one can go on in a new period.', expired_period: 'The paid period is over: renew the plan and turn the coupon on.', used: 'This coupon is already used.', not_found: 'Coupon not found.', next_payment: 'The piggy bank opens after your next payment: it is the reward for renewing.' }, how: 'How to get them', g1: 'A piggy bank for every payment: 1 month +5%, 2 in a row +10%, 3 +20%, 6 +25%, 12 +30% volume. Keep it and it grows; use it and it starts again at 5%. A break in payments empties it.', prog: 'Piggy bank: +{p}% · after the next payment +{q}%', progDone: 'The piggy bank is full: +30%', g2: 'A «Friend paid» coupon for every friend who came by your link and paid for any plan: +{p}% volume on a paid plan, a clip with sound on the Free plan. It arrives 14 days after the friend pays, up to 12 a year.', link: 'Your link', copy: 'Copy', copied: 'Link copied', fr: 'Came by your link: {i} · waiting 14 days: {w} · coupons for friends: {c}', g3: 'Automatic, no coupon needed: levels and achievements add up to +10% volume.', g4: 'Everything on the platform is part of your plan: answers, documents, websites, images and clips. Each action uses its share of the volume; coupons add to it.', info: 'More about the rules', rules: 'A volume coupon adds a share of your plan\'s monthly volume until the end of the current paid period; what is unused ends with the period, so turn it on when you have a lot of work. A cashback coupon is one per period and kept 3 months; «Friend paid» coupons can be combined and are kept 12 months. If a payment is refunded, its cashback goes out. If a friend gets a refund, that coupon goes out. You cannot invite yourself (same email, phone, site, device or network). Coupons are never paid out as money. Partners get money for referrals under the partner rules, not coupons.', terms: 'Full rules' };
   function couponsBox() {
     const sec = el('section', 'blk cpn'), list = el('div', 'cpl'), how = el('div', 'cph');
     sec.append(el('h3', '', CPT.h), list, how);
@@ -2558,10 +2598,10 @@ const ico = {
         const tx = el('div');
         const isF = c.kind === 'friend', clip = isF && (free || c.status === 'armed');
         const isC = c.kind === 'cash';
-        tx.append(el('b', '', isF ? (clip ? CPT.friendFree : fill(CPT.friend, { p: P.friend })) : isC ? fill(CPT.cash, { p: c.pct }) : fill(CPT.loyal, { p: P.loyal })), el('small', '', `${isF ? (clip ? CPT.friendFreeD : CPT.friendD) : isC ? CPT.cashD : CPT.loyalD} ${CPT.until} ${new Date(String(c.expires).replace(' ', 'T') + 'Z').toLocaleDateString(lang === 'en' ? 'en-GB' : 'uk-UA')}`));
+        tx.append(el('b', '', isF ? (clip ? CPT.friendFree : fill(CPT.friend, { p: P.friend })) : isC ? fill(CPT.cash, { p: c.ready ? c.pct : c.next }) : fill(CPT.loyal, { p: P.loyal })), el('small', '', `${isF ? (clip ? CPT.friendFreeD : CPT.friendD) : isC ? fill(CPT.cashD, { q: c.next }) : CPT.loyalD}${isC ? '' : ` ${CPT.until} ${new Date(String(c.expires).replace(' ', 'T') + 'Z').toLocaleDateString(lang === 'en' ? 'en-GB' : 'uk-UA')}`}`));
         row.append(tx);
         if (c.status === 'armed') row.append(el('small', 'ok', CPT.armed));
-        else if (isC && !c.ready) row.append(el('small', 'hint', CPT.cashWait));
+        else if (isC && !c.ready) row.append(el('small', 'hint', fill(CPT.cashWait, { q: c.next })));
         else row.append(btn('pri sm', CPT.on, async () => {
           const { d: r } = await postJ(`/api/ws/coupons/${c.id}/on`, {});
           if (r?.ok) { toast(r.kind === 'clip' ? CPT.okClip : CPT.ok); if (r.usage) { S.usage = r.usage; drawUsage(); } load(); }
@@ -2572,8 +2612,10 @@ const ico = {
       const ul = el('ul');
       const li = (t: string) => { const x = el('li', '', t); ul.append(x); return x; };
       li(fill(CPT.g1, { p: P.loyal, n }));
-      const pr = el('div', 'bar'), fl = el('i'); fl.style.width = `${Math.min(100, Math.round((m / n) * 100))}%`; pr.append(fl);
-      const pl = li(''); pl.className = 'prog'; pl.append(el('small', '', fill(m >= n ? CPT.progDone : CPT.prog, { m, n, r: Math.max(0, n - m) })), pr);
+      // 08.12: the piggy bank ladder 5 → 10 → 20 → 25 → 30%, filled up to the steps saved now
+      const pig = cs.find((c) => c.kind === 'cash' && c.status === 'new'), saved = Number(pig?.saved || 0), now = Number(pig?.pct || 0), nx = Number(pig?.next || 5);
+      const pr = el('div', 'bar'), fl = el('i'); fl.style.width = `${Math.min(100, Math.round((Math.min(saved, 12) / 12) * 100))}%`; pr.append(fl);
+      const pl = li(''); pl.className = 'prog'; pl.append(el('small', '', fill(now >= 30 ? CPT.progDone : CPT.prog, { p: now, q: nx, m, n })), pr);
       const g2 = li(fill(CPT.g2, { p: P.friend }));
       if (d.invite?.slug) {
         const url = `https://vaxogroup.com/r/${d.invite.slug}`, row = el('div', 'cpl-link');
@@ -2979,7 +3021,7 @@ const ico = {
   // Voice mode (18.11): a hands-free conversation with Vax, with the camera if wanted.
   {
     const vm = document.createElement('button'); vm.type = 'button'; vm.className = 'ib vmb';
-    vm.title = ({ ru: 'Голосовой режим: говорите с Vax голосом, можно с камерой', ua: 'Голосовий режим: говоріть з Vax голосом, можна з камерою', en: 'Voice mode: talk to Vax, camera optional' } as Record<string, string>)[lang] || 'Voice mode';
+    vm.title = ({ ru: 'Голосовой режим: голограммы, показатели и работа в реальном времени, как у Джарвиса', ua: 'Голосовий режим: голограми, показники й робота в реальному часі, як у Джарвіса', en: 'Voice mode: holograms, live numbers and real-time work, like Jarvis' } as Record<string, string>)[lang] || 'Voice mode';
     vm.setAttribute('aria-label', vm.title);
     vm.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
     mic.after(vm);
@@ -3057,16 +3099,13 @@ const ico = {
         } });
     }).catch(() => openVM());
     (window as any).__vxLive = startLive;
-    vm.onclick = () => startLive();
-    const LV = ({ ru: ['Показать камеру Vax — он видит и подсказывает вживую', 'Показать экран Vax — весь экран, окно или область'], ua: ['Показати камеру Vax — він бачить і підказує наживо', 'Показати екран Vax — увесь екран, вікно чи область'], en: ['Show Vax your camera: he sees and helps live', 'Show Vax your screen: the whole screen, a window or an area'] } as Record<string, string[]>)[lang] || ['Camera', 'Screen'];
-    const camB = document.createElement('button'); camB.type = 'button'; camB.className = 'ib vmb'; camB.title = LV[0]; camB.setAttribute('aria-label', LV[0]);
-    camB.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>';
-    camB.onclick = () => startLive('cam'); vm.after(camB);
-    if (navigator.mediaDevices && 'getDisplayMedia' in navigator.mediaDevices && !matchMedia('(pointer:coarse)').matches) {
-      const scrB = document.createElement('button'); scrB.type = 'button'; scrB.className = 'ib vmb'; scrB.title = LV[1]; scrB.setAttribute('aria-label', LV[1]);
-      scrB.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>';
-      scrB.onclick = () => startLive('screen'); camB.after(scrB);
-    }
+    // 08.12 (Dmitry): two signature modes, not three buttons for one thing. The waveform is the voice mode «like Jarvis»
+    // (holograms, numbers, the canvas, work in real time); Vax Live is the second one: camera or screen, chosen inside.
+    vm.onclick = () => openVM();
+    const LV = ({ ru: 'Vax Live: покажите камеру или экран — Vax видит и помогает вживую', ua: 'Vax Live: покажіть камеру чи екран — Vax бачить і допомагає наживо', en: 'Vax Live: show your camera or screen, Vax sees and helps live' } as Record<string, string>)[lang] || 'Vax Live';
+    const liveB = document.createElement('button'); liveB.type = 'button'; liveB.className = 'ib vmb vlb'; liveB.title = LV; liveB.setAttribute('aria-label', LV);
+    liveB.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/><circle cx="9" cy="12" r="2.2" fill="currentColor" stroke="none"/></svg>';
+    liveB.onclick = () => startLive(); vm.after(liveB);
   }
   // Voice conversation (18.11): a question asked by voice gets its answer read aloud; typing switches it off again.
   mic.addEventListener('click', () => { voiceTurn = true; });
@@ -3711,6 +3750,34 @@ const ico = {
   .wsp .game.lvup i { animation: vxpop .7s ease 3; } @keyframes vxpop { 50% { transform: scale(1.25); } }
   @media (prefers-reduced-motion: reduce) { .wsp .game.fr4 i, .wsp .game.lvup i { animation: none; } }
   .wsp .gstreak { margin: 0; padding: 8px 10px; border-radius: 10px; background: rgba(232,120,40,.12); font-size: 14px; }
+  /* 08.12: progress v2 */
+  .wsp .gp2 { display: grid; gap: 12px; }
+  .wsp .gp2 h4 { margin: 6px 0 0; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--mut); }
+  .wsp .ghero { display: grid; grid-template-columns: 92px 1fr; gap: 14px; align-items: center; padding: 14px; border-radius: 16px; background: radial-gradient(120% 140% at 0% 0%, rgba(232,176,74,.22), transparent 60%), var(--surf2); border: 1px solid var(--line); }
+  .wsp .gring { width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; position: relative; background: conic-gradient(#e8b04a calc(var(--p) * 1%), rgba(127,127,127,.18) 0); }
+  .wsp .gring::before { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: var(--bg); }
+  .wsp .gring b { position: relative; font-size: 36px; line-height: 1; }
+  .wsp .gring small { position: absolute; right: -2px; bottom: -2px; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 14px; display: grid; place-items: center; background: #e8b04a; color: #1a1205; font-weight: 800; font-size: 14px; box-shadow: 0 4px 12px rgba(232,176,74,.5); }
+  .wsp .ghero strong { display: block; font-size: 20px; }
+  .wsp .ghero .gxp { display: block; font-size: 13px; color: var(--mut); margin: 2px 0 6px; }
+  .wsp .ghero .ggap { display: block; font-weight: 600; }
+  .wsp .grw { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .wsp .grw > div { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); }
+  .wsp .grw small { display: block; font-size: 11.5px; color: var(--mut); } .wsp .grw b { font-size: 14px; }
+  .wsp .grw2 { border-style: dashed !important; background: rgba(232,176,74,.07); }
+  .wsp .gst { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; align-items: center; padding: 10px 12px; border-radius: 12px; background: linear-gradient(90deg, rgba(232,120,40,.16), rgba(232,120,40,.04)); }
+  .wsp .gst > b { grid-row: span 3; font-size: 26px; }
+  .wsp .gdots { display: flex; gap: 5px; } .wsp .gdots i { width: 16px; height: 6px; border-radius: 3px; background: rgba(127,127,127,.25); } .wsp .gdots i.on { background: linear-gradient(90deg,#ff9a3c,#ffcf5c); }
+  .wsp .gp2 .gstep { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+  .wsp .gpill { font-style: normal; font-weight: 700; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: rgba(232,176,74,.18); color: #b07a12; }
+  .wsp .gever { display: grid; gap: 3px; } .wsp .gever small { color: var(--mut); }
+  .wsp .gpath { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; scroll-snap-type: x proximity; }
+  .wsp .gnode { flex: 0 0 120px; scroll-snap-align: center; display: grid; gap: 3px; justify-items: start; padding: 10px; border-radius: 12px; border: 1px solid var(--line); opacity: .7; }
+  .wsp .gnode i { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 12px; background: rgba(127,127,127,.18); }
+  .wsp .gnode b { font-size: 13px; } .wsp .gnode small { font-size: 11px; color: var(--mut); line-height: 1.25; }
+  .wsp .gnode.ok { opacity: .9; } .wsp .gnode.ok i { background: #2e9e5b; color: #fff; }
+  .wsp .gnode.cur { opacity: 1; border-color: #e8b04a; box-shadow: 0 0 0 3px rgba(232,176,74,.18); } .wsp .gnode.cur i { background: #e8b04a; color: #1a1205; }
+  .wsp .glook summary { cursor: pointer; color: var(--mut); font-size: 13px; padding: 4px 0; }
   .wsp .gav { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; }
   .wsp .gav > b { font-size: 13px; color: var(--mut); }
   .wsp .gavg { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }

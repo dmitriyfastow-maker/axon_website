@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CASH, FRIEND, LOYAL, cashPct } from '../../worker/coupons';
+import { FRIEND, LOYAL, stackPct } from '../../worker/coupons';
 import { MONTH_CAPS } from '../../worker/allowance';
 import { PLAN_PRICES } from '../../worker/referrals';
 
@@ -29,17 +29,17 @@ describe('coupons v2 economics', () => {
       expect(net(price) - price * 0.3 - ai).toBeGreaterThan(0);
     }
   });
-  it('cashback for every payment: +10% for payments 1–2, +20% from the 3rd', () => {
-    expect([1, 2, 3, 6].map(cashPct)).toEqual([CASH.pct, CASH.pct, CASH.pctFrom3, CASH.pctFrom3]);
+  it('piggy bank: 1 saved month 5%, 2 → 10%, 3 → 20%, 6 → 25%, 12 and more → 30%', () => {
+    expect([0, 1, 2, 3, 5, 6, 11, 12, 24].map(stackPct)).toEqual([0, 5, 10, 20, 20, 25, 25, 30, 30]);
   });
-  it('worst case of a renewal (partner 30% + team 10%, whole 40% volume + the +20% cashback) never goes below zero', () => {
+  it('worst case of a renewal (partner 30% + team 10%, whole 40% volume + a full 30% piggy bank) never goes below zero', () => {
     for (const p of ['lite', 'personal', 'care', 'growth', 'pro']) {
       const price = PLAN_PRICES[p], n = net(price);
-      const ai = Math.min(MONTH_CAPS[p] / 100, price * 0.4) * (1 + CASH.pctFrom3 / 100);
+      const ai = Math.min(MONTH_CAPS[p] / 100, price * 0.4) * (1 + stackPct(99) / 100);
       expect(n - price * 0.3 - n * 0.1 - ai).toBeGreaterThan(0);
     }
   });
-  it('a volume cashback costs at most ~4% of the payment (a 10% money discount would cost 10%)', () => {
-    for (const p of ['lite', 'personal', 'care', 'growth', 'pro']) expect((MONTH_CAPS[p] / 100) * CASH.pct / 100 / PLAN_PRICES[p]).toBeLessThan(0.04);
+  it('even a full piggy bank costs at most ~12% of one payment, and only if all the volume is used', () => {
+    for (const p of ['lite', 'personal', 'care', 'growth', 'pro']) expect((MONTH_CAPS[p] / 100) * stackPct(99) / 100 / PLAN_PRICES[p]).toBeLessThan(0.12);
   });
 });

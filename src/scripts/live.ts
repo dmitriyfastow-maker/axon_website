@@ -5,7 +5,8 @@
 // 2) screen sharing: the whole screen, a window, a tab, or a part of the screen picked with the mouse; 3) a docked card, so
 // the workspace stays usable while talking (it docks by itself when Vax starts work in the chat); 4) Vax can start real
 // work in the chat (do_in_chat) and open the All-seeing Eye (open_eye) — the old voice mode could act, so does this one.
-import { createVaxVideo } from './vaxvideo';
+import { createVaxLip } from './vaxlip';
+import { createVaxCore } from './vaxcore';
 import { createVaxParticles } from './vaxparticles';
 import type { HeadMode } from './vaxhead';
 
@@ -39,7 +40,7 @@ const CSS = `
 .vlive .vl-face{position:absolute;inset:8%;border-radius:50%;overflow:hidden}
 .vlive .vl-face>*{position:absolute;inset:0;width:100%!important;height:100%!important}
 .vlive .vl-face .v-vid{box-shadow:none!important}
-.vlive[data-face="holo"] .vl-face{inset:-6%;overflow:visible;border-radius:0} /* the particle raccoon draws its own disc */
+.vlive[data-face="holo"] .vl-face{inset:-6%;overflow:visible;border-radius:0}.vlive[data-face="core"] .vl-face{inset:-22%;overflow:visible;border-radius:0} /* the particle raccoon draws its own disc */
 .vlive.cam .vl-orb{position:absolute;right:16px;top:8px;width:min(24vw,118px)}
 .vlive .vl-cap{position:relative;z-index:2;min-height:3.2em;max-height:30vh;overflow:hidden;padding:0 22px;text-align:center;font-size:clamp(16px,2.3vw,21px);line-height:1.4;text-shadow:0 1px 8px #000}
 .vlive .vl-cap .u{color:#9fe7f2;font-size:.82em;display:block;margin-bottom:4px;opacity:.85}
@@ -228,7 +229,7 @@ export async function openLive(o: Opts): Promise<void> {
     if (menu) { menu.remove(); menu = null; return; }
     menu = document.createElement('div'); menu.className = 'vl-menu';
     const item = (t: string, fn: () => void) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => { menu?.remove(); menu = null; fn(); }; menu!.append(b); };
-    item(L.sAll, () => scrOn('monitor')); item(L.sWin, () => scrOn('window')); item(L.sTab, () => scrOn('browser')); item(L.sReg, () => scrOn('region'));
+    item(L.sAll, () => scrOn('monitor')); item(L.sWin, () => scrOn('window')); item(L.sTab, () => scrOn('browser')); // 08.12: «выделить область» removed — a browser cannot let you draw a region of the screen like macOS does
     if (scrStream) item(L.sStop, scrOff);
     root.append(menu);
   };
@@ -316,14 +317,15 @@ export async function openLive(o: Opts): Promise<void> {
   });
   mo.observe(document.body, { childList: true });
 
-  // ——— the look: the Core (drawn here), Live Vax (cartoon clips), the hologram (particles) ———
+  // ——— the look: the Core (vaxcore.ts, the voice-mode core), Live Vax (vaxlip.ts, lip-synced frames), the hologram (particles) ———
   type Head = { setMode(m: HeadMode): void; setLevel(x: number): void; setAnalyser(a: AnalyserNode | null): void; start(): void; destroy(): void };
   let head: Head | null = null;
   const mountFace = () => {
     head?.destroy(); head = null; faceBox.replaceChildren(); root.dataset.face = face;
     root.querySelectorAll<HTMLButtonElement>('.vl-faces [data-f]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === face)));
     try {
-      if (face === 'live') { const box = document.createElement('div'); faceBox.append(box); head = createVaxVideo(box); }
+      if (face === 'live') { const box = document.createElement('div'); faceBox.append(box); head = createVaxLip(box); }
+      if (face === 'core') { const c = document.createElement('canvas'); faceBox.append(c); head = createVaxCore(c); }
       if (face === 'holo') { const c = document.createElement('canvas'); faceBox.append(c); head = createVaxParticles(c, o.lang); }
       head?.setAnalyser(an); head?.start();
     } catch { head = null; }
@@ -345,6 +347,7 @@ export async function openLive(o: Opts): Promise<void> {
     lastMode = mode;
     const W = cv.width, c = W / 2, base = W * 0.3; // the look sits inside base (the orb is 144% of the face box)
     g.clearRect(0, 0, W, W);
+    if (face === 'core') return;
     const lv = talk ? lvOut : lvIn;
     const hue = talk ? [242, 169, 59] : think ? [170, 150, 255] : [87, 211, 230];
     const R = base * (1.25 + lv * 0.35 + Math.sin(t * 1.6) * 0.03);
@@ -359,17 +362,6 @@ export async function openLive(o: Opts): Promise<void> {
     }
     g.stroke();
     if (think) { g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(c, c, base * 1.22, t * 3, t * 3 + 1.2); g.stroke(); }
-    if (face === 'core') { // an energy core: a bright heart, orbits that tilt and speed up with the voice
-      const k = 1 + lv * 0.25 + Math.sin(t * 2) * 0.03;
-      const cg = g.createRadialGradient(c, c, 0, c, c, base * 0.9 * k);
-      cg.addColorStop(0, 'rgba(255,255,255,.95)'); cg.addColorStop(0.25, `rgba(${hue},.9)`); cg.addColorStop(0.7, `rgba(${hue},.25)`); cg.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = cg; g.beginPath(); g.arc(c, c, base * 0.9 * k, 0, Math.PI * 2); g.fill();
-      g.lineWidth = 2;
-      for (let i = 0; i < 3; i++) {
-        g.save(); g.translate(c, c); g.rotate(t * (0.6 + i * 0.35 + lv * 2) * (i % 2 ? -1 : 1) + i);
-        g.scale(1, 0.32 + i * 0.12); g.strokeStyle = `rgba(${hue},${0.55 - i * 0.12})`; g.beginPath(); g.arc(0, 0, base * (0.62 + i * 0.12), 0, Math.PI * 2); g.stroke(); g.restore();
-      }
-    }
   };
   frame();
 
