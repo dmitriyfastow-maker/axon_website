@@ -39,7 +39,7 @@ const CSS = `
 .vlive .vl-face{position:absolute;inset:8%;border-radius:50%;overflow:hidden}
 .vlive .vl-face>*{position:absolute;inset:0;width:100%!important;height:100%!important}
 .vlive .vl-face .v-vid{box-shadow:none!important}
-.vlive[data-face="holo"] .vl-face{background:radial-gradient(circle,#0d1b33,#060b16)}
+.vlive[data-face="holo"] .vl-face{inset:-6%;overflow:visible;border-radius:0} /* the particle raccoon draws its own disc */
 .vlive.cam .vl-orb{position:absolute;right:16px;top:8px;width:min(24vw,118px)}
 .vlive .vl-cap{position:relative;z-index:2;min-height:3.2em;max-height:30vh;overflow:hidden;padding:0 22px;text-align:center;font-size:clamp(16px,2.3vw,21px);line-height:1.4;text-shadow:0 1px 8px #000}
 .vlive .vl-cap .u{color:#9fe7f2;font-size:.82em;display:block;margin-bottom:4px;opacity:.85}

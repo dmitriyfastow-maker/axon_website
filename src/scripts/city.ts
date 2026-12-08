@@ -29,6 +29,8 @@ export type CityOpts = {
   memory?: (project: number) => Promise<{ text?: string } | null>;
   /** Demo city (29.11): an extra block in the district panel, e.g. "leave a request as a client"; closeCity closes the 3D city. */
   districtExtra?: (project: number, closeCity: () => void) => Node | null;
+  /** 07.12: talk to Vax right here (Live: voice, camera, screen); the call lives inside the Eye while it is open. */
+  live?: () => void;
 };
 
 // 05.12: «1 разговоров» → «1 разговор»: numbers with the right word form (ru/ua: 1 / 2–4 / 5+; en: 1 / many)
@@ -105,6 +107,7 @@ const CSS = `
 .vxc .c-now button:hover{border-color:#f2a93b}.vxc .c-now small{opacity:.75}
 .vxc .c-bar{position:absolute;left:0;right:0;height:0;background:#000;z-index:5;transition:height .9s cubic-bezier(.6,0,.2,1);pointer-events:none}.vxc .c-bar1{top:0}.vxc .c-bar2{bottom:0}
 .vxc .c-vx{position:absolute;left:50%;bottom:9vh;transform:translateX(-50%);z-index:6;color:#fff;font:600 13px Inter,sans-serif;letter-spacing:.04em;padding:8px 16px;border-radius:999px;background:rgba(0,0,0,.45);opacity:0;transition:opacity .6s;pointer-events:none}
+.vxc .c-live{background:linear-gradient(135deg,#57d3e6,#b9f3fb);color:#04222a;font-weight:700;border:0;border-radius:16px}
 .vxc .c-lbl.lock{border-style:dashed;border-color:rgba(255,214,150,.9);background:linear-gradient(180deg,rgba(60,40,10,.7),rgba(20,14,6,.7));animation:clock 2.4s ease-in-out infinite}
 @keyframes clock{50%{box-shadow:0 0 24px rgba(255,200,100,.6)}}
 .vxc .c-xp{position:absolute;left:50%;bottom:52px;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:10px;padding:8px 16px;color:inherit;font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap;max-width:94vw;overflow:hidden}
@@ -118,7 +121,7 @@ const CSS = `
 @media (max-width:760px){.vxc .c-xp{bottom:12px}.vxc .c-xpt{width:70px}}
 .vxc.clean .c-top,.vxc.clean .c-hint,.vxc.clean .c-pan,.vxc.clean .c-tip,.vxc.clean .c-guide,.vxc.clean .c-empty,.vxc.clean .c-lbl,.vxc.clean .c-xp{display:none!important}
 .vxc.clean{cursor:none}.vxc.clean canvas.c-gl{cursor:none}
-.vxc.clean .c-bar{height:7vh}.vxc.clean.vxhint .c-vx{opacity:1}
+.vxc.clean .c-bar{height:0}.vxc.clean.vxhint .c-vx{opacity:1}
 @media (max-width:760px){.vxc .c-top{gap:6px;left:8px;right:8px}.vxc .c-brand,.vxc .c-reset{display:none}.vxc .c-find{min-width:0;flex:1}.vxc .c-mus{padding:9px 11px;font-size:0}.vxc .c-mus::before{content:'♪';font-size:16px}.vxc .c-x{margin-left:0}.vxc .c-view{padding:9px 10px;font-size:0}.vxc .c-view::before{content:'🎬';font-size:18px}.vxc .c-guide{bottom:auto;top:62px}}
 .vxc .c-sheet .eye{max-width:100%}
 .vxc .c-sheet .eyegrid{grid-template-columns:1fr!important}.vxc .c-sheet .eyerad{max-width:260px;margin:0 auto}
@@ -195,13 +198,13 @@ export function openCity(o: CityOpts): void {
     <div class="c-top"><div class="c-brand c-glass"><b>${t.title.replace('Vaxo', 'VAXO<i>.</i>')}</b><small>${nw(o.lang, 'proj', projects.length)} · ${nw(o.lang, 'chats', chats.length)} · ${nw(o.lang, 'res', total)}</small></div>
       <label class="c-find c-glass"><input type="search" placeholder="${t.find}" aria-label="${t.find}" title="${t.cmdHint}"></label>
       <div class="c-flt c-glass" role="group"><button type="button" data-f="all" aria-pressed="true">${t.fAll}</button><button type="button" data-f="att" aria-pressed="false">${t.fAtt}</button><button type="button" data-f="err" aria-pressed="false">${t.fErr}</button><button type="button" data-f="run" aria-pressed="false">${t.fRun}</button></div>
-      <button type="button" class="c-btn c-view" title="${t.viewT}">${t.view}</button><button type="button" class="c-btn c-glass c-reset">${t.reset}</button><button type="button" class="c-btn c-glass c-mus" aria-pressed="false"></button>
+      ${o.live ? `<button type="button" class="c-btn c-live" title="${({ ru: 'Говорите с Vax прямо в Оке: голос, камера, экран. «Что горит?», «покажи проект…», «сделай…»', ua: 'Говоріть з Vax просто в Оці: голос, камера, екран', en: 'Talk to Vax right in the Eye: voice, camera, screen' } as Record<string, string>)[o.lang] || 'Live'}">🎙 Vax Live</button>` : ''}<button type="button" class="c-btn c-view" title="${t.viewT}">${t.view}</button><button type="button" class="c-btn c-glass c-reset">${t.reset}</button><button type="button" class="c-btn c-glass c-mus" aria-pressed="false"></button>
       <button type="button" class="c-x c-glass" aria-label="×">×</button></div>
     <div class="c-hint c-glass">${t.hint}</div>
     <aside class="c-pan c-glass" hidden><div class="c-ph"><div><small class="c-kind"></small><h3 class="c-name"></h3></div><button type="button" class="c-btn c-close" aria-label="×">×</button></div><div class="c-pb"></div></aside>
     <div class="c-tip c-glass" hidden></div>
     <section class="c-guide c-glass"><button type="button" class="c-gh" aria-expanded="true">${t.gH}<span>▾</span></button><div class="c-gb"><p>${t.g1}</p><p>${t.g2}</p><p>${t.g3}</p><p>${t.g4}</p><div class="c-sec">${t.needH}</div><div class="c-now"></div></div></section>
-    <div class="c-bar c-bar1"></div><div class="c-bar c-bar2"></div><div class="c-vx">${t.viewX}</div>`;
+    <div class="c-vx">${t.viewX}</div>`;
   document.body.append(d); d.showModal();
   const $ = <E extends HTMLElement>(s: string) => d.querySelector<E>(s)!;
   const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -341,7 +344,15 @@ export function openCity(o: CityOpts): void {
   const roads: THREE.Vector3[][] = [];
   groups.forEach((g, gi) => {
     const ang = (gi / Math.max(1, N)) * Math.PI * 2 + 0.4, cx = Math.cos(ang) * R, cz = Math.sin(ang) * R;
-    const n = Math.max(1, g.list.length), cols = Math.ceil(Math.sqrt(n)), sp = 3.4, size = cols * sp + 2.4;
+    // 07.12 night (Dmitry: «мало понятно, бездушно»): a district is ONE landmark tower of its project — every chat is a
+    // floor (the oldest at the bottom), lit by its results — instead of a field of identical boxes. Only past 30 floors
+    // the oldest chats stand as small houses around the tower. So 12 projects read as 12 towers you can tell apart.
+    const FLOORS = 30, TW = 4.4, GAP = TW + 3;
+    const ord = [...g.list].sort((a, b) => a.id - b.id);
+    const stacks: (typeof chats)[] = []; for (let i = 0; i < ord.length; i += FLOORS) stacks.push(ord.slice(i, i + FLOORS));
+    if (!stacks.length) stacks.push([]);
+    const tcols = Math.ceil(Math.sqrt(stacks.length)), trows = Math.ceil(stacks.length / tcols);
+    const size = Math.max(tcols, trows) * GAP + 3;
     const plate = new THREE.Mesh(new THREE.BoxGeometry(size, 0.3, size), new THREE.MeshStandardMaterial({ color: 0xefe7d6, emissive: 0xffd9a0, emissiveIntensity: 0.08, roughness: 0.6, metalness: 0.05 }));
     plate.receiveShadow = true;
     plate.position.set(cx, 0.15, cz); plate.rotation.y = -ang; plate.userData = { kind: 'proj', pid: g.pid }; scene.add(plate); pickables.push(plate);
@@ -350,22 +361,30 @@ export function openCity(o: CityOpts): void {
     const lbl = mkLabel(`${g.pid ? '📁 ' : ''}${esc(g.name.slice(0, 40))}<small>${nw(o.lang, 'chats', g.list.length)} · ${nw(o.lang, 'res', g.list.reduce((a, c) => a + c.results, 0))}</small>`, new THREE.Vector3(cx, 0, cz), '', () => { flyTo(new THREE.Vector3(cx, 0, cz), 26); projPanel(g.pid); });
     const center = new THREE.Vector3(cx, 0, cz);
     plates.push({ pid: g.pid, mesh: plate, center, lbl });
-    let maxH = 0; const top = { x: 0, z: 0, h: 0 };
-    g.list.forEach((c, i) => {
-      const r = Math.floor(i / cols), k = i % cols;
-      const lx = (k - (cols - 1) / 2) * sp, lz = (r - (cols - 1) / 2) * sp;
-      const x = cx + lx * Math.cos(-ang) - lz * Math.sin(-ang), z = cz + lx * Math.sin(-ang) + lz * Math.cos(-ang);
-      const h = 1.4 + Math.min(8, Math.sqrt(c.msgs) * 1.3) + Math.min(3, c.results * 0.35); // grows with the work, never a wall
-      if (h > maxH) { top.x = x; top.z = z; top.h = h; }
-      maxH = Math.max(maxH, h);
+    let maxH = 0; const top = { x: cx, z: cz, h: 0 };
+    const place = (lx: number, lz: number) => [cx + lx * Math.cos(-ang) - lz * Math.sin(-ang), cz + lx * Math.sin(-ang) + lz * Math.cos(-ang)];
+    const addChat = (c: (typeof chats)[number], x: number, z: number, y0: number, w: number, h: number, floor: boolean) => {
       const lit = Math.min(0.92, 0.18 + c.results * 0.12 + c.msgs * 0.01);
-      const tex = winTex(lit, c.id); tex.repeat.set(1, Math.max(1, h / 3));
-      const mat = new THREE.MeshStandardMaterial({ color: dusk ? 0x2a3350 : 0x101826, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: c.results ? 1.4 : 0.8, metalness: 0.75, roughness: 0.22, envMapIntensity: 1.4 });
-      const m = new THREE.Mesh(new THREE.BoxGeometry(2.3, h, 2.3), mat);
-      m.position.set(x, h / 2 + 0.3, z); m.rotation.y = -ang; m.userData = { kind: 'chat', id: c.id }; m.castShadow = m.receiveShadow = true; scene.add(m); pickables.push(m);
-      { const roofLine = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2.32, 0.02, 2.32)), new THREE.LineBasicMaterial({ color: c.results ? 0xffc874 : 0x57d3e6, transparent: true, opacity: 0.9 })); roofLine.position.set(x, h + 0.31, z); roofLine.rotation.y = -ang; scene.add(roofLine); }
+      const tex = winTex(lit, c.id); tex.repeat.set(floor ? 2 : 1, Math.max(1, h / 3));
+      const mat = new THREE.MeshStandardMaterial({ color: dusk ? 0x2a3350 : 0x101826, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: c.results ? 1.5 : 0.75, metalness: 0.75, roughness: 0.22, envMapIntensity: 1.4 });
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), mat);
+      m.position.set(x, y0 + h / 2, z); m.rotation.y = -ang; m.userData = { kind: 'chat', id: c.id }; m.castShadow = m.receiveShadow = true; scene.add(m); pickables.push(m);
+      { const line = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w + 0.04, 0.02, w + 0.04)), new THREE.LineBasicMaterial({ color: c.st ? ST_COLOR[c.st] : c.results ? 0xffc874 : 0x57d3e6, transparent: true, opacity: c.st ? 1 : 0.75 })); line.position.set(x, y0 + h, z); line.rotation.y = -ang; scene.add(line); }
       buildings.push({ c, mesh: m, mat, base: mat.emissiveIntensity });
-      if (c.results || c.st) { const bcn = new THREE.Mesh(new THREE.SphereGeometry(c.st === 'err' || c.st === 'warn' ? 0.45 : 0.32, 12, 12), new THREE.MeshBasicMaterial({ color: c.st ? ST_COLOR[c.st] : c.site ? 0xf2a93b : 0x57d3e6 })); bcn.position.set(x, h + 0.75, z); bcn.userData = { blink: Math.random() * 6 }; scene.add(bcn); beacons.push(bcn); }
+      // a floor that needs attention (an error, waiting for you, at work) carries a light on its corner
+      if (c.st && c.st !== 'ok' && c.st !== 'idle' || (!floor && c.results)) { const bcn = new THREE.Mesh(new THREE.SphereGeometry(c.st === 'err' || c.st === 'warn' ? 0.42 : 0.3, 12, 12), new THREE.MeshBasicMaterial({ color: c.st ? ST_COLOR[c.st] : 0xffc874 })); const [bx, bz] = floor ? place(0, 0) : [x, z]; bcn.position.set(floor ? x + (w / 2 + 0.25) * Math.cos(-ang + Math.PI / 4) * 1.41 : bx, floor ? y0 + h / 2 : y0 + h + 0.75, floor ? z + (w / 2 + 0.25) * Math.sin(-ang + Math.PI / 4) * 1.41 : bz); bcn.userData = { blink: Math.random() * 6 }; scene.add(bcn); beacons.push(bcn); }
+    };
+    // the towers: floors stacked, slowly narrowing, a glowing seam between them (30 floors a tower, the newest tower tallest)
+    stacks.forEach((fl, ti) => {
+      const r = Math.floor(ti / tcols), q = ti % tcols;
+      const [tx, tz] = stacks.length === 1 ? [cx, cz] : place((q - (tcols - 1) / 2) * GAP, (r - (trows - 1) / 2) * GAP);
+      let y = 0.3;
+      fl.forEach((c, i) => { const fh = 0.9 + Math.min(0.9, Math.sqrt(c.msgs) * 0.12) + (c.results ? 0.25 : 0); addChat(c, tx, tz, y, TW * (1 - 0.28 * (i / FLOORS)), fh, true); y += fh + 0.06; });
+      if (!fl.length) return;
+      if (y > top.h) { top.h = y; top.x = tx; top.z = tz; }
+      maxH = Math.max(maxH, y);
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.12, 2.6, 6), new THREE.MeshBasicMaterial({ color: 0xcfd8e3 })); mast.position.set(tx, y + 1.3, tz); scene.add(mast);
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), new THREE.MeshBasicMaterial({ color: fl.some((c) => c.st === 'err') ? 0xe5484d : 0x57d3e6 })); tip.position.set(tx, y + 2.7, tz); tip.userData = { blink: Math.random() * 6 }; scene.add(tip); beacons.push(tip);
     });
     lbl.dataset.h = String(maxH);
     labels[labels.length - 1].pos.y = maxH + 2.6;
@@ -426,7 +445,9 @@ export function openCity(o: CityOpts): void {
   // people walking round the districts, drones over finished work and flying to the HQ, windows switching on and off,
   // cranes where work is going on right now, sparks over results, shooting stars at night.
   const life: ((tt: number, dt: number) => void)[] = [];
-  const hgt = (m: THREE.Mesh) => (m.geometry as THREE.BoxGeometry).parameters.height;
+  /** The top floor of every tower and every small house (one per place): where light, drones and sparks belong. */
+  const towerTops = () => { const by = new Map<string, B>(); for (const b of buildings) { const k = b.mesh.position.x.toFixed(2) + ',' + b.mesh.position.z.toFixed(2), o2 = by.get(k); if (!o2 || b.mesh.position.y > o2.mesh.position.y) by.set(k, b); } return [...by.values()].sort((a, b2) => b2.mesh.position.y - a.mesh.position.y); };
+  const hgt = (m: THREE.Mesh) => m.position.y + (m.geometry as THREE.BoxGeometry).parameters.height / 2; // the top of a house or a floor
   {
     const carGeo = new THREE.BoxGeometry(0.9, 0.36, 0.46), cabGeo = new THREE.BoxGeometry(0.45, 0.24, 0.4), lgGeo = new THREE.BoxGeometry(0.06, 0.12, 0.34);
     const CARS = [0x2b3b52, 0x6b2f3a, 0x2e5a44, 0xe3e7ee, 0xf2a93b, 0x3a3f4a];
@@ -499,23 +520,23 @@ export function openCity(o: CityOpts): void {
     const BLK = 13, MAX = weak ? 95 : 150;
     for (let bx = -MAX; bx <= MAX; bx += BLK) for (let bz = -MAX; bz <= MAX; bz += BLK) {
       for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
-        if (rnd() < 0.12) continue; // a square, a parking lot
+        if (rnd() < 0.42) continue; // a square, a parking lot (07.12: a calmer background, the project towers stand out)
         const w = 2.2 + rnd() * 3, dd = 2.2 + rnd() * 3, x = bx + 2.2 + i * 5.4 + rnd() * 0.6, z = bz + 2.2 + j * 5.4 + rnd() * 0.6, r = Math.hypot(x, z);
         if (r < 13 || r > MAX || nearPlate(x, z, 3) || nearRoad(x, z, 3.2) || nearRiver(x, z, 7)) continue;
         // low houses round the working districts, so the districts and the HQ are never hidden; taller further out
         const near = Math.max(0, 1 - r / 120);
-        lots.push({ x, z, w, d: dd, h: r < R + 12 ? 0.7 + rnd() ** 2 * 3 : Math.min(12, 0.8 + rnd() ** 2.2 * (3 + near * 11) + near * 2) });
+        lots.push({ x, z, w, d: dd, h: r < R + 12 ? 0.5 + rnd() ** 2 * 1.6 : Math.min(7, 0.6 + rnd() ** 2.2 * (2 + near * 6) + near) });
       }
     }
     // white glowing towers (and a few pale-green ones) stand out of the blue
-    const tall = lots.filter((l) => { const r = Math.hypot(l.x, l.z); return r > R + 14 && r < 100; }).sort(() => rnd() - 0.5).slice(0, weak ? 18 : 34);
+    const tall = lots.filter((l) => { const r = Math.hypot(l.x, l.z); return r > R + 14 && r < 100; }).sort(() => rnd() - 0.5).slice(0, weak ? 6 : 10);
     const tallSet = new Set(tall);
     const blue = lots.filter((l) => !tallSet.has(l));
     const box = new THREE.BoxGeometry(1, 1, 1); box.translate(0, 0.5, 0);
     const bm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0.05 });
     const im = new THREE.InstancedMesh(box, bm, blue.length);
     const M4 = new THREE.Matrix4(), col = new THREE.Color();
-    blue.forEach((l, i) => { M4.makeScale(l.w, l.h, l.d).setPosition(l.x, 0, l.z); im.setMatrixAt(i, M4); col.setHSL(0.613 + rnd() * 0.02, 0.5 + rnd() * 0.12, 0.38 + rnd() * 0.1); im.setColorAt(i, col); });
+    blue.forEach((l, i) => { M4.makeScale(l.w, l.h, l.d).setPosition(l.x, 0, l.z); im.setMatrixAt(i, M4); col.setHSL(0.6 + rnd() * 0.03, 0.22 + rnd() * 0.08, 0.13 + rnd() * 0.05); im.setColorAt(i, col); });
     im.castShadow = !weak; im.receiveShadow = true; scene.add(im);
     const whiteWin = (seed: number) => { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const x = c.getContext('2d')!; x.fillStyle = '#1c1f27'; x.fillRect(0, 0, 64, 128); let r = seed * 7919 + 13; const rr = () => ((r = (r * 9301 + 49297) % 233280) / 233280); for (let y = 2; y < 128; y += 8) { const floor = rr() < 0.9; for (let i = 2; i < 64; i += 8) if (floor && rr() < 0.88) { x.fillStyle = rr() < 0.8 ? '#fff8ea' : '#ffdca0'; x.fillRect(i, y, 6, 5); } } const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.anisotropy = 8; return tx; };
     const pillars: { m: THREE.Mesh; k: number }[] = [];
@@ -526,10 +547,10 @@ export function openCity(o: CityOpts): void {
       const green = i % 6 === 5, h = 9 + rnd() * (green ? 8 : 13), tex = whiteWin(i + 1); tex.repeat.set(Math.max(1, Math.round(Math.max(2.6, l.w) / 4)), Math.max(1, Math.round(h / 5)));
       const m = new THREE.Mesh(box, green ? new THREE.MeshStandardMaterial({ color: 0xc7dd8c, emissive: 0x9fbf5a, emissiveIntensity: 0.35, roughness: 0.4 }) : new THREE.MeshStandardMaterial({ color: 0x4a4e5a, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: dark ? 1.35 : 1.1, roughness: 0.3, metalness: 0.3 }));
       m.scale.set(Math.max(2.6, l.w), h, Math.max(2.6, l.d)); m.position.set(l.x, 0, l.z); m.castShadow = !weak; scene.add(m);
-      if (i % 2 === 0) addPillar(l.x, h, l.z, 0.55 + rnd() * 0.5, 50 + rnd() * 40);
+      // 07.12: no light pillars from the background: light rises only where the person's own work is
     });
     // pillars of light also rise from the working districts
-    buildings.filter((b) => b.c.results).slice(0, 12).forEach((b) => addPillar(b.mesh.position.x, hgt(b.mesh), b.mesh.position.z, 0.7, 70));
+    towerTops().filter((b) => b.c.results || buildings.some((x) => x.mesh.position.x === b.mesh.position.x && x.c.results)).slice(0, 12).forEach((b) => addPillar(b.mesh.position.x, hgt(b.mesh), b.mesh.position.z, 0.9, 70));
     // people on green pads along the streets and round the districts
     {
       const n = weak ? 70 : 160, padG = new THREE.CircleGeometry(0.75, 20); padG.rotateX(-Math.PI / 2);
@@ -576,7 +597,7 @@ export function openCity(o: CityOpts): void {
     }
   }
   // drones: hovering over finished work, or flying between it and the HQ
-  buildings.filter((b) => b.c.results).slice(0, 14).forEach((b, j) => {
+  towerTops().slice(0, 14).forEach((b, j) => {
     const g = new THREE.Group();
     g.add(new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 10), new THREE.MeshStandardMaterial({ color: 0xdde3ea, metalness: 0.6, roughness: 0.3 })));
     const rot = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.035, 6, 20), new THREE.MeshBasicMaterial({ color: 0x57d3e6 })); rot.rotation.x = Math.PI / 2; g.add(rot);
@@ -609,7 +630,7 @@ export function openCity(o: CityOpts): void {
     life.push((tt) => { arm.rotation.y = Math.sin(tt * 0.3 + j) * 1.3; hook.scale.y = 1 + Math.sin(tt * 0.7 + j) * 0.4; (lamp.material as THREE.MeshBasicMaterial).color.setHex(Math.sin(tt * 4 + j) > 0 ? 0xff3b3b : 0x400000); });
   });
   // sparks over finished work
-  { const sparks: { m: THREE.Mesh; v: THREE.Vector3; l: number }[] = [], sg = new THREE.SphereGeometry(0.09, 6, 6), lit = buildings.filter((b) => b.c.results); let acc = 0;
+  { const sparks: { m: THREE.Mesh; v: THREE.Vector3; l: number }[] = [], sg = new THREE.SphereGeometry(0.09, 6, 6), lit = towerTops(); let acc = 0;
     life.push((_tt, dt) => {
       acc += dt;
       if (acc > 2.4 && lit.length) { acc = 0; const b = lit[Math.floor(Math.random() * lit.length)], top = b.mesh.position.clone(); top.y = hgt(b.mesh) + 1; for (let k = 0; k < 14; k++) { const m = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ color: k % 2 ? 0xffd28a : 0x7fe6f5, transparent: true })); m.position.copy(top); scene.add(m); sparks.push({ m, v: new THREE.Vector3((Math.random() - 0.5) * 3, 2 + Math.random() * 2.5, (Math.random() - 0.5) * 3), l: 1.3 }); } }
@@ -667,8 +688,8 @@ export function openCity(o: CityOpts): void {
       const pole = new THREE.CylinderGeometry(0.06, 0.08, 2.2, 6), bulb = new THREE.SphereGeometry(0.22, 10, 10);
       const pm = new THREE.MeshStandardMaterial({ color: 0x2a3140, metalness: 0.7, roughness: 0.4 }), bm = new THREE.MeshBasicMaterial({ color: 0xffd9a0 });
       const lamp = (x: number, z: number) => { const a = new THREE.Mesh(pole, pm); a.position.set(x, 1.1, z); scene.add(a); const b = new THREE.Mesh(bulb, bm); b.position.set(x, 2.3, z); scene.add(b); };
-      for (const [a, b] of roads) { const dir = b.clone().sub(a), len = dir.length(), side = new THREE.Vector3(-dir.z, 0, dir.x).normalize(); for (let s = 9; s < len - 8; s += 4) { const p = a.clone().lerp(b, s / len); lamp(p.x + side.x * 1.3, p.z + side.z * 1.3); lamp(p.x - side.x * 1.3, p.z - side.z * 1.3); } }
-      for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; lamp(Math.cos(a) * 9, Math.sin(a) * 9); }
+      for (const [a, b] of roads) { const dir = b.clone().sub(a), len = dir.length(), side = new THREE.Vector3(-dir.z, 0, dir.x).normalize(); for (let s = 10, k = 0; s < len - 8; s += 7, k++) { const p = a.clone().lerp(b, s / len), sd = k % 2 ? 1.3 : -1.3; lamp(p.x + side.x * sd, p.z + side.z * sd); } }
+      for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; lamp(Math.cos(a) * 9, Math.sin(a) * 9); }
     } },
     { at: new THREE.Vector3(11.5, 0, 0), build: () => { // park and water
       const water = new THREE.Mesh(new THREE.RingGeometry(10.2, 11.2, 96), new THREE.MeshBasicMaterial({ color: 0x3fd0ff, transparent: true, opacity: 0.55, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -1070,6 +1091,7 @@ export function openCity(o: CityOpts): void {
     fly = { p0: cam.position.clone(), p1: home.pos.clone(), t0: lookAt.clone(), t1: home.tgt.clone(), s: performance.now() }; ctl.autoRotate = true;
   };
   $<HTMLButtonElement>('.c-view').onclick = (e) => { e.stopPropagation(); enterClean(); };
+  d.querySelector<HTMLButtonElement>('.c-live')?.addEventListener('click', () => o.live?.());
   d.addEventListener('pointerdown', (e) => { if (clean) { e.preventDefault(); e.stopPropagation(); exitClean(); } }, true);
   d.addEventListener('keydown', (e) => { if (clean) { e.preventDefault(); e.stopPropagation(); exitClean(); } }, true);
   let frame = 0;

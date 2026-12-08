@@ -2950,6 +2950,7 @@ const ico = {
     m.openCity({
       lang, data: d, level: G ? { n: G.level, name: (T.game?.names || [])[G.level - 1] || '', xp: G.xp } : undefined,
       sheet: () => eyeTab(),
+      live: () => (window as any).__vxLive?.(),
       openResult: async (chat, id) => { await openChat(chat); const m = S.msgs.find((x) => x.id === id); if (m && hasArt(m)) showArt(m); },
       askHere: async (q, chat) => {
         if (S.busy) return null;
@@ -3035,14 +3036,37 @@ const ico = {
     }
     // 07.12 (Dmitry: «как в ChatGPT — голос с камерой в реальном времени»): the voice button opens Live mode (Gemini Live
     // through /api/live: streaming both ways, interrupt any time, camera). The older voice mode stays as the fallback.
-    vm.onclick = () => import('../scripts/live').then(({ openLive, liveSupported }) => {
-      if (!S.signed || !liveSupported()) return openVM();
-      openLive({ lang, chat: () => S.cur, fallback: () => openVM(), onClose: async (changed, chat) => {
-        if (!changed || !chat) return;
-        if (!S.chats.some((x) => x.id === chat)) { S.chats.unshift({ id: chat, title: '🎙 Live' } as never); drawChats(); }
-        await openChat(chat).catch(() => {});
-      } });
+    // 07.12 night (Dmitry): the call can start with the camera or the screen right from the composer; Vax can start real
+    // work in this chat while talking (do_in_chat) and open the Eye; the call docks in the corner, so the workspace stays usable.
+    const startLive = (start?: 'cam' | 'screen') => import('../scripts/live').then(({ openLive, liveSupported }) => {
+      if (!S.signed) { openSign(); return; }
+      if (!liveSupported()) return openVM();
+      openLive({ lang, start, chat: () => S.cur, fallback: () => openVM(),
+        tools: {
+          do_in_chat: async (task, chat) => {
+            if (chat && S.cur !== chat) { if (!S.chats.some((x) => x.id === chat)) { S.chats.unshift({ id: chat, title: '🎙 Live' } as never); drawChats(); } await openChat(chat).catch(() => {}); }
+            if (S.busy) return 'the chat is busy with another task; it will be done after it';
+            ask(task); return 'started in the chat';
+          },
+          open_eye: () => openCityView(),
+        },
+        onClose: async (changed, chat) => {
+          if (!changed || !chat) return;
+          if (!S.chats.some((x) => x.id === chat)) { S.chats.unshift({ id: chat, title: '🎙 Live' } as never); drawChats(); }
+          if (S.cur !== chat) await openChat(chat).catch(() => {});
+        } });
     }).catch(() => openVM());
+    (window as any).__vxLive = startLive;
+    vm.onclick = () => startLive();
+    const LV = ({ ru: ['Показать камеру Vax — он видит и подсказывает вживую', 'Показать экран Vax — весь экран, окно или область'], ua: ['Показати камеру Vax — він бачить і підказує наживо', 'Показати екран Vax — увесь екран, вікно чи область'], en: ['Show Vax your camera: he sees and helps live', 'Show Vax your screen: the whole screen, a window or an area'] } as Record<string, string[]>)[lang] || ['Camera', 'Screen'];
+    const camB = document.createElement('button'); camB.type = 'button'; camB.className = 'ib vmb'; camB.title = LV[0]; camB.setAttribute('aria-label', LV[0]);
+    camB.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>';
+    camB.onclick = () => startLive('cam'); vm.after(camB);
+    if (navigator.mediaDevices && 'getDisplayMedia' in navigator.mediaDevices && !matchMedia('(pointer:coarse)').matches) {
+      const scrB = document.createElement('button'); scrB.type = 'button'; scrB.className = 'ib vmb'; scrB.title = LV[1]; scrB.setAttribute('aria-label', LV[1]);
+      scrB.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>';
+      scrB.onclick = () => startLive('screen'); camB.after(scrB);
+    }
   }
   // Voice conversation (18.11): a question asked by voice gets its answer read aloud; typing switches it off again.
   mic.addEventListener('click', () => { voiceTurn = true; });
