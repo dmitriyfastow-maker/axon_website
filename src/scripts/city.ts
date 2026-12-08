@@ -108,6 +108,7 @@ const CSS = `
 .vxc .c-bar{position:absolute;left:0;right:0;height:0;background:#000;z-index:5;transition:height .9s cubic-bezier(.6,0,.2,1);pointer-events:none}.vxc .c-bar1{top:0}.vxc .c-bar2{bottom:0}
 .vxc .c-vx{position:absolute;left:50%;bottom:9vh;transform:translateX(-50%);z-index:6;color:#fff;font:600 13px Inter,sans-serif;letter-spacing:.04em;padding:8px 16px;border-radius:999px;background:rgba(0,0,0,.45);opacity:0;transition:opacity .6s;pointer-events:none}
 .vxc .c-live{background:linear-gradient(135deg,#57d3e6,#b9f3fb);color:#04222a;font-weight:700;border:0;border-radius:16px}
+.vxc .c-lbl.site{border-color:rgba(127,230,245,.85);background:linear-gradient(180deg,rgba(14,40,52,.86),rgba(8,20,28,.86));color:#dffbff;box-shadow:0 0 18px rgba(87,211,230,.35)}.vxc .c-lbl.site small{color:#7fe6f5}
 .vxc .c-lbl.lock{border-style:dashed;border-color:rgba(255,214,150,.9);background:linear-gradient(180deg,rgba(60,40,10,.7),rgba(20,14,6,.7));animation:clock 2.4s ease-in-out infinite}
 @keyframes clock{50%{box-shadow:0 0 24px rgba(255,200,100,.6)}}
 .vxc .c-xp{position:absolute;left:50%;bottom:52px;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:10px;padding:8px 16px;color:inherit;font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap;max-width:94vw;overflow:hidden}
@@ -848,6 +849,7 @@ export function openCity(o: CityOpts): void {
     else if (ob?.userData.kind === 'hq') { tip.hidden = false; tip.textContent = t.hq; tip.style.left = ev.clientX + 'px'; tip.style.top = ev.clientY + 'px'; }
     else tip.hidden = true;
   });
+  let siteClick = (_i: number) => {}; // set by the construction sites below
   renderer.domElement.addEventListener('pointerdown', (ev) => { downAt = performance.now(); downXY = [ev.clientX, ev.clientY]; });
   renderer.domElement.addEventListener('pointerup', (ev) => {
     if (performance.now() - downAt > 400 || Math.hypot(ev.clientX - downXY[0], ev.clientY - downXY[1]) > 6) return; // that was a drag
@@ -861,6 +863,7 @@ export function openCity(o: CityOpts): void {
     else if (u.kind === 'biz') {
       bizPanel(u.pid, u.ob);
     }
+    else if (u.kind === 'site') siteClick(u.i);
     else if (u.kind === 'hq') { flyTo(new THREE.Vector3(0, hqH / 2, 0), 22); hqPanel(); }
   });
   ctl.addEventListener('start', () => { ctl.autoRotate = false; fly = null; });
@@ -1078,6 +1081,121 @@ export function openCity(o: CityOpts): void {
     const hot = buildings.filter((b) => b.c.st && ORDER.includes(b.c.st)).sort((a, b) => ORDER.indexOf(a.c.st!) - ORDER.indexOf(b.c.st!)).slice(0, 4);
     if (hot.length) for (const b of hot) { const bt = el('button'); bt.type = 'button'; bt.append(el('span', '', ICON[b.c.st!]), el('span', '', b.c.title.slice(0, 46)), ...(b.c.tk && b.c.tk.title.slice(0, 20) !== b.c.title.slice(0, 20) ? [el('small', '', '· ' + b.c.tk.title.slice(0, 30))] : [])); bt.onclick = () => { flyTo(b.mesh.position, 14); chatPanel(b.c); }; now.append(bt); }
     else { now.append(el('p', '', t.calm)); const nb = el('button', '', t.newT); nb.type = 'button'; nb.onclick = () => { flyTo(new THREE.Vector3(0, hqH / 2, 0), 22); hqPanel(); setTimeout(() => pb.querySelector<HTMLInputElement>('.c-task input')?.focus(), 400); }; now.append(nb); }
+  }
+
+  // ---------- 08.12 (Dmitry: «хотелось бы чтоб этот город разрастался, было взаимодействие с ним, при этом полезно»).
+  // 1) Growth you can see: floors that appeared or got new results since the last visit rise out of the ground with
+  //    sparks after the fly-in, and a note says how much the city grew. 2) Construction sites: Vax's next useful steps
+  //    for the person's real projects (a site for a business that has none, its first requests, online payment, auto
+  //    replies, a project with talks but no finished result yet) stand in their districts as blueprint holograms with a
+  //    crane. A tap says what it gives and «Build»: Vax starts that work in a chat. Done work is a new floor next visit.
+  {
+    const GT: Record<string, Record<string, string>> = {
+      ru: { grew: 'С прошлого визита город вырос', fl: 'этаж|этажа|этажей', rs: 'результат|результата|результатов', plan: '🏗 Что построить дальше', build: 'Построить', later: 'Позже', site: 'Сайт для «{n}»', siteW: 'У бизнеса ещё нет своей страницы — клиенты не находят его в поиске и на карте. Vax соберёт сайт с записью и заявками.', lead: 'Первые заявки для «{n}»', leadW: 'Сайт есть, а заявок пока нет. Vax подберёт, где вас ищут, и подготовит тексты и шаги на эту неделю.', leadQ: 'Помоги получить первые заявки для «{n}»: где нас ищут клиенты, что разместить и тексты — план на эту неделю', pay: 'Оплата онлайн для «{n}»', payW: 'Заявки уже идут — пусть клиенты платят сразу на сайте. Откроется настройка оплаты.', auto: 'Автоответы для «{n}»', autoW: 'Деньги уже приходят. Vax настроит ответы клиентам за вас, чтобы ни одна заявка не ждала.', autoQ: 'Настрой для «{n}» автоответы клиентам: первое сообщение, ответы на частые вопросы и напоминания', fin: 'Довести «{n}» до результата', finW: 'Разговоры есть, а готового результата ещё нет. Vax посмотрит, что осталось, и сделает первый шаг.', finQ: 'Посмотри проект «{n}»: что уже обсудили, что осталось до готового результата — и сделай первый шаг', first: 'Заложить первый район', firstW: 'Опишите своё дело или задачу — появится первый район города.', gives: 'Что это даст', starts: 'Vax начинает стройку — откроется разговор.' },
+      ua: { grew: 'З минулого візиту місто виросло', fl: 'поверх|поверхи|поверхів', rs: 'результат|результати|результатів', plan: '🏗 Що збудувати далі', build: 'Збудувати', later: 'Пізніше', site: 'Сайт для «{n}»', siteW: 'У бізнесу ще немає своєї сторінки — клієнти не знаходять його в пошуку й на мапі. Vax збере сайт із записом і заявками.', lead: 'Перші заявки для «{n}»', leadW: 'Сайт є, а заявок поки немає. Vax підбере, де вас шукають, і підготує тексти й кроки на цей тиждень.', leadQ: 'Допоможи отримати перші заявки для «{n}»: де нас шукають клієнти, що розмістити й тексти — план на цей тиждень', pay: 'Оплата онлайн для «{n}»', payW: 'Заявки вже йдуть — нехай клієнти платять одразу на сайті. Відкриється налаштування оплати.', auto: 'Автовідповіді для «{n}»', autoW: 'Гроші вже приходять. Vax налаштує відповіді клієнтам за вас, щоб жодна заявка не чекала.', autoQ: 'Налаштуй для «{n}» автовідповіді клієнтам: перше повідомлення, відповіді на часті питання й нагадування', fin: 'Довести «{n}» до результату', finW: 'Розмови є, а готового результату ще немає. Vax подивиться, що лишилось, і зробить перший крок.', finQ: 'Подивись проєкт «{n}»: що вже обговорили, що лишилось до готового результату — і зроби перший крок', first: 'Закласти перший район', firstW: 'Опишіть свою справу чи задачу — з’явиться перший район міста.', gives: 'Що це дасть', starts: 'Vax починає будівництво — відкриється розмова.' },
+      en: { grew: 'Since your last visit the city grew', fl: 'floor|floors', rs: 'result|results', plan: '🏗 What to build next', build: 'Build', later: 'Later', site: 'A site for «{n}»', siteW: 'The business has no page yet — clients cannot find it in search or on the map. Vax builds a site with booking and requests.', lead: 'First requests for «{n}»', leadW: 'The site is live but no requests yet. Vax finds where people look for you and prepares texts and steps for this week.', leadQ: 'Help me get the first requests for «{n}»: where clients look for us, what to post and the texts — a plan for this week', pay: 'Online payment for «{n}»', payW: 'Requests are coming — let clients pay right on the site. Payment setup opens.', auto: 'Auto replies for «{n}»', autoW: 'Money is coming in. Vax sets up replies to clients for you, so no request waits.', autoQ: 'Set up auto replies to clients for «{n}»: the first message, answers to common questions and reminders', fin: 'Bring «{n}» to a result', finW: 'There are talks but no finished result yet. Vax looks at what is left and takes the first step.', finQ: 'Look at the project «{n}»: what we discussed, what is left to a finished result — and take the first step', first: 'Lay the first district', firstW: 'Describe your business or task — the first district of the city appears.', gives: 'What it gives', starts: 'Vax starts building — a chat opens.' },
+    };
+    const gt = GT[o.lang] || GT.en;
+    const plw = (n: number, f: string) => { const a = f.split('|'); if (a.length === 2) return `${n} ${n === 1 ? a[0] : a[1]}`; const m = n % 100, k = m % 10; return `${n} ${m > 10 && m < 20 ? a[2] : k === 1 ? a[0] : k >= 2 && k <= 4 ? a[1] : a[2]}`; };
+
+    // 1) growth since the last visit (per account: the chat ids and their results, kept in this browser)
+    type Seen = Record<string, number>;
+    let seen: Seen | null = null; try { seen = JSON.parse(localStorage.getItem('vx_city_seen') || 'null'); } catch { /* */ }
+    const now: Seen = {}; for (const c of chats) now[c.id] = c.results;
+    try { localStorage.setItem('vx_city_seen', JSON.stringify(now)); } catch { /* */ }
+    if (seen && !calm) {
+      const fresh = buildings.filter((b) => !(String(b.c.id) in seen!));
+      const lit = buildings.filter((b) => String(b.c.id) in seen! && b.c.results > (seen![b.c.id] || 0));
+      const newRes = fresh.reduce((a, b) => a + b.c.results, 0) + lit.reduce((a, b) => a + b.c.results - (seen![b.c.id] || 0), 0);
+      if (fresh.length || newRes) {
+        // the new floors wait flat on their tower, then rise one after another
+        const rise = fresh.slice(-24).map((b) => { const h = (b.mesh.geometry as THREE.BoxGeometry).parameters.height, y = b.mesh.position.y; b.mesh.scale.y = 0.001; b.mesh.position.y = y - h / 2; return { b, h, y }; });
+        const t0 = performance.now() + (calm ? 300 : 3900);
+        life.push(() => {
+          const tn = performance.now();
+          rise.forEach((r, i) => { const k = Math.min(1, Math.max(0, (tn - t0 - i * 260) / 900)); if (k <= 0 || r.b.mesh.scale.y >= 1) return; const e = 1 - Math.pow(1 - k, 3); r.b.mesh.scale.y = Math.max(0.001, e); r.b.mesh.position.y = r.y - r.h / 2 + (r.h * e) / 2; if (k >= 1 && !r.b.mesh.userData.risen) { r.b.mesh.userData.risen = 1; burst(r.b.mesh.position.clone().setY(r.y + r.h / 2 + 0.6), 0xffd28a); } });
+        });
+        lit.forEach((b, i) => setTimeout(() => alive && burst(b.mesh.position.clone().setY(b.mesh.position.y + 1), 0x7fe6f5), 4200 + i * 300));
+        setTimeout(() => {
+          if (!alive) return;
+          const toast = el('div', 'c-unl c-glass'); const parts = [fresh.length ? '+' + plw(fresh.length, gt.fl) : '', newRes ? '+' + plw(newRes, gt.rs) : ''].filter(Boolean).join(' · ');
+          toast.innerHTML = `<small>${esc(gt.grew)}</small><b>${esc(parts)}</b>`; d.append(toast);
+          setTimeout(() => toast.classList.add('out'), 4200); setTimeout(() => toast.remove(), 5000);
+        }, 3900 + Math.min(24, fresh.length) * 260 + 400);
+      }
+    }
+
+    // 2) construction sites: the next useful steps, at most three, each in its own district
+    type Site = { key: string; title: string; why: string; pid: number | null; act: () => void };
+    const sites: Site[] = [];
+    const f = (s: string, n: string) => s.replace('{n}', n.slice(0, 40));
+    let later: string[] = []; try { later = JSON.parse(localStorage.getItem('vx_city_later') || '[]'); } catch { /* */ }
+    const go = (fn: () => void) => () => { close(); fn(); };
+    for (const b of o.data.biz || []) {
+      const a = b.ach; if (!a) continue;
+      const n = b.name || projects.find((p) => p.id === b.project)?.name || '';
+      if (!a.site) sites.push({ key: 'site' + b.project, title: f(gt.site, n), why: gt.siteW, pid: b.project, act: go(() => o.openProject(b.project, 'site')) });
+      else if (!a.lead) sites.push({ key: 'lead' + b.project, title: f(gt.lead, n), why: gt.leadW, pid: b.project, act: go(() => o.task(f(gt.leadQ, n), null, b.project)) });
+      else if (!a.paid) sites.push({ key: 'pay' + b.project, title: f(gt.pay, n), why: gt.payW, pid: b.project, act: go(() => o.openProject(b.project, 'pay')) });
+      else if (!a.auto) sites.push({ key: 'auto' + b.project, title: f(gt.auto, n), why: gt.autoW, pid: b.project, act: go(() => o.task(f(gt.autoQ, n), null, b.project)) });
+    }
+    for (const p of projects) {
+      const list = chats.filter((c) => c.project === p.id);
+      if (list.length && !list.some((c) => c.results) && !sites.some((s) => s.pid === p.id)) sites.push({ key: 'fin' + p.id, title: f(gt.fin, p.name), why: gt.finW, pid: p.id, act: go(() => o.task(f(gt.finQ, p.name), null, p.id)) });
+    }
+    if (!projects.length) sites.push({ key: 'first', title: gt.first, why: gt.firstW, pid: null, act: () => { flyTo(new THREE.Vector3(0, hqH / 2, 0), 22); hqPanel(); setTimeout(() => pb.querySelector<HTMLInputElement>('.c-task input')?.focus(), 400); } });
+    const show = sites.filter((s, i) => !later.includes(s.key) && sites.findIndex((x) => x.title === s.title) === i).slice(0, 3);
+    const sitePanel = (s: Site, holo: { fill: number }) => {
+      const bb = el('button', 'c-pri', '🏗 ' + gt.build); bb.type = 'button';
+      bb.onclick = () => { holo.fill = 1; mus.blip(); const n = el('div', 'c-msg', gt.starts); pb.append(n); setTimeout(s.act, 900); };
+      const lb = el('button', 'c-sec2', gt.later); lb.type = 'button';
+      lb.onclick = () => { later.push(s.key); try { localStorage.setItem('vx_city_later', JSON.stringify(later.slice(-30))); } catch { /* */ } pan.hidden = true; };
+      const row = el('div', 'c-row'); row.append(bb, lb);
+      showPanel(gt.plan, s.title, [el('div', 'c-sec', gt.gives), el('div', 'c-msg', s.why), row]);
+    };
+    const holoMat = () => new THREE.MeshBasicMaterial({ color: 0x57d3e6, transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending });
+    show.forEach((s, i) => {
+      const pl = plates.find((p) => p.pid === s.pid);
+      // beside the district, on the side facing the HQ; without a district — in front of the HQ
+      const base = pl ? pl.center.clone().multiplyScalar(1 - 7 / Math.max(8, pl.center.length())) : new THREE.Vector3(-7, 0, 7 + i * 5);
+      const side = new THREE.Vector3(-base.z, 0, base.x).normalize().multiplyScalar(pl ? 5.5 : 0);
+      const at = base.add(side); at.y = 0;
+      const g = new THREE.Group(); g.position.copy(at); scene.add(g);
+      const h = 7, w = 3.4, holo = { fill: 0.12 };
+      const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), holoMat()); box.position.y = h / 2; g.add(box);
+      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, w)), new THREE.LineBasicMaterial({ color: 0x7fe6f5, transparent: true, opacity: 0.85 })); edges.position.y = h / 2; g.add(edges);
+      // floor lines of the blueprint
+      for (let y = 1; y < h; y += 1) { const fl = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(w, w)), new THREE.LineBasicMaterial({ color: 0x7fe6f5, transparent: true, opacity: 0.25 })); fl.rotation.x = -Math.PI / 2; fl.position.y = y; g.add(fl); }
+      // the part already «built»: a solid block that grows as the work goes
+      const solid = new THREE.Mesh(new THREE.BoxGeometry(w * 0.96, 1, w * 0.96), new THREE.MeshStandardMaterial({ color: 0x2a3350, emissive: 0x57d3e6, emissiveIntensity: 0.35, metalness: 0.6, roughness: 0.3 })); g.add(solid);
+      // a scanning ring that climbs the blueprint
+      const scan = new THREE.Mesh(new THREE.RingGeometry(w * 0.72, w * 0.78, 4, 1, Math.PI / 4), new THREE.MeshBasicMaterial({ color: 0xbff6ff, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); scan.rotation.x = -Math.PI / 2; g.add(scan);
+      // a tower crane: mast, jib and a hook that swings
+      const cm = new THREE.MeshStandardMaterial({ color: 0xf2a93b, emissive: 0xf2a93b, emissiveIntensity: 0.35, metalness: 0.5, roughness: 0.4 });
+      const mast = new THREE.Mesh(new THREE.BoxGeometry(0.35, h + 3, 0.35), cm); mast.position.set(w * 0.9, (h + 3) / 2, 0); g.add(mast);
+      const jib = new THREE.Group(); jib.position.set(w * 0.9, h + 3, 0); g.add(jib);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(7, 0.28, 0.28), cm); arm.position.x = -2.2; jib.add(arm);
+      const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 3, 4), new THREE.MeshBasicMaterial({ color: 0xcfd8e3 })); cable.position.set(-4.4, -1.5, 0); jib.add(cable);
+      const hook = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.5, 0.6), new THREE.MeshBasicMaterial({ color: 0xffd28a })); hook.position.set(-4.4, -3.1, 0); jib.add(hook);
+      const ph = i * 1.7;
+      let shown = 0.12;
+      life.push((tt, dt) => {
+        jib.rotation.y = Math.sin(tt * 0.35 + ph) * 0.9;
+        shown += (holo.fill - shown) * Math.min(1, dt * 1.6);
+        const sh = Math.max(0.3, h * shown); solid.scale.y = sh; solid.position.y = sh / 2;
+        scan.position.y = sh + ((tt * 1.6 + ph) % (h - sh + 0.01));
+        (box.material as THREE.MeshBasicMaterial).opacity = 0.12 + 0.06 * Math.sin(tt * 2 + ph);
+      });
+      for (const m of [box, solid, mast]) { m.userData = { kind: 'site', i }; pickables.push(m); }
+      mkLabel(`🏗 ${esc(s.title)}<small>${esc(gt.build)} →</small>`, new THREE.Vector3(at.x, h + 4.6, at.z), 'site', () => { flyTo(new THREE.Vector3(at.x, h / 2, at.z), 18); sitePanel(s, holo); });
+      (s as Site & { holo?: { fill: number }; at?: THREE.Vector3 }).holo = holo; (s as Site & { at?: THREE.Vector3 }).at = at;
+    });
+    siteClick = (i: number) => { const s = show[i] as Site & { holo: { fill: number }; at: THREE.Vector3 }; if (!s) return; flyTo(new THREE.Vector3(s.at.x, 3.5, s.at.z), 18); sitePanel(s, s.holo); };
+    // the same plan in the guide, under «what needs you now»
+    if (show.length) {
+      const nowBox = $('.c-now'); nowBox.append(el('div', 'c-sec', gt.plan));
+      show.forEach((s, i) => { const bt = el('button'); bt.type = 'button'; bt.append(el('span', '', '🏗'), el('span', '', s.title.slice(0, 46))); bt.onclick = () => siteClick(i); nowBox.append(bt); });
+    }
   }
 
   // ---------- Viewing mode (04.12): everything but the city disappears, the camera glides on its own — for bloggers,
