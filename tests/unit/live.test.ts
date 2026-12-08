@@ -18,5 +18,8 @@ describe('live mode', () => {
     const p = livePrompt('ru', 'Ann', '', true);
     expect(p).toMatch(/Russian/);
     expect(p).toMatch(/never identify who a real person is/);
+    expect(p).toMatch(/masculine form/);
+    expect(livePrompt('ru', '', '', false, true)).toMatch(/feminine form \(готова/);
+    expect(livePrompt('en', '', '', false)).not.toMatch(/masculine/);
   });
 });
