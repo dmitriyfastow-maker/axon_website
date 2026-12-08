@@ -14,6 +14,54 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'short-video-for-business-phone-30-minutes',
+    date: '2026-12-08',
+    t: {
+      en: {
+        title: 'A short video about your business with just a phone: a 30-minute plan', seo: 'Short video for a small business with a phone: idea, script, filming and posting in 30 minutes',
+        desc: 'Short vertical videos bring new customers, but most owners never start. A simple plan: one idea, a three-line script, filming on a phone and posting — in about half an hour.',
+        body: [
+          ['Why short videos work', ['People scroll through short vertical videos every day. A 20–40 second clip that shows your product, your process or a quick tip is often seen by more people than a regular photo post — and you do not need a studio or special skills.']],
+          ['1. Pick one idea (5 minutes)', ['Choose one simple thing: how a product is made, a before-and-after, the answer to a question customers often ask, or a small tip from your field. One idea per video. If you cannot say it in one sentence, it is too big.']],
+          ['2. Write three lines (5 minutes)', ['First line — the hook: why someone should keep watching (“Three mistakes people make with…”). Middle — the main point, shown rather than told. Last line — what to do next: visit, write, book. That is the whole script.']],
+          ['3. Film vertically, in good light (10 minutes)', ['Hold the phone upright, stand facing a window or film outside in daylight, and keep the camera steady. Take several short shots of 2–5 seconds rather than one long one. Speak close to the phone or use simple wired earphones with a microphone for clearer sound.']],
+          ['4. Edit simply (5 minutes)', ['Cut the pauses, keep the best shots and add subtitles — many people watch without sound. Put the main words on screen in the first second. The built-in editor of your phone or social app is enough.']],
+          ['5. Post and answer (5 minutes)', ['Add a short description with what the video is about and where you are, and post at a time when your customers are online. In the first hour answer every comment: it helps people trust you and helps the video be shown to more people.']],
+          ['6. Repeat, do not perfect', ['One video a week for two months will teach you more than one “perfect” video. Look at which ones people watched to the end and make more like those.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Give me 10 short video ideas for my bakery with three-line scripts” — Vax will prepare ideas, scripts and subtitles, and on plans with clips can make the video for you. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Короткое видео о бизнесе на телефон: план на 30 минут', seo: 'Короткое видео для малого бизнеса на телефон: идея, сценарий, съёмка и публикация за 30 минут',
+        desc: 'Короткие вертикальные ролики приводят новых клиентов, но большинство владельцев так и не начинают. Простой план: одна идея, сценарий в три строки, съёмка на телефон и публикация — примерно за полчаса.',
+        body: [
+          ['Почему короткие видео работают', ['Люди каждый день листают короткие вертикальные ролики. Видео на 20–40 секунд, где видно ваш товар, процесс работы или полезный совет, часто видит больше людей, чем обычный пост с фото, — и для этого не нужны студия и особые навыки.']],
+          ['1. Выберите одну идею (5 минут)', ['Одна простая вещь: как делается товар, «до и после», ответ на частый вопрос клиентов или маленький совет из вашей сферы. Одна идея — одно видео. Если её нельзя сказать одним предложением, она слишком большая.']],
+          ['2. Напишите три строки (5 минут)', ['Первая строка — крючок: почему стоит досмотреть («Три ошибки, которые делают с…»). Середина — главное, лучше показать, чем рассказать. Последняя строка — что сделать дальше: прийти, написать, записаться. Это весь сценарий.']],
+          ['3. Снимайте вертикально и при хорошем свете (10 минут)', ['Держите телефон вертикально, встаньте лицом к окну или снимайте на улице днём, держите камеру ровно. Снимите несколько коротких кадров по 2–5 секунд, а не один длинный. Говорите ближе к телефону или используйте простые проводные наушники с микрофоном — звук будет чище.']],
+          ['4. Смонтируйте просто (5 минут)', ['Вырежьте паузы, оставьте лучшие кадры и добавьте субтитры — многие смотрят без звука. Главные слова выведите на экран в первую же секунду. Хватит встроенного редактора телефона или соцсети.']],
+          ['5. Опубликуйте и отвечайте (5 минут)', ['Добавьте короткое описание — о чём видео и где вы находитесь — и публикуйте, когда ваши клиенты в сети. В первый час отвечайте на каждый комментарий: так вам больше доверяют, а видео показывают большему числу людей.']],
+          ['6. Повторяйте, а не доводите до идеала', ['Одно видео в неделю в течение двух месяцев научит большему, чем один «идеальный» ролик. Смотрите, какие досматривают до конца, и делайте больше похожих.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Дай 10 идей коротких видео для моей пекарни со сценариями в три строки» — Vax подготовит идеи, сценарии и субтитры, а на тарифах с роликами может сделать видео за вас. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Коротке відео про бізнес на телефон: план на 30 хвилин', seo: 'Коротке відео для малого бізнесу на телефон: ідея, сценарій, зйомка й публікація за 30 хвилин',
+        desc: 'Короткі вертикальні ролики приводять нових клієнтів, але більшість власників так і не починає. Простий план: одна ідея, сценарій у три рядки, зйомка на телефон і публікація — приблизно за пів години.',
+        body: [
+          ['Чому короткі відео працюють', ['Люди щодня гортають короткі вертикальні ролики. Відео на 20–40 секунд, де видно ваш товар, процес роботи чи корисну пораду, часто бачить більше людей, ніж звичайний пост із фото, — і для цього не потрібні студія та особливі навички.']],
+          ['1. Оберіть одну ідею (5 хвилин)', ['Одна проста річ: як робиться товар, «до і після», відповідь на часте запитання клієнтів або маленька порада з вашої сфери. Одна ідея — одне відео. Якщо її не можна сказати одним реченням, вона завелика.']],
+          ['2. Напишіть три рядки (5 хвилин)', ['Перший рядок — гачок: чому варто додивитися («Три помилки, які роблять із…»). Середина — головне, краще показати, ніж розповісти. Останній рядок — що зробити далі: прийти, написати, записатися. Це весь сценарій.']],
+          ['3. Знімайте вертикально й при доброму світлі (10 хвилин)', ['Тримайте телефон вертикально, станьте обличчям до вікна або знімайте надворі вдень, тримайте камеру рівно. Зніміть кілька коротких кадрів по 2–5 секунд, а не один довгий. Говоріть ближче до телефона або користуйтеся простими дротовими навушниками з мікрофоном — звук буде чистішим.']],
+          ['4. Змонтуйте просто (5 хвилин)', ['Виріжте паузи, залиште найкращі кадри й додайте субтитри — багато хто дивиться без звуку. Головні слова виведіть на екран у першу ж секунду. Вистачить вбудованого редактора телефона або соцмережі.']],
+          ['5. Опублікуйте й відповідайте (5 хвилин)', ['Додайте короткий опис — про що відео і де ви знаходитеся — і публікуйте, коли ваші клієнти в мережі. У першу годину відповідайте на кожен коментар: так вам більше довіряють, а відео показують більшій кількості людей.']],
+          ['6. Повторюйте, а не доводьте до ідеалу', ['Одне відео на тиждень протягом двох місяців навчить більшого, ніж один «ідеальний» ролик. Дивіться, які додивляються до кінця, і робіть більше схожих.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Дай 10 ідей коротких відео для моєї пекарні зі сценаріями в три рядки» — Vax підготує ідеї, сценарії й субтитри, а на тарифах із роликами може зробити відео за вас. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'holiday-returns-exchanges-simple-policy',
     date: '2026-12-07',
     t: {
