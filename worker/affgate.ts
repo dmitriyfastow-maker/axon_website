@@ -15,6 +15,7 @@ export const GATE = {
   maxReversed: 0.3,    // partner's share of reversed (refunded / charged back) commissions, once they have ≥ minSales
   minSales: 4,
   maxChargebacks: 2,   // chargebacks on the partner's clients → blocked
+  maxLate: 2,          // refunds / chargebacks after Creem already paid the commission → no new codes until owner review
   strikes: 2,          // owner's strikes on the partner (fraud, brand bidding, spam, coupon sites) → blocked
 };
 
@@ -26,7 +27,7 @@ export type GateInput = {
   ipLeads: number;               // this partner's leads from the buyer's IP in 7 days (this one included)
   sales: number; reversed: number; chargebacks: number;
   code: string | null;           // partner's Creem referral_code (creem_affiliates)
-  debt?: number;                 // USD Creem paid on sales that were later refunded / charged back, not yet offset
+  late?: number;                 // sales Creem already paid commission on that were refunded / charged back afterwards
 };
 export type GateResult = { code: string | null; reason: string };
 
@@ -41,10 +42,11 @@ export function affiliateDecision(x: GateInput): GateResult {
   if (x.disposable) return { code: null, reason: 'disposable e-mail' };
   if (x.ipLeads >= GATE.ipBurst) return { code: null, reason: `${x.ipLeads} leads of this partner from one IP in 7 days` };
   if (x.sales >= GATE.minSales && x.reversed / x.sales > GATE.maxReversed) return { code: null, reason: `partner refund rate ${Math.round((100 * x.reversed) / x.sales)}%` };
-  // Dmitry 08.12: a refund after Creem's hold falls on the partner — exactly the commission share of that refund, no more.
-  // Creem cannot take it back, so while the partner owes, new sales go without the code: VAXO pays that commission
-  // itself (first sale and every renewal of that client), the debt is netted from it to the cent, the rest is paid out.
-  if ((x.debt || 0) > 0.005) return { code: null, reason: `debt offset: partner owes $${(x.debt || 0).toFixed(2)} for refunded sales` };
+  // Решение 79 (08.12): money with partners stays entirely inside Creem — VAXO never pays or charges a partner itself.
+  // Creem keeps a commission even when the sale is refunded later (support, 07–08.12), so there is no «debt»: a rare
+  // late refund is VAXO's cost. Twice is a pattern (friend buys → commission → refund): new sales stop carrying the
+  // code until the owner looks. Already earned commissions and renewals of existing clients are untouched.
+  if ((x.late || 0) >= GATE.maxLate) return { code: null, reason: `paused: ${x.late} refunds after Creem paid the commission — owner review` };
   if (!x.code) return { code: null, reason: 'partner has no Creem affiliate account (must join with the same e-mail)' };
   return { code: x.code, reason: 'ok' };
 }
@@ -52,15 +54,6 @@ export function affiliateDecision(x: GateInput): GateResult {
 const domainOf = (e: string) => (e.split('@')[1] || '').toLowerCase();
 
 /** The affiliate_code to pass into a Creem checkout for this lead, or null with the reason (logged on the lead). */
-/** Exact money between VAXO and a partner outside Creem (Dmitry 08.12: take exactly what is owed, never more).
- *  Ledger rows `due` of this partner: positive = commission of sales VAXO pays itself (sent without the Creem code),
- *  negative = the share of a Creem-paid commission on a sale that was later refunded / charged back.
- *  Debt = how far below zero that sum is; it is closed only by the partner's own commissions, cent by cent. */
-export async function partnerDebt(db: DB, partnerId: number): Promise<number> {
-  const r = await db.prepare(`SELECT COALESCE(SUM(amount_usd), 0) AS s FROM payouts WHERE partner_id = ? AND status = 'due'`).bind(partnerId).first<{ s: number }>().catch(() => null);
-  return Math.max(0, -Math.round((r?.s ?? 0) * 100) / 100);
-}
-
 /** Which leads went to Creem with the partner's code (Creem pays that partner) — the ledger must not pay them twice. */
 export async function ensureCodes(db: DB) {
   await db.prepare(`CREATE TABLE IF NOT EXISTS creem_codes (lead_id INTEGER PRIMARY KEY, partner_id INTEGER, code TEXT, reason TEXT, at TEXT NOT NULL DEFAULT (datetime('now')))`).run();
@@ -79,16 +72,16 @@ export async function affiliateCodeFor(db: DB, leadId: number, buyerEmail?: stri
     if (partner) addContact(pw, partner.email);
     const ipLeads = ref.ip_hash ? ((await db.prepare(`SELECT COUNT(*) AS n FROM referrals WHERE ip_hash = ? AND referrer_partner_id = ? AND at > datetime('now', '-7 day')`).bind(ref.ip_hash, pid).first<{ n: number }>())?.n ?? 0) : 0;
     const st = await db.prepare(`SELECT COUNT(*) AS n, SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) AS rev FROM payouts WHERE partner_id = ? AND amount_usd > 0`).bind(pid).first<{ n: number; rev: number | null }>();
+    const late = (await db.prepare(`SELECT COUNT(DISTINCT lead_id) AS n FROM payouts WHERE partner_id = ? AND status = 'creem_lost'`).bind(pid).first<{ n: number }>().catch(() => null))?.n ?? 0;
     const cb = await db.prepare(`SELECT COUNT(*) AS n FROM pay_events e JOIN referrals r ON r.lead_id = e.lead_id WHERE r.referrer_partner_id = ? AND e.type LIKE 'dispute%'`).bind(pid).first<{ n: number }>().catch(() => null);
     const aff = await db.prepare(`SELECT referral_code FROM creem_affiliates WHERE partner_id = ? AND (status IS NULL OR lower(status) = 'active') LIMIT 1`).bind(pid).first<{ referral_code: string }>().catch(() => null);
     const res = affiliateDecision({
       referral: ref, partner: partner ? { id: partner.id, strikes: partner.strikes || 0, closer: partner.closer } : null,
       sameOwner: sameOwner(buyer, pw), disposable: buyer.emails.some((e) => DISPOSABLE.has(domainOf(e))),
-      ipLeads, sales: st?.n ?? 0, reversed: st?.rev ?? 0, chargebacks: cb?.n ?? 0, code: aff?.referral_code ?? null,
-      debt: await partnerDebt(db, pid).catch(() => 0),
+      ipLeads, sales: st?.n ?? 0, reversed: (st?.rev ?? 0) + late, late, chargebacks: cb?.n ?? 0, code: aff?.referral_code ?? null,
     });
     // Remember the decision: with the code Creem pays this partner (our ledger marks the rows `creem`); without it
-    // VAXO pays the partner itself, and that commission first closes any debt, exactly.
+    // nobody pays a commission on this sale.
     await ensureCodes(db);
     await db.prepare(`INSERT INTO creem_codes (lead_id, partner_id, code, reason) VALUES (?, ?, ?, ?) ON CONFLICT (lead_id) DO UPDATE SET partner_id = excluded.partner_id, code = excluded.code, reason = excluded.reason, at = datetime('now')`)
       .bind(leadId, pid, res.code, res.reason).run().catch(() => {});

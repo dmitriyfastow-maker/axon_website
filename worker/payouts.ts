@@ -99,7 +99,7 @@ export async function createPayouts(db: DB, leadId: number) {
 export async function partnerPayouts(db: DB, partnerId: number) {
   const { results } = await db
     .prepare(`SELECT p.id, p.lead_id, p.kind, p.rate, p.base_usd, p.amount_usd, p.status, p.created_at, p.paid_at, d.name AS client
-              FROM payouts p JOIN leads d ON d.id = p.lead_id WHERE p.partner_id = ? AND p.status != 'cancelled' ORDER BY p.id DESC`)
+              FROM payouts p JOIN leads d ON d.id = p.lead_id WHERE p.partner_id = ? AND p.status NOT IN ('cancelled', 'creem_lost') ORDER BY p.id DESC`)
     .bind(partnerId)
     .all();
   return results;
@@ -143,8 +143,14 @@ export async function clawback(db: DB, leadId: number, reason: 'refund' | 'charg
       if (back >= p.amount_usd) await db.prepare(`UPDATE payouts SET status = 'cancelled' WHERE id = ?`).bind(p.id).run();
       else await db.prepare(`UPDATE payouts SET amount_usd = ? WHERE id = ?`).bind(Math.round((p.amount_usd - back) * 100) / 100, p.id).run();
       cancelled++;
+    } else if (p.status === 'creem') {
+      // Решение 79: Creem paid it and never takes it back — nothing is charged to the partner. The loss is only recorded
+      // (status creem_lost, never paid or netted) so the filter in affgate.ts can pause a partner who repeats it.
+      await db.prepare(`INSERT INTO payouts (partner_id, lead_id, kind, rate, base_usd, amount_usd, status) VALUES (?, ?, ?, ?, ?, ?, 'creem_lost')`)
+        .bind(p.partner_id, leadId, 'clawback:' + p.id, p.rate, -Math.round(p.base_usd * share * 100) / 100, -back).run();
+      offset++;
     } else {
-      // Already paid (by us or by Creem): a negative line, netted only against this partner's own future commissions.
+      // Paid by VAXO itself before Creem (legacy rows): a negative line, netted only against this partner's own future commissions.
       await db.prepare(`INSERT INTO payouts (partner_id, lead_id, kind, rate, base_usd, amount_usd, status) VALUES (?, ?, ?, ?, ?, ?, 'due')`)
         .bind(p.partner_id, leadId, 'clawback:' + p.id, p.rate, -Math.round(p.base_usd * share * 100) / 100, -back).run();
       offset++;

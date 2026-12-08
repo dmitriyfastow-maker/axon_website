@@ -20,13 +20,16 @@ const BAR_T: Record<string, { cancel: string; ok: string; wait: string }> = {
   ru: { cancel: 'Отменить', ok: 'Готово — превратить в текст', wait: 'Превращаю речь в текст…' },
   ua: { cancel: 'Скасувати', ok: 'Готово — перетворити на текст', wait: 'Перетворюю мову на текст…' },
 };
-const BAR_CSS = `.vx-dict{position:absolute;inset:0;z-index:6;display:flex;align-items:center;gap:10px;padding:0 10px;border-radius:inherit;background:var(--vx-dict-bg,#17191f);color:#f1f2f5;animation:vxdIn .18s ease both}
+// 08.12 fix: own class and style id. Before, the bar shared «vx-dict» with the dictation mirror (dictfx.ts), got its
+// pointer-events:none and transparent look, and a tap on ✕ / ✓ fell through to 📎 (a menu opened) or ➤ (the form sent).
+const BAR_CSS = `.vx-dbar{position:absolute;inset:0;z-index:8;display:flex;align-items:center;gap:10px;padding:0 10px;border-radius:inherit;background:var(--vx-dbar-bg,#17191f);color:var(--vx-dbar-ink,#f1f2f5);animation:vxdIn .18s ease both;pointer-events:auto;box-sizing:border-box}
 @keyframes vxdIn{from{opacity:0}}
-.vx-dict canvas{flex:1;min-width:0;height:34px}
-.vx-dict .t{font:600 13px ui-monospace,SFMono-Regular,monospace;color:#aab0bb;min-width:38px;text-align:right}
-.vx-dict button{flex:none;width:38px;height:38px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:#ffffff18;color:#fff;transition:transform .12s,background .15s}
-.vx-dict button:active{transform:scale(.92)}.vx-dict button.ok{background:#fff;color:#111}
-.vx-dict .w{flex:1;font-size:14px;color:#c9ced8;background:linear-gradient(90deg,#c9ced8 0%,#fff 50%,#c9ced8 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:vxdSh 1.4s linear infinite}
+.vx-dbar canvas{flex:1;min-width:0;width:100%;height:34px;display:block}
+.vx-dbar .t{flex:none;font:600 13px ui-monospace,SFMono-Regular,monospace;opacity:.6;min-width:38px;text-align:right}
+.vx-dbar button{flex:none;width:38px;height:38px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:color-mix(in srgb,currentColor 12%,transparent);color:inherit;transition:transform .12s,background .15s;padding:0;margin:0}
+.vx-dbar button:hover{background:color-mix(in srgb,currentColor 20%,transparent)}
+.vx-dbar button:active{transform:scale(.92)}.vx-dbar button.ok{background:var(--vx-dbar-ink,#f1f2f5);color:var(--vx-dbar-bg,#17191f)}
+.vx-dbar .w{flex:1;font-size:14px;background:linear-gradient(90deg,currentColor 0%,var(--acc,#e4a93f) 50%,currentColor 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:vxdSh 1.4s linear infinite;opacity:.85}
 @keyframes vxdSh{to{background-position:-200% 0}}`;
 const X_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
 const OK_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -34,13 +37,13 @@ const OK_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="tru
 /** ChatGPT-style dictation bar over the composer (08.12, Dmitry: «диктовка выглядит корявой»): a live voice wave that
  *  scrolls, a timer, ✕ to throw the clip away and ✓ to turn it into text. Nothing jumps in the text field meanwhile. */
 function dictBar(field: HTMLElement, stream: MediaStream, lang: string, onCancel: () => void, onOk: () => void) {
-  if (!document.getElementById('vx-dict-css')) { const st = document.createElement('style'); st.id = 'vx-dict-css'; st.textContent = BAR_CSS; document.head.append(st); }
+  if (!document.getElementById('vx-dbar-css')) { const st = document.createElement('style'); st.id = 'vx-dbar-css'; st.textContent = BAR_CSS; document.head.append(st); }
   const host = (field.closest('form, .cmp, .composer') as HTMLElement | null) || field.parentElement!;
   if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
   const bg = getComputedStyle(host).backgroundColor;
   const L = BAR_T[lang] || BAR_T.en;
-  const bar = document.createElement('div'); bar.className = 'vx-dict';
-  if (bg && !/rgba\(0, 0, 0, 0\)|transparent/.test(bg)) bar.style.setProperty('--vx-dict-bg', bg);
+  const bar = document.createElement('div'); bar.className = 'vx-dbar';
+  if (bg && !/rgba\(0, 0, 0, 0\)|transparent/.test(bg)) { bar.style.setProperty('--vx-dbar-bg', bg); bar.style.setProperty('--vx-dbar-ink', getComputedStyle(field).color); }
   bar.innerHTML = `<button type="button" class="x" aria-label="${L.cancel}" title="${L.cancel}">${X_SVG}</button><canvas></canvas><span class="t">0:00</span><button type="button" class="ok" aria-label="${L.ok}" title="${L.ok}">${OK_SVG}</button>`;
   host.append(bar);
   const cv = bar.querySelector('canvas')!, g = cv.getContext('2d')!, tEl = bar.querySelector('.t')!;
@@ -60,7 +63,7 @@ function dictBar(field: HTMLElement, stream: MediaStream, lang: string, onCancel
     if (acc > 70) { acc = 0; levels.push(lv); const max = Math.ceil(W / (6 * dpr)) + 2; while (levels.length > max) levels.shift(); }
     g.clearRect(0, 0, W, H);
     const step = 6 * dpr, bw = 3 * dpr, mid = H / 2;
-    g.fillStyle = '#f1f2f5';
+    g.fillStyle = getComputedStyle(bar).color;
     for (let i = 0; i < levels.length; i++) {
       const x = W - (levels.length - i) * step, h = Math.max(2 * dpr, levels[i] * H * 0.92);
       g.globalAlpha = 0.35 + 0.65 * (i / levels.length);
@@ -79,6 +82,15 @@ function dictBar(field: HTMLElement, stream: MediaStream, lang: string, onCancel
 }
 
 const STOP_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>';
+
+/** The text arrives like ChatGPT's dictation, but alive: words rise in one after another with a soft gold glow
+ *  (dictfx.ts), about 22 words a second, so a long dictation still lands within ~2 s. */
+async function reveal(fx: DictFx, base: string, text: string) {
+  const words = text.match(/\S+\s*/g) || [];
+  if (!words.length || matchMedia('(prefers-reduced-motion: reduce)').matches) { fx.show(base, text); return; }
+  const per = Math.max(1, Math.ceil(words.length / 45));
+  for (let i = per; i < words.length + per; i += per) { fx.show(base, words.slice(0, i).join('')); await new Promise((r) => setTimeout(r, 45)); }
+}
 
 function pickType(): string {
   for (const t of ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg;codecs=opus']) {
@@ -148,7 +160,7 @@ export function attachMic(button: HTMLButtonElement, field: Field, lang: () => s
         const said = (d?.text || '').trim();
         const text = [file?.url ? `📎 ${file.name} ${file.url}` : '', said].filter(Boolean).join('\n');
         bar.close();
-        put(base, text); fx.show(base, text); fx.done();
+        put(base, text); await reveal(fx, base, text); fx.done();
         note(ph);
         if (!said && !file?.url) hint(r.ok ? t().none : t().fail);
       } catch { bar.close(); fx.done(); hint(t().fail); }

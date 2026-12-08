@@ -221,7 +221,10 @@ export function shapeReply(raw: string, mode: string, wish: string, lang: string
   // 08.12: a map — a small JSON becomes a live map page on the Canvas (mapdoc.ts)
   const mp = text.match(MAP_RE), spec = mp ? parseMap(mp[2]) : null;
   if (mp && spec) { doc = { title: mp[1].trim(), body: mapHtml(mp[1].trim(), spec, lang), app: true }; text = text.replace(mp[0], ''); }
-  else if (mp) text = text.replace(mp[0], '');
+  else if (mp) { console.warn('[map] could not read the map JSON:', mp[2].slice(0, 1500)); text = text.replace(mp[0], ''); }
+  // A map and a document in one reply (a trip: map + day plan): the map is the Canvas item and shows inline in the chat,
+  // the plan goes right under it as chat text — like ChatGPT, nothing is lost.
+  if (doc) { const dm = text.match(DOC_RE); if (dm) text = text.replace(dm[0], dm[2].trim() ? `\n\n### ${dm[1].trim()}\n\n${dm[2].trim()}` : ''); }
   const ap = doc ? null : text.match(APP_RE);
   if (ap && /<(html|body|canvas|script|div)/i.test(ap[2])) {
     const html = ap[2].trim().replace(/^```(?:html)?\s*/i, '').replace(/```\s*$/, '').trim();
@@ -663,6 +666,8 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
   if (!raw) return out(502, { ok: false });
 
   const shaped = shapeReply(raw, mode, q, lang);
+  // 08.12: a map that could not be read is kept for the owner's check (events, kind mapfail) — Dmitry saw «карта ниже» and no map.
+  if (/\[\[MAP:/i.test(raw) && !/name="vaxo-map"/.test(shaped.doc?.body || '')) await db.prepare("INSERT INTO events (kind, path) VALUES ('mapfail', ?)").bind(raw.slice(raw.search(/\[\[MAP:/i), raw.search(/\[\[MAP:/i) + 6000)).run().catch(() => {});
   // Markers that change real things (Decision 58): partner reward %, partner links, full trust.
   const held: Kind[] = []; // Core-5: actions the permission table held back this turn
   const may = (k: Kind) => { const ok = allowed(modeOf(trustV), k, said); if (!ok) held.push(k); return ok; };
