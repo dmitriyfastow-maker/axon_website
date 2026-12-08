@@ -76,6 +76,8 @@ export async function handleLive(env: Env, request: Request, wait: (p: Promise<u
   const voice = VOICES[url.searchParams.get('voice') || 'vax'] || VOICES.vax;
   let chat = Number(url.searchParams.get('chat')) || 0;
   const resume = (url.searchParams.get('resume') || '').slice(0, 400);
+  // 08.12: opened inside the Eye — what the city shows right now (the browser builds it from the person's own data)
+  const eye = (url.searchParams.get('ctx') || '').slice(0, 3500);
   const pair = new WebSocketPair();
   const [client, server] = [pair[0], pair[1]];
   server.accept();
@@ -133,10 +135,11 @@ export async function handleLive(env: Env, request: Request, wait: (p: Promise<u
     setup: {
       model: 'models/' + model,
       generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } },
-      systemInstruction: { parts: [{ text: livePrompt(lang, me.name || '', memo, cam) }] },
+      systemInstruction: { parts: [{ text: livePrompt(lang, me.name || '', memo, cam) + (eye ? `\n\nRIGHT NOW the person is in the All-seeing Eye — the 3D city of their work: districts = projects, buildings = chats and results, kiosks = parts of their business (site, bot, requests). This is what the city shows now:\n${eye}\nUse it: when they ask what needs attention, what is going on, or what to do today, answer from this state (problems first, then what to do next). When they want to see something, call show_in_city with the name of the building, district or "problems" — the camera flies there and opens its card; then say in a few words what they see. Never invent buildings that are not listed.` : '') }] },
       tools: [{ googleSearch: {} }, { functionDeclarations: [
         { name: 'do_in_chat', description: 'Start a piece of real work in the Vaxo chat (a website, a document, an app, a table, a plan, an image, a clip). The chat makes it while you keep talking.', parameters: { type: 'OBJECT', properties: { task: { type: 'STRING', description: 'The complete task in the person\'s language' } }, required: ['task'] } },
         { name: 'open_eye', description: 'Show the person the All-seeing Eye: the 3D city of their projects and chats.', parameters: { type: 'OBJECT', properties: {} } },
+        ...(eye ? [{ name: 'show_in_city', description: 'Fly the Eye camera to a building (chat), a district (project) or to "problems", and open its card.', parameters: { type: 'OBJECT', properties: { what: { type: 'STRING', description: 'A name from the city state, or "problems"' } }, required: ['what'] } }] : []),
       ] }],
       inputAudioTranscription: {}, outputAudioTranscription: {},
       realtimeInputConfig: { automaticActivityDetection: { silenceDurationMs: 600, prefixPaddingMs: 200 } },

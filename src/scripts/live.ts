@@ -11,8 +11,8 @@ import { createVaxParticles } from './vaxparticles';
 import type { HeadMode } from './vaxhead';
 
 type Face = 'core' | 'live' | 'holo';
-type Tools = { do_in_chat?: (task: string, chat: number) => Promise<string | void> | string | void; open_eye?: () => void };
-type Opts = { lang: string; chat?: () => number; onClose?: (changed: boolean, chat: number) => void; fallback?: () => void; tools?: Tools; start?: 'cam' | 'screen'; dock?: boolean };
+type Tools = { do_in_chat?: (task: string, chat: number) => Promise<string | void> | string | void; open_eye?: () => void; show_in_city?: (q: string) => string };
+type Opts = { lang: string; chat?: () => number; onClose?: (changed: boolean, chat: number) => void; fallback?: () => void; tools?: Tools; start?: 'cam' | 'screen'; dock?: boolean; context?: string };
 const T: Record<string, Record<string, string>> = {
   ru: { conn: 'Подключаюсь…', listen: 'Слушаю', talk: 'Говорю', think: 'Думаю', muted: 'Микрофон выключен', cam: 'Камера', flip: 'Сменить камеру', mute: 'Микрофон', end: 'Завершить', type: 'Написать…', send: 'Отправить', hint: 'Говорите — можно перебивать. Покажите камеру или экран, и Vax увидит. Попросите сделать сайт, документ или таблицу — он запустит работу в чате.', signin: 'Живой режим — для тех, кто вошёл в аккаунт.', off: 'Живой режим сейчас недоступен — открываю обычный голосовой режим.', volume: 'Объём тарифа на этот период закончился. Он обновится в начале следующего периода; можно перейти на тариф выше.', free_used: 'Бесплатные минуты живого режима в этом месяце закончились ({m} мин). На любом платном тарифе он входит в объём.', upstream: 'Связь с голосовым сервером прервалась.', mic: 'Нужен доступ к микрофону: значок у адреса сайта → Микрофон → Разрешить.', camErr: 'Камера недоступна — разрешите её у адреса сайта.', scrErr: 'Показ экрана отменён или недоступен в этом браузере.', reconnect: 'Переподключаюсь…', freeLeft: 'Бесплатно: {m} мин в этом месяце', saved: 'Разговор сохранён в чате.', screen: 'Показать экран', sAll: '🖥 Весь экран', sWin: '🪟 Окно', sTab: '🗂 Вкладка браузера', sReg: '✂️ Выделить область', sStop: '⏹ Перестать показывать', regH: 'Выделите мышью или пальцем область, которую видит Vax', regOk: 'Готово', regAll: 'Весь экран', fCore: 'Ядро', fLive: 'Живой Vax', fHolo: 'Голограмма', dock: 'Свернуть в угол — работать дальше', full: 'Развернуть', working: 'Делаю в чате: {t}', sharing: 'Vax видит ваш экран', eye: 'Открываю Око' },
   ua: { conn: 'Підключаюсь…', listen: 'Слухаю', talk: 'Говорю', think: 'Думаю', muted: 'Мікрофон вимкнено', cam: 'Камера', flip: 'Змінити камеру', mute: 'Мікрофон', end: 'Завершити', type: 'Написати…', send: 'Надіслати', hint: 'Говоріть — можна перебивати. Покажіть камеру чи екран, і Vax побачить. Попросіть зробити сайт, документ чи таблицю — він запустить роботу в чаті.', signin: 'Живий режим — для тих, хто увійшов в акаунт.', off: 'Живий режим зараз недоступний — відкриваю звичайний голосовий режим.', volume: 'Обсяг тарифу на цей період закінчився. Він оновиться на початку наступного періоду; можна перейти на вищий тариф.', free_used: 'Безкоштовні хвилини живого режиму цього місяця закінчилися ({m} хв). На будь-якому платному тарифі він входить в обсяг.', upstream: 'Звʼязок із голосовим сервером перервався.', mic: 'Потрібен доступ до мікрофона: значок біля адреси сайту → Мікрофон → Дозволити.', camErr: 'Камера недоступна — дозвольте її біля адреси сайту.', scrErr: 'Показ екрана скасовано або він недоступний у цьому браузері.', reconnect: 'Перепідключаюсь…', freeLeft: 'Безкоштовно: {m} хв цього місяця', saved: 'Розмову збережено в чаті.', screen: 'Показати екран', sAll: '🖥 Увесь екран', sWin: '🪟 Вікно', sTab: '🗂 Вкладка браузера', sReg: '✂️ Виділити область', sStop: '⏹ Перестати показувати', regH: 'Виділіть мишею чи пальцем область, яку бачить Vax', regOk: 'Готово', regAll: 'Увесь екран', fCore: 'Ядро', fLive: 'Живий Vax', fHolo: 'Голограма', dock: 'Згорнути в кут — працювати далі', full: 'Розгорнути', working: 'Роблю в чаті: {t}', sharing: 'Vax бачить ваш екран', eye: 'Відкриваю Око' },
@@ -35,7 +35,7 @@ const CSS = `
 .vlive .vl-ic{width:36px;height:36px;border-radius:50%;border:1px solid #ffffff26;background:#ffffff12;color:#fff;display:grid;place-items:center;cursor:pointer}
 .vlive .vl-ic svg{width:18px;height:18px}
 .vlive .vl-stage{position:relative;flex:1;display:grid;place-items:center;min-height:0}
-.vlive .vl-orb{position:relative;width:min(70vw,48vh);aspect-ratio:1;transition:all .5s cubic-bezier(.2,.8,.2,1)}
+.vlive .vl-orb{position:relative;width:min(70vw,48vh);aspect-ratio:1;transition:width .45s cubic-bezier(.2,.8,.2,1),top .45s,right .45s;will-change:width;contain:layout paint}
 .vlive .vl-orb>canvas{position:absolute;inset:-22%;width:144%;height:144%}
 .vlive .vl-face{position:absolute;inset:8%;border-radius:50%;overflow:hidden}
 .vlive .vl-face>*{position:absolute;inset:0;width:100%!important;height:100%!important}
@@ -165,17 +165,25 @@ export async function openLive(o: Opts): Promise<void> {
   let camStream: MediaStream | null = null, scrStream: MediaStream | null = null, facing: 'user' | 'environment' = 'user', frameTimer = 0;
   let crop: { x: number; y: number; w: number; h: number } | null = null; // a part of the shared screen, 0..1
   const shot = document.createElement('canvas');
+  let sending = false;
   const sendFrame = () => {
     const live = camStream || scrStream;
-    if (!live || !video.videoWidth || ws?.readyState !== 1) return;
+    if (sending || !live || !video.videoWidth || ws?.readyState !== 1) return;
     const vw = video.videoWidth, vh = video.videoHeight;
     const sx = crop ? crop.x * vw : 0, sy = crop ? crop.y * vh : 0, sw = crop ? crop.w * vw : vw, sh = crop ? crop.h * vh : vh;
     const max = scrStream ? 1280 : 768; // a screen needs more pixels to read its text
     const k = Math.min(1, max / Math.max(sw, sh));
     shot.width = Math.max(1, Math.round(sw * k)); shot.height = Math.max(1, Math.round(sh * k));
     shot.getContext('2d')!.drawImage(video, sx, sy, sw, sh, 0, 0, shot.width, shot.height);
-    const data = shot.toDataURL('image/jpeg', scrStream ? 0.78 : 0.7).split(',')[1];
-    ws.send(JSON.stringify({ realtimeInput: { video: { data, mimeType: 'image/jpeg' } } }));
+    // 08.12: toBlob encodes off the main thread; toDataURL used to stall the face and the ring once a second
+    sending = true;
+    shot.toBlob((blob) => {
+      if (!blob) { sending = false; return; }
+      const fr = new FileReader();
+      fr.onload = () => { sending = false; const data = String(fr.result).split(',')[1]; if (data && ws?.readyState === 1) ws.send(JSON.stringify({ realtimeInput: { video: { data, mimeType: 'image/jpeg' } } })); };
+      fr.onerror = () => { sending = false; };
+      fr.readAsDataURL(blob);
+    }, 'image/jpeg', scrStream ? 0.78 : 0.7);
   };
   const startFrames = () => { clearInterval(frameTimer); frameTimer = window.setInterval(sendFrame, 1000); setTimeout(sendFrame, 300); };
   const camOff = () => { camStream?.getTracks().forEach((t) => t.stop()); camStream = null; if (!scrStream) { clearInterval(frameTimer); root.classList.remove('cam'); video.srcObject = null; } bCam.setAttribute('aria-pressed', 'false'); bFlip.hidden = true; };
@@ -244,6 +252,7 @@ export async function openLive(o: Opts): Promise<void> {
       let r = 'not available';
       try {
         if (c.name === 'do_in_chat' && o.tools?.do_in_chat) { const task = String(c.args?.task || '').slice(0, 2000); setDock(true); work(task); r = String((await o.tools.do_in_chat(task, chatId)) || 'started in the chat'); changed = true; }
+        if (c.name === 'show_in_city' && o.tools?.show_in_city) { r = o.tools.show_in_city(String(c.args?.what || '')); }
         if (c.name === 'open_eye' && o.tools?.open_eye) { setDock(true); say(L.eye, 1500); o.tools.open_eye(); r = 'opened'; }
       } catch (e) { r = 'failed: ' + String(e).slice(0, 80); }
       res.push({ id: c.id, name: c.name, response: { result: r } });
@@ -251,7 +260,7 @@ export async function openLive(o: Opts): Promise<void> {
     if (ws?.readyState === 1) ws.send(JSON.stringify({ toolResponse: { functionResponses: res } }));
   };
   const connect = () => {
-    const q = new URLSearchParams({ lang: o.lang, chat: String(chatId), dev: deviceId(), ...(handle ? { resume: handle } : {}) });
+    const q = new URLSearchParams({ lang: o.lang, chat: String(chatId), dev: deviceId(), ...(handle ? { resume: handle } : {}), ...(o.context ? { ctx: o.context.slice(0, 3500) } : {}) });
     const s = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/live?${q}`); ws = s;
     s.onmessage = (ev) => {
       let m: any; try { m = JSON.parse(String(ev.data)); } catch { return; }
@@ -338,6 +347,9 @@ export async function openLive(o: Opts): Promise<void> {
   let lvOut = 0, lvIn = 0, t = 0, raf = 0, lastMode: HeadMode | '' = '';
   const frame = () => {
     raf = requestAnimationFrame(frame); t += 1 / 60;
+    if (document.hidden) return;
+    const want = Math.max(240, Math.min(720, Math.round(cv.clientWidth * Math.min(2, devicePixelRatio || 1))));
+    if (Math.abs(cv.width - want) > 40) cv.width = cv.height = want;
     an.getByteTimeDomainData(data); let s = 0; for (const v of data) { const x = (v - 128) / 128; s += x * x; }
     lvOut += (Math.min(1, Math.sqrt(s / data.length) * 4) - lvOut) * 0.25;
     lvIn += (Math.min(1, (muted ? 0 : micLv) * 8) - lvIn) * 0.2;

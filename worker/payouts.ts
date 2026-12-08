@@ -24,6 +24,16 @@ export async function isTestSale(db: DB, leadId: number): Promise<boolean> {
   return r.page === 'test' || internal(r.c) || internal(r.pe) || own;
 }
 
+/** Creem paid this partner for this lead (the code went into the checkout): our ledger rows only mirror it. */
+async function creemPays(db: DB, leadId: number): Promise<number | null> {
+  const r = await db.prepare(`SELECT partner_id FROM creem_codes WHERE lead_id = ? AND code IS NOT NULL`).bind(leadId).first<{ partner_id: number }>().catch(() => null);
+  return r?.partner_id ?? null;
+}
+async function markCreem(db: DB, leadId: number) {
+  const pid = await creemPays(db, leadId);
+  if (pid) await db.prepare(`UPDATE payouts SET status = 'creem' WHERE lead_id = ? AND partner_id = ? AND status = 'due' AND amount_usd > 0`).bind(leadId, pid).run().catch(() => {});
+}
+
 export async function createPayouts(db: DB, leadId: number) {
   const l = await db
     .prepare(
@@ -83,6 +93,7 @@ export async function createPayouts(db: DB, leadId: number) {
         .run();
     }
   }
+  await markCreem(db, leadId);
 }
 
 export async function partnerPayouts(db: DB, partnerId: number) {
@@ -114,13 +125,33 @@ export const CLAWBACK_DAYS = 120;
 /** A late refund or a chargeback (partner terms, «When you get paid»): unpaid commission of the sale is cancelled; a commission
  *  already paid is not taken back by force — a negative line is offset against the partner's future payouts. Only within
  *  CLAWBACK_DAYS of the payment. Idempotent: the same sale is never clawed back twice. */
-export async function clawback(db: DB, leadId: number, reason: 'refund' | 'chargeback' | 'fraud'): Promise<{ cancelled: number; offset: number }> {
-  const c = await db.prepare(`UPDATE payouts SET status = 'cancelled' WHERE lead_id = ? AND status = 'due' AND amount_usd > 0`).bind(leadId).run().catch(() => null) as { meta?: { changes?: number } } | null;
-  const paid = (await db.prepare(`SELECT id, partner_id, kind, rate, base_usd, amount_usd FROM payouts p WHERE lead_id = ? AND status = 'paid' AND amount_usd > 0
-      AND created_at > datetime('now', ?) AND NOT EXISTS (SELECT 1 FROM payouts x WHERE x.lead_id = p.lead_id AND x.kind = 'clawback:' || p.id)`).bind(leadId, `-${CLAWBACK_DAYS} days`).all<{ id: number; partner_id: number; kind: string; rate: number; base_usd: number; amount_usd: number }>().catch(() => ({ results: [] as never[] }))).results || [];
-  for (const p of paid) await db.prepare(`INSERT INTO payouts (partner_id, lead_id, kind, rate, base_usd, amount_usd, status) VALUES (?, ?, ?, ?, ?, ?, 'due')`).bind(p.partner_id, leadId, 'clawback:' + p.id, p.rate, -p.base_usd, -p.amount_usd).run();
-  if (paid.length) await db.prepare(`INSERT INTO events (kind, path) VALUES ('clawback', ?)`).bind(`${reason}:${leadId}:${paid.map((p) => p.id).join(',')}`).run().catch(() => {});
-  return { cancelled: c?.meta?.changes ?? 0, offset: paid.length };
+export async function clawback(db: DB, leadId: number, reason: 'refund' | 'chargeback' | 'fraud', refundUsd?: number): Promise<{ cancelled: number; offset: number }> {
+  // Dmitry 08.12: exactly what is owed. Only the payment that was refunded (the newest one of this lead) is touched,
+  // and a partial refund takes back the same share of its commission, not all of it.
+  const rows = (await db.prepare(`SELECT id, partner_id, kind, rate, base_usd, amount_usd, status FROM payouts p WHERE lead_id = ? AND amount_usd > 0
+      AND status IN ('due', 'paid', 'creem') AND kind NOT LIKE 'clawback:%' AND created_at > datetime('now', ?)
+      AND created_at = (SELECT MAX(created_at) FROM payouts q WHERE q.lead_id = p.lead_id AND q.amount_usd > 0 AND q.status IN ('due', 'paid', 'creem') AND q.kind NOT LIKE 'clawback:%')
+      AND NOT EXISTS (SELECT 1 FROM payouts x WHERE x.lead_id = p.lead_id AND x.kind = 'clawback:' || p.id)`).bind(leadId, `-${CLAWBACK_DAYS} days`)
+    .all<{ id: number; partner_id: number; kind: string; rate: number; base_usd: number; amount_usd: number; status: string }>().catch(() => ({ results: [] as never[] }))).results || [];
+  let cancelled = 0, offset = 0;
+  for (const p of rows) {
+    const share = refundUsd && refundUsd > 0 && p.base_usd > 0 ? Math.min(1, (refundUsd * NET) / p.base_usd) : 1;
+    const back = Math.round(p.amount_usd * share * 100) / 100;
+    if (!(back > 0)) continue;
+    if (p.status === 'due') {
+      // Not paid yet: simply lower (or cancel) the row.
+      if (back >= p.amount_usd) await db.prepare(`UPDATE payouts SET status = 'cancelled' WHERE id = ?`).bind(p.id).run();
+      else await db.prepare(`UPDATE payouts SET amount_usd = ? WHERE id = ?`).bind(Math.round((p.amount_usd - back) * 100) / 100, p.id).run();
+      cancelled++;
+    } else {
+      // Already paid (by us or by Creem): a negative line, netted only against this partner's own future commissions.
+      await db.prepare(`INSERT INTO payouts (partner_id, lead_id, kind, rate, base_usd, amount_usd, status) VALUES (?, ?, ?, ?, ?, ?, 'due')`)
+        .bind(p.partner_id, leadId, 'clawback:' + p.id, p.rate, -Math.round(p.base_usd * share * 100) / 100, -back).run();
+      offset++;
+    }
+  }
+  if (rows.length) await db.prepare(`INSERT INTO events (kind, path) VALUES ('clawback', ?)`).bind(`${reason}:${leadId}:${rows.map((p) => p.id).join(',')}`).run().catch(() => {});
+  return { cancelled, offset };
 }
 
 export async function setPayout(db: DB, id: number, status: string) {
@@ -172,6 +203,7 @@ export async function addRenewal(db: DB, leadId: number, amountUsd: number) {
       .bind(pid, leadId, kind, RATES.agencyRenewal, Math.round(amountUsd * NET * 100) / 100, Math.round(amountUsd * NET * RATES.agencyRenewal) / 100)
       .run();
   }
+  await markCreem(db, leadId);
   return true;
 }
 

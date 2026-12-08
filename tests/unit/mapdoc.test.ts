@@ -11,7 +11,7 @@ describe('maps on the canvas', () => {
   it('a [[MAP]] reply becomes a live map page on the Canvas', () => {
     const r = shapeReply('Here is the map.\n[[MAP: Coffee spots]]{"markers":[{"lat":50.45,"lng":30.52,"label":"Grain"}]}[[/MAP]]', 'chat', 'show coffee shops on a map', 'en');
     expect(r.doc?.app).toBe(true);
-    expect(r.doc?.body).toContain('leaflet');
+    expect(r.doc?.body).toContain('maplibre');
     expect(r.reply).not.toContain('[[MAP');
   });
   it('a label cannot break out of the script', () => {

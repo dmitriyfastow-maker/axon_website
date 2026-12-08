@@ -14,7 +14,7 @@ import type { DB } from './partner.js';
 export type CreemDeps = {
   settle: (invoiceId: number) => Promise<void>; // mark our invoice paid (same path as monobank: plan on, partner commission)
   renewal: (leadId: number, usd: number) => Promise<void>; // a renewal payment of a known subscription (30% to the partner)
-  clawback: (leadId: number, reason: 'refund' | 'chargeback') => Promise<void>;
+  clawback: (leadId: number, reason: 'refund' | 'chargeback', refundUsd?: number) => Promise<void>;
   notify: (text: string) => Promise<void>;
 };
 export type CreemEvent = { id: string; eventType: string; created_at?: string | number; object?: Record<string, any> };
@@ -74,11 +74,11 @@ export async function handleCreemEvent(db: DB, evt: CreemEvent, deps: CreemDeps)
       if (leadId && !inv) { await deps.renewal(leadId, m.gross - m.tax); action = 'renewal'; }
       break;
     case 'refund.created':
-      if (leadId) { await deps.clawback(leadId, 'refund'); action = 'clawback_refund'; }
+      if (leadId) { await deps.clawback(leadId, 'refund', m.gross - m.tax); action = 'clawback_refund'; }
       await deps.notify(`↩️ Creem: возврат ${m.gross} ${m.currency} (лид ${leadId ?? '?'}). Тариф выключить, налоговая корректировка — в квартале возврата.`);
       break;
     case 'dispute.created':
-      if (leadId) { await deps.clawback(leadId, 'chargeback'); action = 'clawback_chargeback'; }
+      if (leadId) { await deps.clawback(leadId, 'chargeback', m.gross - m.tax); action = 'clawback_chargeback'; }
       await deps.notify(`⚠️ Creem: спор по платежу (chargeback) ${m.gross} ${m.currency}, лид ${leadId ?? '?'}. Деньги и комиссия спора — на продавце (Merchant Terms §11.6).`);
       break;
     case 'subscription.canceled': case 'subscription.expired':

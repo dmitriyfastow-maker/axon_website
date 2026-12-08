@@ -15,6 +15,69 @@ const T: Record<string, { allow: string; rec: string; wait: string; none: string
   ru: { allow: 'Разрешите микрофон: значок aA / замок у адреса сайта → Микрофон → Разрешить, затем снова 🎤', rec: '● Запись {s} — нажмите ■, чтобы закончить', wait: 'Превращаю голос в текст…', none: 'Не расслышал — нажмите 🎤 и скажите чуть ближе к телефону', fail: 'Голос не дошёл — попробуйте ещё раз или напишите', https: 'Голос работает только на защищённом сайте: откройте https://vaxogroup.com' },
   ua: { allow: 'Дозвольте мікрофон: значок aA / замок біля адреси сайту → Мікрофон → Дозволити, потім знову 🎤', rec: '● Запис {s} — натисніть ■, щоб закінчити', wait: 'Перетворюю голос на текст…', none: 'Не розчув — натисніть 🎤 і скажіть трохи ближче', fail: 'Голос не дійшов — спробуйте ще раз або напишіть', https: 'Голос працює лише на захищеному сайті: відкрийте https://vaxogroup.com' },
 };
+const BAR_T: Record<string, { cancel: string; ok: string; wait: string }> = {
+  en: { cancel: 'Cancel', ok: 'Done — turn into text', wait: 'Turning speech into text…' },
+  ru: { cancel: 'Отменить', ok: 'Готово — превратить в текст', wait: 'Превращаю речь в текст…' },
+  ua: { cancel: 'Скасувати', ok: 'Готово — перетворити на текст', wait: 'Перетворюю мову на текст…' },
+};
+const BAR_CSS = `.vx-dict{position:absolute;inset:0;z-index:6;display:flex;align-items:center;gap:10px;padding:0 10px;border-radius:inherit;background:var(--vx-dict-bg,#17191f);color:#f1f2f5;animation:vxdIn .18s ease both}
+@keyframes vxdIn{from{opacity:0}}
+.vx-dict canvas{flex:1;min-width:0;height:34px}
+.vx-dict .t{font:600 13px ui-monospace,SFMono-Regular,monospace;color:#aab0bb;min-width:38px;text-align:right}
+.vx-dict button{flex:none;width:38px;height:38px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:#ffffff18;color:#fff;transition:transform .12s,background .15s}
+.vx-dict button:active{transform:scale(.92)}.vx-dict button.ok{background:#fff;color:#111}
+.vx-dict .w{flex:1;font-size:14px;color:#c9ced8;background:linear-gradient(90deg,#c9ced8 0%,#fff 50%,#c9ced8 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:vxdSh 1.4s linear infinite}
+@keyframes vxdSh{to{background-position:-200% 0}}`;
+const X_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+const OK_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+/** ChatGPT-style dictation bar over the composer (08.12, Dmitry: «диктовка выглядит корявой»): a live voice wave that
+ *  scrolls, a timer, ✕ to throw the clip away and ✓ to turn it into text. Nothing jumps in the text field meanwhile. */
+function dictBar(field: HTMLElement, stream: MediaStream, lang: string, onCancel: () => void, onOk: () => void) {
+  if (!document.getElementById('vx-dict-css')) { const st = document.createElement('style'); st.id = 'vx-dict-css'; st.textContent = BAR_CSS; document.head.append(st); }
+  const host = (field.closest('form, .cmp, .composer') as HTMLElement | null) || field.parentElement!;
+  if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+  const bg = getComputedStyle(host).backgroundColor;
+  const L = BAR_T[lang] || BAR_T.en;
+  const bar = document.createElement('div'); bar.className = 'vx-dict';
+  if (bg && !/rgba\(0, 0, 0, 0\)|transparent/.test(bg)) bar.style.setProperty('--vx-dict-bg', bg);
+  bar.innerHTML = `<button type="button" class="x" aria-label="${L.cancel}" title="${L.cancel}">${X_SVG}</button><canvas></canvas><span class="t">0:00</span><button type="button" class="ok" aria-label="${L.ok}" title="${L.ok}">${OK_SVG}</button>`;
+  host.append(bar);
+  const cv = bar.querySelector('canvas')!, g = cv.getContext('2d')!, tEl = bar.querySelector('.t')!;
+  (bar.querySelector('.x') as HTMLButtonElement).onclick = (e) => { e.preventDefault(); onCancel(); };
+  (bar.querySelector('.ok') as HTMLButtonElement).onclick = (e) => { e.preventDefault(); onOk(); };
+  let ctx: AudioContext | null = null, an: AnalyserNode | null = null;
+  try { ctx = new AudioContext(); an = ctx.createAnalyser(); an.fftSize = 1024; ctx.createMediaStreamSource(stream).connect(an); } catch { /* no wave, still records */ }
+  const buf = new Uint8Array(1024), levels: number[] = [], started = Date.now();
+  let raf = 0, acc = 0, last = 0;
+  const draw = (now: number) => {
+    raf = requestAnimationFrame(draw);
+    const dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    let lv = 0;
+    if (an) { an.getByteTimeDomainData(buf); let q = 0; for (let i = 0; i < buf.length; i++) { const x = (buf[i] - 128) / 128; q += x * x; } lv = Math.min(1, Math.sqrt(q / buf.length) * 5.5); }
+    acc += now - (last || now); last = now;
+    if (acc > 70) { acc = 0; levels.push(lv); const max = Math.ceil(W / (6 * dpr)) + 2; while (levels.length > max) levels.shift(); }
+    g.clearRect(0, 0, W, H);
+    const step = 6 * dpr, bw = 3 * dpr, mid = H / 2;
+    g.fillStyle = '#f1f2f5';
+    for (let i = 0; i < levels.length; i++) {
+      const x = W - (levels.length - i) * step, h = Math.max(2 * dpr, levels[i] * H * 0.92);
+      g.globalAlpha = 0.35 + 0.65 * (i / levels.length);
+      g.beginPath(); (g as any).roundRect ? (g as any).roundRect(x, mid - h / 2, bw, h, bw / 2) : g.rect(x, mid - h / 2, bw, h); g.fill();
+    }
+    // the dotted rest of the line, like ChatGPT
+    g.globalAlpha = 0.25; for (let x = W - levels.length * step - step; x > 0; x -= step) g.fillRect(x, mid - dpr, bw, 2 * dpr);
+    g.globalAlpha = 1;
+    const s = Math.round((Date.now() - started) / 1000); tEl.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  };
+  raf = requestAnimationFrame(draw);
+  return {
+    wait() { cancelAnimationFrame(raf); ctx?.close().catch(() => {}); bar.innerHTML = `<span class="w">${L.wait}</span>`; },
+    close() { cancelAnimationFrame(raf); ctx?.close().catch(() => {}); bar.remove(); },
+  };
+}
+
 const STOP_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>';
 
 function pickType(): string {
@@ -61,31 +124,19 @@ export function attachMic(button: HTMLButtonElement, field: Field, lang: () => s
     const started = Date.now();
     mr.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
     const timer = setTimeout(() => mr.state !== 'inactive' && mr.stop(), MAX_MS);
-    const show = () => { const s = Math.round((Date.now() - started) / 1000); note(t().rec.replace('{s}', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`)); };
-    show(); tick = setInterval(show, 500);
-    // 30.11: words appear while you speak right inside the field, rising out of a champagne-gold glow (dictfx.ts):
-    // every ~2 s the clip so far goes to /api/stt; only new words animate. The final text settles when you stop.
+    // 08.12: ChatGPT-style — a wave bar over the composer while you speak; the text comes once, after ✓.
     const fx = dictFx(field);
-    let busy = false;
-    const paintLive = (text: string) => { put(base, text); fx.show(base, text); };
-    const liveTick = setInterval(async () => {
-      if (busy || !chunks.length || mr.state === 'inactive') return;
-      busy = true;
-      const blob = new Blob(chunks, { type: (mr.mimeType || type || 'audio/webm').split(';')[0] });
-      const r = await fetch(`/api/stt?lang=${encodeURIComponent(lang())}`, { method: 'POST', headers: { 'Content-Type': blob.type }, body: blob }).catch(() => null);
-      const d = r?.ok ? await r.json().catch(() => null) : null;
-      if (d?.text && mr.state !== 'inactive') paintLive(String(d.text).trim());
-      busy = false;
-    }, 2200);
+    let cancelled = false;
+    const bar = dictBar(field, stream, lang(), () => { cancelled = true; if (mr.state !== 'inactive') mr.stop(); }, () => { if (mr.state !== 'inactive') mr.stop(); });
     mr.onstop = async () => {
-      clearTimeout(timer); clearInterval(tick); clearInterval(liveTick);
+      clearTimeout(timer); clearInterval(tick);
       stream.getTracks().forEach((x) => x.stop());
       stop = null;
       setOn(false);
       const mime = (mr.mimeType || type || 'audio/webm').split(';')[0];
       const blob = new Blob(chunks, { type: mime });
-      if (!blob.size || Date.now() - started < 600) { note(ph); put(base, ''); fx.done(); return; }
-      button.classList.add('busy'); note(t().wait);
+      if (cancelled || !blob.size || Date.now() - started < 600) { bar.close(); note(ph); fx.done(); field.focus(); return; }
+      bar.wait(); button.classList.add('busy');
       const ext = mime.includes('mp4') ? 'm4a' : mime.includes('ogg') ? 'ogg' : 'webm';
       try {
         const [r, f] = await Promise.all([
@@ -96,10 +147,11 @@ export function attachMic(button: HTMLButtonElement, field: Field, lang: () => s
         const file = f?.ok ? await f.json().catch(() => null) : null;
         const said = (d?.text || '').trim();
         const text = [file?.url ? `📎 ${file.name} ${file.url}` : '', said].filter(Boolean).join('\n');
+        bar.close();
         put(base, text); fx.show(base, text); fx.done();
         note(ph);
         if (!said && !file?.url) hint(r.ok ? t().none : t().fail);
-      } catch { fx.done(); hint(t().fail); }
+      } catch { bar.close(); fx.done(); hint(t().fail); }
       button.classList.remove('busy');
       field.focus();
     };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FRIEND, LOYAL, stackPct } from '../../worker/coupons';
+import { FRIEND, LOYAL, stackPct, stepPct, pigTake, PIG_MAX } from '../../worker/coupons';
 import { MONTH_CAPS } from '../../worker/allowance';
 import { PLAN_PRICES } from '../../worker/referrals';
 
@@ -43,3 +43,18 @@ describe('coupons v2 economics', () => {
     for (const p of ['lite', 'personal', 'care', 'growth', 'pro']) expect((MONTH_CAPS[p] / 100) * stackPct(99) / 100 / PLAN_PRICES[p]).toBeLessThan(0.12);
   });
 });
+
+describe('piggy bank v5 (08.12)', () => {
+  it('steps of one run add up to the ladder', () => {
+    for (const n of [1, 2, 3, 6, 12, 20]) expect(Array.from({ length: n }, (_, i) => stepPct(i + 1)).reduce((a, b) => a + b, 0)).toBe(stackPct(n));
+  });
+  it('a break keeps what was saved, growth restarts, one use ≤ 30%', () => {
+    // run of 3 (5+5+10) then a break and a new run of 3 (5+5+10) = 40 saved
+    const steps = [1, 2, 3, 1, 2, 3].map(stepPct);
+    const first = pigTake(steps);
+    expect(first.pct).toBeLessThanOrEqual(PIG_MAX);
+    expect(first.pct).toBe(30);
+    expect(pigTake(steps.slice(first.take)).pct).toBe(10);
+  });
+});
+

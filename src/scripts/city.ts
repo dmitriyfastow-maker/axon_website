@@ -30,7 +30,7 @@ export type CityOpts = {
   /** Demo city (29.11): an extra block in the district panel, e.g. "leave a request as a client"; closeCity closes the 3D city. */
   districtExtra?: (project: number, closeCity: () => void) => Node | null;
   /** 07.12: talk to Vax right here (Live: voice, camera, screen); the call lives inside the Eye while it is open. */
-  live?: () => void;
+  live?: (city: { summary: string; show: (q: string) => string }) => void;
 };
 
 // 05.12: «1 разговоров» → «1 разговор»: numbers with the right word form (ru/ua: 1 / 2–4 / 5+; en: 1 / many)
@@ -122,6 +122,12 @@ const CSS = `
 .vxc.clean .c-top,.vxc.clean .c-hint,.vxc.clean .c-pan,.vxc.clean .c-tip,.vxc.clean .c-guide,.vxc.clean .c-empty,.vxc.clean .c-lbl,.vxc.clean .c-xp{display:none!important}
 .vxc.clean{cursor:none}.vxc.clean canvas.c-gl{cursor:none}
 .vxc.clean .c-bar{height:0}.vxc.clean.vxhint .c-vx{opacity:1}
+/* 08.12 (Dmitry: «сверху все функции не вмещаются при 100%»): the bar wraps instead of running off the screen, long
+   labels turn into icons on narrower screens, the search shrinks first. */
+.vxc .c-top{flex-wrap:wrap;row-gap:8px}.vxc .c-find{flex:1 1 160px;min-width:120px;max-width:280px}
+@media (max-width:1560px){.vxc .c-brand small{display:none}.vxc .c-flt button{padding-left:9px;padding-right:9px}}
+@media (max-width:1380px){.vxc .c-live span{display:none}.vxc .c-view{font-size:0;padding:9px 12px}.vxc .c-view::before{content:'🎬';font-size:16px}.vxc .c-mus{font-size:0;padding:9px 12px}.vxc .c-mus::before{content:'♪';font-size:16px}}
+@media (max-width:1100px){.vxc .c-flt{order:5;flex-basis:100%;justify-content:flex-start;width:max-content;max-width:100%;overflow-x:auto}}
 @media (max-width:760px){.vxc .c-top{gap:6px;left:8px;right:8px}.vxc .c-brand,.vxc .c-reset{display:none}.vxc .c-find{min-width:0;flex:1}.vxc .c-mus{padding:9px 11px;font-size:0}.vxc .c-mus::before{content:'♪';font-size:16px}.vxc .c-x{margin-left:0}.vxc .c-view{padding:9px 10px;font-size:0}.vxc .c-view::before{content:'🎬';font-size:18px}.vxc .c-guide{bottom:auto;top:62px}}
 .vxc .c-sheet .eye{max-width:100%}
 .vxc .c-sheet .eyegrid{grid-template-columns:1fr!important}.vxc .c-sheet .eyerad{max-width:260px;margin:0 auto}
@@ -198,7 +204,7 @@ export function openCity(o: CityOpts): void {
     <div class="c-top"><div class="c-brand c-glass"><b>${t.title.replace('Vaxo', 'VAXO<i>.</i>')}</b><small>${nw(o.lang, 'proj', projects.length)} · ${nw(o.lang, 'chats', chats.length)} · ${nw(o.lang, 'res', total)}</small></div>
       <label class="c-find c-glass"><input type="search" placeholder="${t.find}" aria-label="${t.find}" title="${t.cmdHint}"></label>
       <div class="c-flt c-glass" role="group"><button type="button" data-f="all" aria-pressed="true">${t.fAll}</button><button type="button" data-f="att" aria-pressed="false">${t.fAtt}</button><button type="button" data-f="err" aria-pressed="false">${t.fErr}</button><button type="button" data-f="run" aria-pressed="false">${t.fRun}</button></div>
-      ${o.live ? `<button type="button" class="c-btn c-live" title="${({ ru: 'Говорите с Vax прямо в Оке: голос, камера, экран. «Что горит?», «покажи проект…», «сделай…»', ua: 'Говоріть з Vax просто в Оці: голос, камера, екран', en: 'Talk to Vax right in the Eye: voice, camera, screen' } as Record<string, string>)[o.lang] || 'Live'}">🎙 Vax Live</button>` : ''}<button type="button" class="c-btn c-view" title="${t.viewT}">${t.view}</button><button type="button" class="c-btn c-glass c-reset">${t.reset}</button><button type="button" class="c-btn c-glass c-mus" aria-pressed="false"></button>
+      ${o.live ? `<button type="button" class="c-btn c-live" title="${({ ru: 'Спросите Vax голосом прямо в Оке: «что горит?», «покажи кофейню», «что сделать сегодня?» — он видит город и сам облетит нужное здание', ua: 'Запитайте Vax голосом просто в Оці: «що горить?», «покажи кавʼярню» — він бачить місто і сам облетить потрібну будівлю', en: 'Ask Vax by voice right in the Eye: «what needs attention?», «show me the café» — he sees the city and flies to the right building' } as Record<string, string>)[o.lang] || 'Live'}">🎙 <span>Vax Live</span></button>` : ''}<button type="button" class="c-btn c-view" title="${t.viewT}">${t.view}</button><button type="button" class="c-btn c-glass c-reset">${t.reset}</button><button type="button" class="c-btn c-glass c-mus" aria-pressed="false"></button>
       <button type="button" class="c-x c-glass" aria-label="×">×</button></div>
     <div class="c-hint c-glass">${t.hint}</div>
     <aside class="c-pan c-glass" hidden><div class="c-ph"><div><small class="c-kind"></small><h3 class="c-name"></h3></div><button type="button" class="c-btn c-close" aria-label="×">×</button></div><div class="c-pb"></div></aside>
@@ -1091,7 +1097,34 @@ export function openCity(o: CityOpts): void {
     fly = { p0: cam.position.clone(), p1: home.pos.clone(), t0: lookAt.clone(), t1: home.tgt.clone(), s: performance.now() }; ctl.autoRotate = true;
   };
   $<HTMLButtonElement>('.c-view').onclick = (e) => { e.stopPropagation(); enterClean(); };
-  d.querySelector<HTMLButtonElement>('.c-live')?.addEventListener('click', () => o.live?.());
+  // 08.12 (Dmitry: «Vax в Оке ничего не видит»): the call gets what the Eye shows — every district and building with its
+  // state — and can fly the camera itself (show_in_city), so «что горит?» and «покажи кофейню» really work.
+  const citySummary = () => {
+    const stName: Record<string, string> = { err: 'ERROR', warn: 'needs attention', run: 'in progress', ok: 'ok' };
+    const lines: string[] = [];
+    const bad = chats.filter((c) => c.st === 'err' || c.st === 'warn');
+    lines.push(`City: ${projects.length} projects, ${chats.length} chats, ${total} results. Needs attention: ${bad.length ? bad.map((c) => `«${c.title.slice(0, 50)}» (${stName[c.st!]})`).join(', ') : 'nothing'}.`);
+    for (const b of (o.data.biz || [])) { const probs = b.objs.filter((x) => x.st === 'err' || x.st === 'warn'); lines.push(`Business «${b.name}»: ${b.objs.map((x) => `${x.label} (${stName[x.st] || x.st})`).join(', ')}${probs.length ? '' : ' — all fine'}.`); }
+    for (const p of projects.slice(0, 20)) { const cs = chats.filter((c) => c.project === p.id); lines.push(`Project «${p.name}»: ${cs.map((c) => `${c.title.slice(0, 40)}${c.results ? ` [${c.results} results]` : ''}${c.st && c.st !== 'ok' ? ` [${stName[c.st]}]` : ''}`).slice(0, 8).join('; ') || 'empty'}`); }
+    const loose = chats.filter((c) => !c.project).slice(0, 12); if (loose.length) lines.push(`Chats without a project: ${loose.map((c) => c.title.slice(0, 40)).join('; ')}`);
+    return lines.join('\n').slice(0, 3500);
+  };
+  const showIn = (raw: string) => {
+    const q = raw.trim().toLowerCase(); if (!q) return 'nothing asked';
+    if (/^(fix|problem|attention|err|ошиб|проблем|горит|внимани)/.test(q)) {
+      for (const want of ['err', 'warn']) {
+        const k = bizKiosks.find((x) => x.st === want); if (k) { flyTo(k.mesh.position, 12); bizPanel(k.mesh.userData.pid, k.mesh.userData.ob); return 'shown the first problem'; }
+        const b = buildings.find((x) => x.c.st === want); if (b) { flyTo(b.mesh.position, 14); chatPanel(b.c); return `shown «${b.c.title}»`; }
+      }
+      return 'no problems in the city';
+    }
+    const b = buildings.find((x) => x.c.title.toLowerCase().includes(q)) || buildings.find((x) => q.split(/\s+/).filter((w) => w.length > 3).some((w) => x.c.title.toLowerCase().includes(w)));
+    if (b) { flyTo(b.mesh.position, 14); chatPanel(b.c); return `shown the building «${b.c.title}»`; }
+    const p = groups.find((g) => g.name.toLowerCase().includes(q)) || groups.find((g) => q.split(/\s+/).filter((w) => w.length > 3).some((w) => g.name.toLowerCase().includes(w)));
+    if (p) { const pl = plates.find((x) => x.pid === p.pid)!; flyTo(pl.center, 26); projPanel(p.pid); return `shown the district «${p.name}»`; }
+    return 'not found in the city';
+  };
+  d.querySelector<HTMLButtonElement>('.c-live')?.addEventListener('click', () => o.live?.({ summary: citySummary(), show: showIn }));
   d.addEventListener('pointerdown', (e) => { if (clean) { e.preventDefault(); e.stopPropagation(); exitClean(); } }, true);
   d.addEventListener('keydown', (e) => { if (clean) { e.preventDefault(); e.stopPropagation(); exitClean(); } }, true);
   let frame = 0;

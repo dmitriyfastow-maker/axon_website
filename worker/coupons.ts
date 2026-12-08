@@ -30,6 +30,20 @@ export const CASH = { keepMonths: 15 };
  *  (tests/unit/coupons.test.ts) — 30% of the volume is at most ~11% of the price, ~2–4% on average. */
 export const STACK: [number, number][] = [[12, 30], [6, 25], [3, 20], [2, 10], [1, 5]];
 export const stackPct = (saved: number) => (STACK.find(([k]) => saved >= k)?.[1] ?? 0);
+/** v5 (08.12, Dmitry: «прерывается — начинается заново, не теряя прошлого; максимум за раз 30%»).
+ *  Each paid month puts a step into the piggy bank worth what it adds on the ladder at its place in the run:
+ *  1st +5, 2nd +5 (=10), 3rd +10 (=20), 6th +5 (=25), 12th +5 (=30), others 0. A run restarts after a break in payments
+ *  or after the bank is used — what was saved stays (15 months) but new steps start small again. One use opens at most
+ *  30% (PIG_MAX); the rest stays for the next period. Every step comes from a real paid month, so it is always funded. */
+export const PIG_MAX = 30;
+export const stepPct = (k: number) => Math.max(0, stackPct(Math.max(1, k)) - stackPct(Math.max(1, k) - 1));
+export const stepOf = (ref: string | null | undefined) => Math.max(1, Number(String(ref || '').match(/^k(\d+)$/)?.[1]) || 1);
+/** Which saved steps one use opens (oldest first, total ≤ PIG_MAX) and their %. */
+export function pigTake(steps: number[]): { take: number; pct: number } {
+  let pct = 0, take = 0;
+  for (const v of steps) { if (take > 0 && pct + v > PIG_MAX) break; pct = Math.min(PIG_MAX, pct + v); take++; }
+  return { take, pct };
+}
 /** @deprecated v3 name kept for old tests/imports: the % of a piggy bank of n saved months */
 export const cashPct = (n: number) => stackPct(n);
 export const FRIEND = { pct: 30, maxShareOfFriend: 0.25 };
@@ -85,12 +99,14 @@ export async function syncCoupons(db: DB, clientId: number): Promise<{ months: n
   const exp = sql(addM(new Date(), LOYAL.keepMonths)), cexp = sql(addM(new Date(), CASH.keepMonths));
   // v3: a cashback coupon for every paid month (legacy loyal20 coupons already given stay valid; their month gets no second one)
   const legacy = new Set(((await db.prepare(`SELECT seq FROM coupons WHERE client_id = ? AND kind = 'loyal20'`).bind(clientId).all<{ seq: number }>().catch(() => ({ results: [] as { seq: number }[] }))).results || []).map((r) => r.seq + LOYAL.from - 1));
-  for (let m = 1; m <= months; m++) if (!legacy.has(m)) await db.prepare(`INSERT OR IGNORE INTO coupons (client_id, kind, seq, expires) VALUES (?, 'cash', ?, ?)`).bind(clientId, m, cexp).run();
+  // v5: the step's place in the run (after the last break or the last use) is fixed when the step is given out
+  const from = await streakFrom(db, clientId);
+  const lastUsed = (await db.prepare(`SELECT MAX(seq) AS s FROM coupons WHERE client_id = ? AND kind = 'cash' AND status = 'used'`).bind(clientId).first<{ s: number | null }>().catch(() => null))?.s ?? 0;
+  const runStart = Math.max(from, lastUsed + 1);
+  for (let m = 1; m <= months; m++) if (!legacy.has(m)) await db.prepare(`INSERT OR IGNORE INTO coupons (client_id, kind, seq, expires, ref) VALUES (?, 'cash', ?, ?, ?)`).bind(clientId, m, cexp, 'k' + Math.max(1, m - runStart + 1)).run();
   // A refunded or cancelled payment takes back the coupons it brought (the newest unused ones).
   await db.prepare(`UPDATE coupons SET status = 'expired' WHERE client_id = ? AND kind = 'cash' AND status = 'new' AND seq > ?`).bind(clientId, months).run();
-  // v4: a break in payments burns the piggy bank saved before it
-  const from = await streakFrom(db, clientId);
-  if (from > 1) await db.prepare(`UPDATE coupons SET status = 'expired' WHERE client_id = ? AND kind = 'cash' AND status = 'new' AND seq < ?`).bind(clientId, from).run();
+  // v5: a break no longer burns what was saved (it only restarts the growth, see runStart)
   await db.prepare(`UPDATE coupons SET status = 'expired' WHERE client_id = ? AND kind = 'loyal20' AND status = 'new' AND seq > ?`).bind(clientId, Math.max(0, months - LOYAL.from + 1)).run();
   // A friend whose first payment stayed 14 days (status credited/applied) brings one coupon; a refund later takes it back.
   const fr = (await db.prepare(`SELECT id, plan, status FROM referrals WHERE referrer_client_id = ?`).bind(clientId).all<{ id: number; plan: string | null; status: string }>().catch(() => ({ results: [] as { id: number; plan: string | null; status: string }[] }))).results || [];
@@ -110,11 +126,14 @@ export async function listCoupons(db: DB, clientId: number) {
   // ready: a cashback coupon waits for the next payment (seq = the month that earned it)
   // v4: the cashback coupons are shown as ONE piggy bank: saved = the steps earned in earlier periods (usable now)
   const cash = rows.filter((c) => c.kind === 'cash' && c.status === 'new');
-  const saved = cash.filter((c) => c.seq < months).length, growing = cash.some((c) => c.seq >= months);
+  const readyC = cash.filter((c) => c.seq < months).sort((a, b) => a.seq - b.seq), growC = cash.filter((c) => c.seq >= months);
+  const saved = readyC.length, growing = growC.length > 0;
+  const total = readyC.reduce((t, c) => t + stepPct(stepOf(c.ref)), 0);
+  const nowPct = pigTake(readyC.map((c) => stepPct(stepOf(c.ref)))).pct;
   const top = cash.sort((a, b) => b.seq - a.seq)[0];
-  const next = stackPct(saved + 1);
+  const next = Math.min(PIG_MAX, total + growC.reduce((t, c) => t + stepPct(stepOf(c.ref)), 0));
   const list = rows.filter((c) => c.kind !== 'cash' || c.status !== 'new');
-  const stack = top ? [{ ...top, id: top.id, pct: stackPct(saved), saved, next, ready: saved > 0, growing }] : [];
+  const stack = top ? [{ ...top, id: top.id, pct: nowPct, saved, total, next, ready: saved > 0 && nowPct > 0, growing }] : [];
   return { months, loyalFrom: LOYAL.from, toNext: Math.max(0, LOYAL.from - months), ladder: STACK.slice().reverse(), coupons: [...stack, ...list.map(({ units: _u, win: _w, ref: _r, ...c }) => ({ ...c, ...(c.kind === 'cash' ? { pct: stackPct(1) } : c.kind === 'loyal20' ? { pct: LOYAL.pct, ready: true } : {}) }))] };
 }
 
@@ -149,9 +168,12 @@ export async function activateCoupon(db: DB, clientId: number, couponId: number,
     if (await db.prepare(`SELECT 1 AS x FROM coupons WHERE client_id = ? AND kind IN ('loyal20', 'cash') AND status = 'used' AND win = ?`).bind(clientId, win.start).first()) return { ok: false, error: 'one_per_period' };
     if (c.kind === 'cash') {
       // the whole piggy bank opens at once: every step saved in earlier periods
-      const ready = ((await db.prepare(`SELECT id FROM coupons WHERE client_id = ? AND kind = 'cash' AND status = 'new' AND seq < ? ORDER BY seq`).bind(clientId, months).all<{ id: number }>()).results || []).map((r) => r.id);
-      if (!ready.length) return { ok: false, error: 'next_payment' };
-      units = Math.round(b * stackPct(ready.length) / 100);
+      // v5: oldest saved steps first, at most PIG_MAX% at once; the rest stays in the bank
+      const all = (await db.prepare(`SELECT id, ref FROM coupons WHERE client_id = ? AND kind = 'cash' AND status = 'new' AND seq < ? ORDER BY seq`).bind(clientId, months).all<{ id: number; ref: string | null }>()).results || [];
+      const pick = pigTake(all.map((r) => stepPct(stepOf(r.ref))));
+      if (!all.length || pick.pct <= 0) return { ok: false, error: 'next_payment' };
+      const ready = all.slice(0, pick.take).map((r) => r.id);
+      units = Math.round(b * pick.pct / 100);
       const head = ready[ready.length - 1];
       for (const id of ready) await db.prepare(`UPDATE coupons SET status = 'used', used_at = datetime('now'), win = ?, units = ? WHERE id = ? AND status = 'new'`).bind(win.start, id === head ? units : 0, id).run();
       return { ok: true, kind: 'cash', until: win.end };

@@ -298,7 +298,7 @@ export default {
       return creemWebhook(db, env.CREEM_WEBHOOK_SECRET, request, {
         settle: async (id) => { await settleInvoice(db, env.AI, notify, id, 'creem', url.origin); },
         renewal: async (leadId, usd) => { await addRenewal(db, leadId, usd); },
-        clawback: async (leadId, reason) => { await clawback(db, leadId, reason); },
+        clawback: async (leadId, reason, refundUsd) => { await clawback(db, leadId, reason, refundUsd); },
         notify,
       });
     }
@@ -310,7 +310,7 @@ export default {
       return paddleWebhook(db, env.PADDLE_WEBHOOK_SECRET, request, {
         settle: async (id) => { await settleInvoice(db, env.AI, notify, id, 'paddle', url.origin); },
         renewal: async (leadId, usd) => { await addRenewal(db, leadId, usd); },
-        clawback: async (leadId, reason) => { await clawback(db, leadId, reason); },
+        clawback: async (leadId, reason, refundUsd) => { await clawback(db, leadId, reason, refundUsd); },
         notify,
       });
     }
