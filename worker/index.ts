@@ -242,6 +242,14 @@ export default {
       const got = qs.length ? await (await import('./mapgeo.js')).geocodeAll(env.LEADS as never, qs) : new Map();
       return new Response(JSON.stringify({ ok: true, res: Object.fromEntries(got) }), { headers: { ...cors, 'Content-Type': 'application/json' } });
     }
+    if (url.pathname === '/api/geo/info' && env.LEADS) {
+      const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
+      if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
+      const b = (await request.json().catch(() => null)) as { items?: unknown; lang?: unknown } | null;
+      const items = Array.isArray(b?.items) ? (b!.items as { name: string; lat: number; lng: number }[]) : [];
+      const info = items.length ? await (await import('./mapgeo.js')).placeInfo(env.LEADS as never, items, typeof b?.lang === 'string' ? b.lang : 'en') : [];
+      return new Response(JSON.stringify({ ok: true, info }), { headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+    }
     if (url.pathname === '/api/live' && env.LEADS) return (await import('./live.js')).handleLive(env as never, request, waitUntil);
     if (url.pathname === '/api/voice' && env.LEADS) return (await import('./voice.js')).handleVoice(env.LEADS, env.AI, request, waitUntil);
     if (url.pathname === '/api/tts' && env.LEADS) {

@@ -9,9 +9,9 @@
 (function () {
   'use strict';
   var TX = {
-    ru: { map: 'Карта', sat: 'Спутник', d3: '3D', all: 'Показать всё', add: '＋ Точка', addH: 'Нажмите на карту — точка встанет туда', name: 'Название точки', dl: 'Скачать', find: 'Ищу места на карте…', nf: 'Не нашёл на карте: ', places: ['место', 'места', 'мест'], none: 'Места появятся здесь', search: 'Найти место или адрес…', car: '🚗 Авто', foot: '🚶 Пешком', bike: '🚲 Велосипед', routeAll: '➜ Маршрут через все места', routeOff: 'Убрать маршрут', gmAll: 'Весь маршрут в Google Картах', gm: 'Google Карты', from: 'Маршрут сюда', inR: 'В маршрут', outR: 'Из маршрута', up: 'Раньше', down: 'Позже', straight: 'по прямой — дороги не нашлись', counting: 'Считаю маршрут…', km: 'км', m: 'м', h: 'ч', min: 'мин', next: 'до следующей', added: 'Добавлено на карту', stops: ['остановка', 'остановки', 'остановок'] },
-    ua: { map: 'Мапа', sat: 'Супутник', d3: '3D', all: 'Показати все', add: '＋ Точка', addH: 'Натисніть на мапу — точка стане туди', name: 'Назва точки', dl: 'Завантажити', find: 'Шукаю місця на мапі…', nf: 'Не знайшов на мапі: ', places: ['місце', 'місця', 'місць'], none: 'Місця з’являться тут', search: 'Знайти місце або адресу…', car: '🚗 Авто', foot: '🚶 Пішки', bike: '🚲 Велосипед', routeAll: '➜ Маршрут через усі місця', routeOff: 'Прибрати маршрут', gmAll: 'Увесь маршрут у Google Мапах', gm: 'Google Мапи', from: 'Маршрут сюди', inR: 'У маршрут', outR: 'З маршруту', up: 'Раніше', down: 'Пізніше', straight: 'по прямій — дороги не знайшлися', counting: 'Рахую маршрут…', km: 'км', m: 'м', h: 'год', min: 'хв', next: 'до наступної', added: 'Додано на мапу', stops: ['зупинка', 'зупинки', 'зупинок'] },
-    en: { map: 'Map', sat: 'Satellite', d3: '3D', all: 'Show all', add: '＋ Point', addH: 'Tap the map to drop the point', name: 'Point name', dl: 'Download', find: 'Finding places…', nf: 'Not found on the map: ', places: ['place', 'places'], none: 'Places show up here', search: 'Search a place or address…', car: '🚗 Drive', foot: '🚶 Walk', bike: '🚲 Bike', routeAll: '➜ Route through all places', routeOff: 'Remove the route', gmAll: 'Whole route in Google Maps', gm: 'Google Maps', from: 'Directions', inR: 'Add to route', outR: 'Leave out', up: 'Earlier', down: 'Later', straight: 'straight line — no roads found', counting: 'Working out the route…', km: 'km', m: 'm', h: 'h', min: 'min', next: 'to the next', added: 'Added to the map', stops: ['stop', 'stops'] },
+    ru: { map: 'Карта', sat: 'Спутник', d3: '3D', all: 'Показать всё', add: '＋ Точка', addH: 'Нажмите на карту — точка встанет туда', name: 'Название точки', dl: 'Скачать', find: 'Ищу места на карте…', nf: 'Не нашёл на карте: ', places: ['место', 'места', 'мест'], none: 'Места появятся здесь', search: 'Найти место или адрес…', car: '🚗 Авто', foot: '🚶 Пешком', bike: '🚲 Велосипед', routeAll: '➜ Маршрут через все места', routeOff: 'Убрать маршрут', gmAll: 'Весь маршрут в Google Картах', gm: 'Google Карты', from: 'Маршрут сюда', inR: 'В маршрут', outR: 'Из маршрута', up: 'Раньше', down: 'Позже', straight: 'по прямой — дороги не нашлись', counting: 'Считаю маршрут…', km: 'км', m: 'м', h: 'ч', min: 'мин', next: 'до следующей', added: 'Добавлено на карту', stops: ['остановка', 'остановки', 'остановок'], wiki: 'Подробнее' },
+    ua: { map: 'Мапа', sat: 'Супутник', d3: '3D', all: 'Показати все', add: '＋ Точка', addH: 'Натисніть на мапу — точка стане туди', name: 'Назва точки', dl: 'Завантажити', find: 'Шукаю місця на мапі…', nf: 'Не знайшов на мапі: ', places: ['місце', 'місця', 'місць'], none: 'Місця з’являться тут', search: 'Знайти місце або адресу…', car: '🚗 Авто', foot: '🚶 Пішки', bike: '🚲 Велосипед', routeAll: '➜ Маршрут через усі місця', routeOff: 'Прибрати маршрут', gmAll: 'Увесь маршрут у Google Мапах', gm: 'Google Мапи', from: 'Маршрут сюди', inR: 'У маршрут', outR: 'З маршруту', up: 'Раніше', down: 'Пізніше', straight: 'по прямій — дороги не знайшлися', counting: 'Рахую маршрут…', km: 'км', m: 'м', h: 'год', min: 'хв', next: 'до наступної', added: 'Додано на мапу', stops: ['зупинка', 'зупинки', 'зупинок'], wiki: 'Докладніше' },
+    en: { map: 'Map', sat: 'Satellite', d3: '3D', all: 'Show all', add: '＋ Point', addH: 'Tap the map to drop the point', name: 'Point name', dl: 'Download', find: 'Finding places…', nf: 'Not found on the map: ', places: ['place', 'places'], none: 'Places show up here', search: 'Search a place or address…', car: '🚗 Drive', foot: '🚶 Walk', bike: '🚲 Bike', routeAll: '➜ Route through all places', routeOff: 'Remove the route', gmAll: 'Whole route in Google Maps', gm: 'Google Maps', from: 'Directions', inR: 'Add to route', outR: 'Leave out', up: 'Earlier', down: 'Later', straight: 'straight line — no roads found', counting: 'Working out the route…', km: 'km', m: 'm', h: 'h', min: 'min', next: 'to the next', added: 'Added to the map', stops: ['stop', 'stops'], wiki: 'About' },
   };
   var LANG = window.LANG || 'en', T = TX[LANG] || TX.en, SPEC = window.SPEC || {}, TITLE = window.TITLE || '', INLINE = !!window.VAXO_INLINE;
   var plural = function (n, f) { if (f.length === 2) return n + ' ' + (n === 1 ? f[0] : f[1]); var a = n % 100, b = a % 10; return n + ' ' + (a > 10 && a < 20 ? f[2] : b === 1 ? f[0] : b >= 2 && b <= 4 ? f[1] : f[2]); };
@@ -142,8 +142,11 @@
       P.el.firstChild && P.el.firstChild.nodeType === 3 ? (P.el.firstChild.data = n) : P.el.insertBefore(document.createTextNode(n), P.el.firstChild);
       P.el.classList.toggle('off', routeOn && !P.inRoute);
       P.card.className = 'card' + (i === cur ? ' on' : '') + (routeOn && !P.inRoute ? ' off' : '');
-      P.card.innerHTML = '<div class="num" style="background:' + P.c + '">' + esc(n) + '</div><div><b>' + esc(P.p.label || '') + '</b>' + (P.p.note ? '<p>' + esc(P.p.note) + '</p>' : '') +
-        '<div class="acts"><a target="_blank" rel="noopener" href="' + gdir(P.ll) + '">➜ ' + esc(T.from) + '</a><a target="_blank" rel="noopener" href="' + gm(P.ll) + '">' + esc(T.gm) + '</a>' +
+      var I = P.info || {};
+      P.card.classList.toggle('hasph', !!I.img);
+      P.card.innerHTML = (I.img ? '<div class="ph"><img loading="lazy" alt="" src="' + esc(I.img) + '"></div>' : '') +
+        '<div class="num" style="background:' + P.c + '">' + esc(n) + '</div><div><b>' + esc(P.p.label || '') + '</b>' + (I.desc ? '<i class="ds">' + esc(I.desc) + '</i>' : '') + (P.p.note ? '<p>' + esc(P.p.note) + '</p>' : '') +
+        '<div class="acts"><a target="_blank" rel="noopener" href="' + gdir(P.ll) + '">➜ ' + esc(T.from) + '</a><a target="_blank" rel="noopener" href="' + gm(P.ll) + '">' + esc(T.gm) + '</a>' + (I.wiki ? '<a target="_blank" rel="noopener" href="' + esc(I.wiki) + '">' + esc(T.wiki) + '</a>' : '') +
         (routeOn ? '<button data-x="tog">' + esc(P.inRoute ? T.outR : T.inR) + '</button>' : '') + '</div></div>' +
         (routeOn && P.inRoute ? '<div class="ord"><button data-x="up" title="' + esc(T.up) + '">↑</button><button data-x="dn" title="' + esc(T.down) + '">↓</button></div>' : '');
       P.card.querySelectorAll('[data-x]').forEach(function (b) {
@@ -167,6 +170,17 @@
     var P = places[i]; if (!P) return;
     if (fly) { moved = true; map.flyTo({ center: P.ll, zoom: Math.max(map.getZoom(), 13), speed: 1.4 }); }
     else P.card.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+  }
+
+  // photos and a line about each place (Wikipedia next to it, found by Vaxo's server and cached there)
+  function info() {
+    var todo = places.filter(function (P) { return !P.info && P.p.label; });
+    if (!todo.length) return;
+    tfetch('https://vaxogroup.com/api/geo/info', 9000, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lang: LANG, items: todo.map(function (P) { return { name: P.p.label, alt: P.p.q || '', lat: P.ll[1], lng: P.ll[0] }; }) }) })
+      .then(function (r) { return r.json(); }).then(function (d) {
+        (d.info || []).forEach(function (x, i) { todo[i].info = x || {}; });
+        render(); if (cur >= 0) select(cur, false);
+      }).catch(function () {});
   }
 
   // ---------- areas and drawn lines
@@ -311,7 +325,7 @@
     }) : Promise.resolve();
     return Promise.all(areaJobs.concat([routeJob]));
   }).then(function () {
-    render();
+    render(); info();
     if (!bounds) {
       if (Array.isArray(SPEC.center)) map.jumpTo({ center: [SPEC.center[1], SPEC.center[0]], zoom: SPEC.zoom || 12 });
       else if (typeof SPEC.center === 'string') pt(SPEC.center).then(function (ll) { if (ll) map.jumpTo({ center: ll, zoom: SPEC.zoom || 12 }); });

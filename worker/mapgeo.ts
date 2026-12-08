@@ -83,3 +83,47 @@ export async function geoMapBody(db: DB, body: string, lang: string): Promise<st
   if (isStr(spec.center) && got.get(k(spec.center))) spec.center = got.get(k(spec.center));
   return mapShell(title, spec, lang);
 }
+
+// ---------- Place cards with a photo, like ChatGPT's map answers (08.12, Дмитрий: «сделай всё идентично»)
+// Free and licence-clean: the Wikipedia article next to the place (geosearch around its point, the title closest to the
+// place's name) gives a photo (Wikimedia Commons thumbnail), a one-line description and a link. Cached per place.
+export type PlaceInfo = { img?: string; desc?: string; wiki?: string };
+const norm = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim();
+/** How much two names share (0…1): words of the place name found in the article title. Unit-tested. */
+export function nameScore(place: string, title: string): number {
+  const a = norm(place).split(' ').filter((w) => w.length > 2), b = ' ' + norm(title.replace(/\([^)]*\)/g, ' ')) + ' ';
+  if (!a.length) return 0;
+  return a.filter((w) => b.includes(' ' + w + ' ') || b.includes(' ' + w.slice(0, Math.max(4, w.length - 2)))).length / a.length;
+}
+async function wikiNear(lang: string, names: string[], lat: number, lng: number): Promise<PlaceInfo | null> {
+  const u = `https://${lang}.wikipedia.org/w/api.php?action=query&format=json&generator=geosearch&ggscoord=${lat}|${lng}&ggsradius=1500&ggslimit=12&prop=pageimages|description|coordinates&piprop=thumbnail&pithumbsize=480&origin=*`;
+  const d = await withTimeout(async (signal) => (await fetch(u, { signal, headers: { 'User-Agent': UA } })).json() as Promise<any>, 3000);
+  const pages: any[] = Object.values(d?.query?.pages || {});
+  if (!pages.length) return null;
+  let best: any = null, bs = 0;
+  for (const p of pages) {
+    const c = p.coordinates?.[0]; const dist = c ? near([lat, lng], [c.lat, c.lon]) : 9;
+    const sc = Math.max(...names.map((n) => nameScore(n, p.title))) - dist / 10;
+    if (sc > bs) { bs = sc; best = p; }
+  }
+  if (!best || bs < 0.5) return null;
+  return { img: best.thumbnail?.source, desc: best.description, wiki: `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(String(best.title).replace(/ /g, '_'))}` };
+}
+export async function placeInfo(db: DB, items: { name: string; alt?: string; lat: number; lng: number }[], lang: string): Promise<(PlaceInfo | null)[]> {
+  await db.prepare(`CREATE TABLE IF NOT EXISTS geo_info (k TEXT PRIMARY KEY, v TEXT, at TEXT NOT NULL DEFAULT (datetime('now')))`).run().catch(() => {});
+  const wl = lang === 'ua' ? 'uk' : lang === 'ru' ? 'ru' : 'en';
+  return Promise.all(items.slice(0, 30).map(async (it) => {
+    if (!it?.name || typeof it.lat !== 'number' || typeof it.lng !== 'number') return null;
+    const names = [it.name, typeof it.alt === 'string' ? it.alt.split(',')[0] : ''].filter((x) => x && x.length < 120);
+    const k = `v2|${wl}|${norm(names.join(' ')).slice(0, 160)}|${it.lat.toFixed(3)},${it.lng.toFixed(3)}`;
+    const c = await db.prepare('SELECT v FROM geo_info WHERE k = ?').bind(k).first<{ v: string }>().catch(() => null);
+    if (c) return c.v ? (JSON.parse(c.v) as PlaceInfo) : null;
+    // the page's language first (Russian description for a Russian chat), English as the richer fallback for the photo
+    // names to match: the label in the chat's language and the first part of the model's (usually English) address
+    let r = await wikiNear(wl, names, it.lat, it.lng);
+    // English Wikipedia has the photo more often; its English description is not shown in a Russian / Ukrainian chat
+    if ((!r || !r.img) && wl !== 'en') { const e = await wikiNear('en', names, it.lat, it.lng); if (e) r = { img: r?.img || e.img, desc: r?.desc, wiki: r?.wiki || e.wiki }; }
+    await db.prepare('INSERT OR REPLACE INTO geo_info (k, v) VALUES (?, ?)').bind(k, r ? JSON.stringify(r) : '').run().catch(() => {});
+    return r;
+  }));
+}

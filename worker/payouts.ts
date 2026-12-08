@@ -31,7 +31,13 @@ async function creemPays(db: DB, leadId: number): Promise<number | null> {
 }
 async function markCreem(db: DB, leadId: number) {
   const pid = await creemPays(db, leadId);
-  if (pid) await db.prepare(`UPDATE payouts SET status = 'creem' WHERE lead_id = ? AND partner_id = ? AND status = 'due' AND amount_usd > 0`).bind(leadId, pid).run().catch(() => {});
+  if (pid) { await db.prepare(`UPDATE payouts SET status = 'creem' WHERE lead_id = ? AND partner_id = ? AND status = 'due' AND amount_usd > 0`).bind(leadId, pid).run().catch(() => {}); return; }
+  // The checkout went without the partner's code (affgate.ts) — the ledger says why, so nobody pays it by hand:
+  // a debt → this commission covers the debt ('offset'); a blocked purchase or a paused partner → not earned ('cancelled').
+  const c = await db.prepare(`SELECT partner_id, reason FROM creem_codes WHERE lead_id = ? AND code IS NULL`).bind(leadId).first<{ partner_id: number; reason: string | null }>().catch(() => null);
+  if (!c?.partner_id || !c.reason) return;
+  const st = c.reason.startsWith('debt') ? 'offset' : /^(self-referral|disposable|paused|partner blocked|partner refund rate|\d+ leads of this partner)/.test(c.reason) ? 'cancelled' : null;
+  if (st) await db.prepare(`UPDATE payouts SET status = ? WHERE lead_id = ? AND partner_id = ? AND status = 'due' AND amount_usd > 0`).bind(st, leadId, c.partner_id).run().catch(() => {});
 }
 
 export async function createPayouts(db: DB, leadId: number) {
@@ -99,7 +105,7 @@ export async function createPayouts(db: DB, leadId: number) {
 export async function partnerPayouts(db: DB, partnerId: number) {
   const { results } = await db
     .prepare(`SELECT p.id, p.lead_id, p.kind, p.rate, p.base_usd, p.amount_usd, p.status, p.created_at, p.paid_at, d.name AS client
-              FROM payouts p JOIN leads d ON d.id = p.lead_id WHERE p.partner_id = ? AND p.status NOT IN ('cancelled', 'creem_lost') ORDER BY p.id DESC`)
+              FROM payouts p JOIN leads d ON d.id = p.lead_id WHERE p.partner_id = ? AND p.status NOT IN ('cancelled', 'creem_lost', 'offset') ORDER BY p.id DESC`)
     .bind(partnerId)
     .all();
   return results;

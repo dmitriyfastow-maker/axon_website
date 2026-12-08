@@ -23,8 +23,8 @@ describe('partner code goes to Creem only for a clean sale (Решение 74, �
     expect(affiliateDecision({ ...base, sales: 5, reversed: 2 }).code).toBeNull();
   });
   it('partner without a Creem affiliate account → no code', () => expect(affiliateDecision({ ...base, code: null }).code).toBeNull());
-  it('partner owing for a refunded sale → no code until offset', () => {
-    expect(affiliateDecision({ ...base, late: 2 }).reason).toMatch(/paused/);
-    expect(affiliateDecision({ ...base, late: 1 }).code).toBe('AFF1');
+  it('partner with a debt from a late refund → no code until new sales cover it', () => {
+    expect(affiliateDecision({ ...base, debt: 12.5 }).reason).toMatch(/^debt/);
+    expect(affiliateDecision({ ...base, debt: 0 }).code).toBe('AFF1');
   });
 });

@@ -2,7 +2,7 @@
 // site (/map/app.js, /map/app.css). Every map Vax ever drew loads the same app, so improvements reach old maps too;
 // older v2 pages (the whole app inlined) are upgraded on the fly by upgradeMap() when a chat or the Canvas shows them.
 export const MAP_ORIGIN = 'https://vaxogroup.com';
-export const MAP_V = '3.5';
+export const MAP_V = '3.7';
 
 const js = (v: unknown) => JSON.stringify(v).replace(/[<>&\u2028\u2029]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
 

@@ -29,6 +29,7 @@ export type GateInput = {
   sales: number; reversed: number; chargebacks: number;
   code: string | null;           // partner's Creem referral_code (creem_affiliates)
   late?: number;                 // sales Creem already paid commission on that were refunded / charged back afterwards
+  debt?: number;                 // commissions Creem paid on later-refunded sales, not yet covered by new sales (partnerguard.ts)
   guard?: string | null;         // the partner guard paused this partner (partnerguard.ts) — until the owner lifts it
 };
 export type GateResult = { code: string | null; reason: string };
@@ -45,11 +46,10 @@ export function affiliateDecision(x: GateInput): GateResult {
   if (x.disposable) return { code: null, reason: 'disposable e-mail' };
   if (x.ipLeads >= GATE.ipBurst) return { code: null, reason: `${x.ipLeads} leads of this partner from one IP in 7 days` };
   if (x.sales >= GATE.minSales && x.reversed / x.sales > GATE.maxReversed) return { code: null, reason: `partner refund rate ${Math.round((100 * x.reversed) / x.sales)}%` };
-  // Решение 79 (08.12): money with partners stays entirely inside Creem — VAXO never pays or charges a partner itself.
-  // Creem keeps a commission even when the sale is refunded later (support, 07–08.12), so there is no «debt»: a rare
-  // late refund is VAXO's cost. Twice is a pattern (friend buys → commission → refund): new sales stop carrying the
-  // code until the owner looks. Already earned commissions and renewals of existing clients are untouched.
-  if ((x.late || 0) >= GATE.maxLate) return { code: null, reason: `paused: ${x.late} refunds after Creem paid the commission — owner review` };
+  // Решение 79 (08.12, Дмитрий): a refund after Creem paid the commission makes that commission a DEBT. Until it is
+  // covered, new sales go without the code and each one's commission counts against the debt (payouts.ts marks the
+  // rows 'offset'); when it is covered the code returns by itself — no one has to do anything.
+  if ((x.debt || 0) > 0) return { code: null, reason: `debt: $${x.debt} left — this sale's commission goes toward it` };
   if (!x.code) return { code: null, reason: 'partner has no Creem affiliate account (must join with the same e-mail)' };
   return { code: x.code, reason: 'ok' };
 }
@@ -76,14 +76,14 @@ export async function affiliateCodeFor(db: DB, leadId: number, buyerEmail?: stri
     const ipLeads = ref.ip_hash ? ((await db.prepare(`SELECT COUNT(*) AS n FROM referrals WHERE ip_hash = ? AND referrer_partner_id = ? AND at > datetime('now', '-7 day')`).bind(ref.ip_hash, pid).first<{ n: number }>())?.n ?? 0) : 0;
     const st = await db.prepare(`SELECT COUNT(*) AS n, SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) AS rev FROM payouts WHERE partner_id = ? AND amount_usd > 0`).bind(pid).first<{ n: number; rev: number | null }>();
     // the owner's «Снять паузу» (partner guard) starts counting late refunds afresh
-    const gs = await guardState(db, pid).catch(() => ({ paused: null, resetAt: null }));
+    const gs = await guardState(db, pid).catch(() => ({ paused: null, resetAt: null, view: { debt: 0 } as { debt: number } }));
     const late = (await db.prepare(`SELECT COUNT(DISTINCT lead_id) AS n FROM payouts WHERE partner_id = ? AND status = 'creem_lost' AND created_at > ?`).bind(pid, gs.resetAt || '1970-01-01').first<{ n: number }>().catch(() => null))?.n ?? 0;
     const cb = await db.prepare(`SELECT COUNT(*) AS n FROM pay_events e JOIN referrals r ON r.lead_id = e.lead_id WHERE r.referrer_partner_id = ? AND e.type LIKE 'dispute%'`).bind(pid).first<{ n: number }>().catch(() => null);
     const aff = await db.prepare(`SELECT referral_code FROM creem_affiliates WHERE partner_id = ? AND (status IS NULL OR lower(status) = 'active') LIMIT 1`).bind(pid).first<{ referral_code: string }>().catch(() => null);
     const res = affiliateDecision({
       referral: ref, partner: partner ? { id: partner.id, strikes: partner.strikes || 0, closer: partner.closer } : null,
       sameOwner: sameOwner(buyer, pw), disposable: buyer.emails.some((e) => DISPOSABLE.has(domainOf(e))),
-      ipLeads, sales: st?.n ?? 0, reversed: (st?.rev ?? 0) + late, late, chargebacks: cb?.n ?? 0, code: aff?.referral_code ?? null, guard: gs.paused,
+      ipLeads, sales: st?.n ?? 0, reversed: (st?.rev ?? 0) + late, late, chargebacks: cb?.n ?? 0, code: aff?.referral_code ?? null, guard: gs.paused, debt: gs.view.debt,
     });
     // Remember the decision: with the code Creem pays this partner (our ledger marks the rows `creem`); without it
     // nobody pays a commission on this sale.

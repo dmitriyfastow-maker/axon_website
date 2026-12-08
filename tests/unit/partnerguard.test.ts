@@ -1,22 +1,25 @@
 import { describe, it, expect } from 'vitest';
-import { guardReason } from '../../worker/partnerguard';
+import { guardReason, debtLeft } from '../../worker/partnerguard';
 import { affiliateDecision, type GateInput } from '../../worker/affgate';
 
 const s = { late: 0, chargebacks: 0, sales: 0, reversed: 0, attempts: 0 };
 describe('partner guard pauses patterns on its own (Решение 79)', () => {
   it('clean partner → no pause', () => expect(guardReason(s)).toBeNull());
-  it('one late refund is a cost, two is a pattern', () => {
-    expect(guardReason({ ...s, late: 1 })).toBeNull();
-    expect(guardReason({ ...s, late: 2 })).toMatch(/refunds after Creem/);
+  it('late refunds are a debt the partner closes; only 3 in 90 days go to the owner', () => {
+    expect(guardReason({ ...s, late: 2 })).toBeNull();
+    expect(guardReason({ ...s, late: 3 })?.owner).toBe(true);
+    expect(debtLeft(-30, 10)).toBe(20);
+    expect(debtLeft(-30, 45)).toBe(0);
+    expect(debtLeft(-30, 10, 20)).toBe(0);
   });
   it('chargebacks, refund share, repeated blocked attempts', () => {
-    expect(guardReason({ ...s, chargebacks: 2 })).toMatch(/chargebacks/);
-    expect(guardReason({ ...s, sales: 5, reversed: 2 })).toMatch(/refund share 40%/);
+    expect(guardReason({ ...s, chargebacks: 2 })).toMatchObject({ kind: 'chargebacks', owner: true });
+    expect(guardReason({ ...s, sales: 5, reversed: 2 })).toMatchObject({ kind: 'refund_share', owner: false });
     expect(guardReason({ ...s, sales: 2, reversed: 2 })).toBeNull();
-    expect(guardReason({ ...s, attempts: 3 })).toMatch(/blocked attempts/);
+    expect(guardReason({ ...s, attempts: 3 })).toMatchObject({ kind: 'attempts', owner: false });
   });
   it('low-quality traffic: many sign-ups from few addresses', () => {
-    expect(guardReason({ ...s, signups: 30, ips: 5 })).toMatch(/low-quality traffic/);
+    expect(guardReason({ ...s, signups: 30, ips: 5 })).toMatchObject({ kind: 'traffic', owner: false });
     expect(guardReason({ ...s, signups: 30, ips: 25 })).toBeNull();
     expect(guardReason({ ...s, signups: 10, ips: 1 })).toBeNull();
   });

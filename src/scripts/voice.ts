@@ -15,15 +15,18 @@ const T: Record<string, { allow: string; rec: string; wait: string; none: string
   ru: { allow: 'Разрешите микрофон: значок aA / замок у адреса сайта → Микрофон → Разрешить, затем снова 🎤', rec: '● Запись {s} — нажмите ■, чтобы закончить', wait: 'Превращаю голос в текст…', none: 'Не расслышал — нажмите 🎤 и скажите чуть ближе к телефону', fail: 'Голос не дошёл — попробуйте ещё раз или напишите', https: 'Голос работает только на защищённом сайте: откройте https://vaxogroup.com' },
   ua: { allow: 'Дозвольте мікрофон: значок aA / замок біля адреси сайту → Мікрофон → Дозволити, потім знову 🎤', rec: '● Запис {s} — натисніть ■, щоб закінчити', wait: 'Перетворюю голос на текст…', none: 'Не розчув — натисніть 🎤 і скажіть трохи ближче', fail: 'Голос не дійшов — спробуйте ще раз або напишіть', https: 'Голос працює лише на захищеному сайті: відкрийте https://vaxogroup.com' },
 };
-const BAR_T: Record<string, { cancel: string; ok: string; wait: string }> = {
-  en: { cancel: 'Cancel', ok: 'Done — turn into text', wait: 'Turning speech into text…' },
-  ru: { cancel: 'Отменить', ok: 'Готово — превратить в текст', wait: 'Превращаю речь в текст…' },
-  ua: { cancel: 'Скасувати', ok: 'Готово — перетворити на текст', wait: 'Перетворюю мову на текст…' },
+const BAR_T: Record<string, { cancel: string; ok: string; wait: string; live: string }> = {
+  en: { cancel: 'Cancel', ok: 'Done — turn into text', wait: 'Finishing the text…', live: 'Show / hide the live text' },
+  ru: { cancel: 'Отменить', ok: 'Готово — превратить в текст', wait: 'Дописываю текст…', live: 'Показать / скрыть текст во время речи' },
+  ua: { cancel: 'Скасувати', ok: 'Готово — перетворити на текст', wait: 'Дописую текст…', live: 'Показати / сховати текст під час мови' },
 };
 // 08.12 fix: own class and style id. Before, the bar shared «vx-dict» with the dictation mirror (dictfx.ts), got its
 // pointer-events:none and transparent look, and a tap on ✕ / ✓ fell through to 📎 (a menu opened) or ➤ (the form sent).
 const BAR_CSS = `.vx-dbar{position:absolute;right:6px;bottom:6px;height:46px;width:min(300px,calc(100% - 12px));z-index:8;display:flex;align-items:center;gap:8px;padding:0 4px;border-radius:23px;box-shadow:0 4px 18px #0002;background:var(--vx-dbar-bg,#17191f);color:var(--vx-dbar-ink,#f1f2f5);animation:vxdIn .18s ease both;pointer-events:auto;box-sizing:border-box}
 @keyframes vxdIn{from{opacity:0}}
+.vx-dbar.full{left:6px;right:6px;width:auto;box-shadow:none;padding:0 2px 0 8px}
+.vx-dbar canvas{cursor:pointer}
+.vx-live-off .vx-dict{visibility:hidden}
 .vx-dbar canvas{flex:1;min-width:0;width:100%;height:34px;display:block}
 .vx-dbar .t{flex:none;font:600 13px ui-monospace,SFMono-Regular,monospace;opacity:.6;min-width:38px;text-align:right}
 .vx-dbar button{flex:none;width:38px;height:38px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:color-mix(in srgb,currentColor 12%,transparent);color:inherit;transition:transform .12s,background .15s;padding:0;margin:0}
@@ -44,11 +47,17 @@ function dictBar(field: HTMLElement, stream: MediaStream, lang: string, onCancel
   const L = BAR_T[lang] || BAR_T.en;
   const bar = document.createElement('div'); bar.className = 'vx-dbar';
   if (bg && !/rgba\(0, 0, 0, 0\)|transparent/.test(bg)) { bar.style.setProperty('--vx-dbar-bg', bg); bar.style.setProperty('--vx-dbar-ink', getComputedStyle(field).color); }
-  bar.innerHTML = `<button type="button" class="x" aria-label="${L.cancel}" title="${L.cancel}">${X_SVG}</button><canvas></canvas><span class="t">0:00</span><button type="button" class="ok" aria-label="${L.ok}" title="${L.ok}">${OK_SVG}</button>`;
+  // Like ChatGPT: the wave runs along the composer's bottom row (where the buttons are), the words grow above it;
+  // tapping the wave hides / shows the live text. A one-row composer gets a compact bar on the right instead.
+  const fr0 = field.getBoundingClientRect(), hr0 = host.getBoundingClientRect();
+  const full = fr0.bottom < hr0.bottom - 30;
+  if (full) bar.classList.add('full');
+  bar.innerHTML = `<canvas title="${L.live}"></canvas><span class="t">0:00</span><button type="button" class="x" aria-label="${L.cancel}" title="${L.cancel}">${X_SVG}</button><button type="button" class="ok" aria-label="${L.ok}" title="${L.ok}">${OK_SVG}</button>`;
   host.append(bar);
+  bar.querySelector('canvas')!.addEventListener('click', () => host.classList.toggle('vx-live-off'));
   // the words being dictated stay in view, left of the bar (the field gets room on the right while the bar is up)
   const padWas = field.style.paddingRight;
-  const room = () => { const fr = field.getBoundingClientRect(), br = bar.getBoundingClientRect(); const over = fr.right - br.left + 8; if (over > 0 && over < fr.width * 0.8) field.style.paddingRight = over + 'px'; };
+  const room = () => { if (full) return; const fr = field.getBoundingClientRect(), br = bar.getBoundingClientRect(); const over = fr.right - br.left + 8; if (over > 0 && over < fr.width * 0.8) field.style.paddingRight = over + 'px'; };
   requestAnimationFrame(room);
   const cv = bar.querySelector('canvas')!, g = cv.getContext('2d')!, tEl = bar.querySelector('.t')!;
   (bar.querySelector('.x') as HTMLButtonElement).onclick = (e) => { e.preventDefault(); onCancel(); };
@@ -81,7 +90,7 @@ function dictBar(field: HTMLElement, stream: MediaStream, lang: string, onCancel
   raf = requestAnimationFrame(draw);
   return {
     wait() { cancelAnimationFrame(raf); ctx?.close().catch(() => {}); bar.innerHTML = `<span class="w">${L.wait}</span>`; },
-    close() { cancelAnimationFrame(raf); ctx?.close().catch(() => {}); bar.remove(); field.style.paddingRight = padWas; },
+    close() { cancelAnimationFrame(raf); ctx?.close().catch(() => {}); bar.remove(); field.style.paddingRight = padWas; host.classList.remove('vx-live-off'); },
   };
 }
 

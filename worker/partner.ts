@@ -290,6 +290,8 @@ export async function handlePartnerApi(db: DB, request: Request, path: string, n
   // click (explicit acceptance replaces the 14-day notice of the old terms, which only covered future sales).
   if (path === 'terms' && method === 'GET') return json(200, { ok: true, version: PARTNER_TERMS_VERSION, accepted: await termsAccepted(db, me.id) });
   if (path === 'terms' && method === 'POST') { await acceptTerms(db, me.id, 'cabinet'); return json(200, { ok: true, version: PARTNER_TERMS_VERSION }); }
+  // The partner's verdict (partnerguard.ts): what happened, what it means, what to do — and the way back.
+  if (path === 'guard' && method === 'GET') { const { guardState } = await import('./partnerguard.js'); return json(200, { ok: true, ...(await guardState(db, me.id)).view }); }
   if (path === 'balance' && method === 'GET') { const { balance } = await import('./ledger.js'); return json(200, { ok: true, ...(await balance(db, me.id)) }); }
   if (path === 'payout/request' && method === 'POST') {
     if (!(await termsAccepted(db, me.id))) return json(400, { ok: false, error: 'terms' });

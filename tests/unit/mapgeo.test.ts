@@ -18,3 +18,12 @@ describe('map pages', () => {
     expect(up).not.toContain('?v=3.0');
   });
 });
+
+import { nameScore } from '../../worker/mapgeo';
+describe('place photos', () => {
+  it('matches the place, not a building that only mentions the city in brackets', () => {
+    expect(nameScore('Baily Lighthouse', 'Baily Lighthouse')).toBe(1);
+    expect(nameScore('Дублин', 'Старая библиотека (Дублин)')).toBe(0);
+    expect(nameScore('Скала Кашел', 'Рок-оф-Кашел')).toBeGreaterThanOrEqual(0.5);
+  });
+});
