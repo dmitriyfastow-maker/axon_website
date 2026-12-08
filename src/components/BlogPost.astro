@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 import Header from './Header.astro';
 import Footer from './Footer.astro';
 import { getDict, langPath, type Lang } from '../i18n';
-import { BLOG_UI, type Post } from '../data/blog';
+import { BLOG_UI, POSTS, type Post } from '../data/blog';
 
 interface Props { lang: Lang; post: Post }
 const { lang, post } = Astro.props;
@@ -15,6 +15,27 @@ const U = BLOG_UI[lang];
 const P = post.t[lang];
 // Search snippet: Google cuts ~160 chars mid-word; cut at a word/comma boundary instead (page and JSON-LD keep the full text).
 const metaDesc = (() => { const d = P.desc; if (d.length <= 160) return d; const c = d.slice(0, 157); const i = Math.max(c.lastIndexOf(', '), c.lastIndexOf(' ')); return c.slice(0, i > 100 ? i : 157).replace(/[,;:\s]+$/, '') + '…'; })();
+// "Read also": 3 closest posts by shared words in the English title+description (build time, no tags needed).
+const STOP = new Set('a an and the of to for in on your you with how what why when without is are it its from by at or as be that this one into small business'.split(' '));
+const words = (p: Post) => new Set(`${p.t.en.title} ${p.t.en.desc}`.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter((w) => w.length > 3 && !STOP.has(w)).map((w) => w.replace(/(ing|es|s)$/, '')));
+// Greedy over all posts in a fixed order, max 4 mentions per post, so every article gets linked from somewhere.
+const W = new Map(POSTS.map((p) => [p.slug, words(p)]));
+const score = (a: Post, b: Post) => { let n = 0; W.get(b.slug)!.forEach((x) => { if (W.get(a.slug)!.has(x)) n++; }); return n; };
+const inbound = new Map<string, number>();
+const REL = new Map<string, Post[]>();
+for (const a of POSTS) {
+  const room = (p: Post) => (inbound.get(p.slug) ?? 0) < 4;
+  const ranked = POSTS.filter((p) => p.slug !== a.slug).map((p) => ({ p, n: score(a, p) }))
+    .sort((x, y) => y.n - x.n || y.p.date.localeCompare(x.p.date)).map((r) => r.p);
+  // slots 1–2: best matches with room left; slot 3: best match nobody links to yet (else any with room)
+  const pick = ranked.filter(room).slice(0, 2);
+  const third = ranked.find((p) => !pick.includes(p) && !inbound.get(p.slug)) ?? ranked.find((p) => !pick.includes(p) && room(p));
+  if (third) pick.push(third);
+  pick.forEach((p) => inbound.set(p.slug, (inbound.get(p.slug) ?? 0) + 1));
+  REL.set(a.slug, pick);
+}
+const related = REL.get(post.slug) ?? [];
+const MORE = { en: 'Read also', ru: 'Читайте также', ua: 'Читайте також' }[lang];
 const ask = `${pre}/app/#q=${encodeURIComponent(U.ask.replace('{t}', P.title))}`;
 const S = 'https://vaxogroup.com';
 const url = `${S}${alts[lang]}`;
@@ -39,12 +60,14 @@ const ld = [
     {P.body.map(([h, ps]) => (
       <section><h2>{h}</h2>{ps.length > 2 ? <ul>{ps.map((x) => <li>{x}</li>)}</ul> : ps.map((x) => <p>{x}</p>)}</section>
     ))}
+    <nav class="more" aria-label={MORE}><h2>{MORE}</h2><ul>{related.map((r) => <li><a href={`${pre}/blog/${r.slug}/`}>{r.t[lang].title}</a></li>)}</ul></nav>
     <div class="cta-box"><b>{U.ctaH}</b><p>{U.ctaP}</p><a class="cta" href={ask}>{U.cta}</a> <a class="ghost" href={`${pre}/start/`}>{U.starter}</a></div>
   </main>
   <Footer t={t} home={home} lang={lang} />
 </Base>
 
 <style>
+  .more { margin: 40px 0 8px; } .more ul { padding-left: 20px; } .more li { margin: 6px 0; }
   .article { max-width: 760px; margin: 0 auto; padding: 110px 16px 80px; line-height: 1.65; font-size: 17px; }
   .back { color: var(--mut); text-decoration: none; }
   h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.15; letter-spacing: -0.02em; margin: 12px 0 6px; }
