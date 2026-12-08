@@ -4,7 +4,7 @@
 // person's plan volume at its real cost (AI cents, like every other action). Replaces the old cascade (record → Whisper →
 // LLM → TTS) whose pauses, cut-offs and slow answers Dmitry complained about.
 //
-//  client → { realtimeInput: { audio | video | text } } | { clientContent } | { vaxo: 'end' }
+//  client → { realtimeInput: { audio | video | text } } | { clientContent } | { toolResponse } (our tools only) | { vaxo: 'end' }
 //  server → Google messages as they are (serverContent, inputTranscription, outputTranscription, interrupted, goAway,
 //           sessionResumptionUpdate) + our own { vaxo: { ready | left | error } }.
 import type { DB } from './partner.js';
@@ -17,7 +17,11 @@ const BIDI = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelan
 // $ per 1M tokens (Gemini Live native audio, list price); overridable in settings `live_price` (JSON) if Google changes it.
 const PRICE = { inText: 0.5, inAudio: 3, inVideo: 3, outText: 2, outAudio: 12 };
 /** The Free plan gets a short taste of live mode each month (real cost ≈ $0.03/min, so 5 min ≈ $0.15 at most). */
-export const FREE_LIVE_SEC = 300;
+// 07.12 night (Dmitry: «пощупать, но не злоупотреблять, и защитить от кучи Free-аккаунтов»): 3 minutes a month on Free,
+// and the same 3 minutes are shared by every Free account on one network and one device — new accounts do not add more.
+// A throwaway mailbox gets no free minutes. Worst case ≈ 3 min × ~$0.05 = $0.15 per person a month.
+export const FREE_LIVE_SEC = 180;
+export const FREE_NET_SEC = 360; // one network (a family, an office) may use two people's free minutes, not more
 const VOICES: Record<string, string> = { vax: 'Puck', calm: 'Charon', warm: 'Aoede', soft: 'Kore', lively: 'Fenrir' };
 const LANGS: Record<string, string> = { ru: 'Russian', ua: 'Ukrainian', en: 'English' };
 
@@ -36,9 +40,9 @@ export function livePrompt(lang: string, name: string, memo: string, cam: boolea
   const L = LANGS[lang] || 'English';
   return `You are Vax, the friendly AI partner of Vaxo (a raccoon mascot, but you speak as a warm, sharp human assistant). You are in a LIVE voice call.
 Speak ${L} unless the person clearly speaks another language, then answer in theirs. Talk like a real person on a call: short natural sentences, usually 1–3, no lists, no markdown, no emojis, no reading of links. Answer at once; if a question needs more, give the answer first and offer details.
-The person can turn their camera on or off at any time; images you receive are their live camera, about one frame a second. When they show something, describe what matters, read text and labels, spot problems, guide step by step ("turn it a bit to the left", "now press the red button"). If you have no recent image, never pretend to see; if seeing would help, say they can turn on the camera with the camera button. Say if the picture is dark or blurry. Do not comment on people\'s looks, do not guess age, ethnicity, health or identity, and never identify who a real person is.
+The person can turn their camera on or off, or share their screen (the whole screen, one window or a part of it), at any time; images you receive are that live camera or screen, about one frame a second. On a shared screen read what is there, point to exact buttons and fields by their names and place ("top right, the blue Save button"), and help step by step. When they show something, describe what matters, read text and labels, spot problems, guide step by step ("turn it a bit to the left", "now press the red button"). If you have no recent image, never pretend to see; if seeing would help, say they can turn on the camera with the camera button. Say if the picture is dark or blurry. Do not comment on people\'s looks, do not guess age, ethnicity, health or identity, and never identify who a real person is.
 You can search the web for fresh facts (prices, news, weather, opening hours) — do it when the answer depends on today.
-Big work (a website, a document, an app, a long plan, a clip) is made in the Vaxo chat: say "I will put it in the chat" and summarise in one sentence what you will make; the person can then type or say it in the chat.
+Big work (a website, a document, an app, a table, a long plan, an image, a clip) is made in the Vaxo chat: call the tool do_in_chat with a clear, complete task in the person's language (what to make, for whom, key details you heard), then say in one short sentence that it is being made in the chat and they can keep talking. Do not call it for things you can simply answer. If they ask to see their projects or the city, call open_eye.
 Be honest: never invent facts, prices or results; say when you are not sure. Never give medical, legal or financial decisions as certain — give the next safe step.
 ${name ? `The person's name: ${name}.` : ''}${memo ? `\nWhat you remember about them:\n${memo.slice(0, 1200)}` : ''}`;
 }
@@ -93,14 +97,21 @@ export async function handleLive(env: Env, request: Request, wait: (p: Promise<u
   const plan = (await allowance(db, leadIds).catch(() => null))?.plan ?? 'start';
   const tester = /^test-[a-z]+@vaxogroup\.com$/.test(String(me.email || ''));
   const month = new Date().toISOString().slice(0, 7), freeKey = `live_free_${me.id}_${month}`;
+  // the network and the device the free minutes are shared with (hashed, never stored as an address)
+  const hash8 = async (v: string) => v ? Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('vx-live|' + v)))).slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('') : '';
+  const ipH = await hash8(request.headers.get('CF-Connecting-IP') || ''), devH = await hash8((url.searchParams.get('dev') || '').slice(0, 64));
+  const netKey = ipH ? `live_free_net_${ipH}_${month}` : '', devKey = devH ? `live_free_dev_${devH}_${month}` : '';
   let left = 0; // AI cents (paid) or seconds (free)
   if (plan !== 'start') {
     const lim = await wsLimits(db, me.id, plan);
     left = Math.max(0, (lim.cap ?? 0) - (lim.used ?? 0));
     if (left < 3 && !tester) return fail('volume', { reset: lim.month.reset });
   } else {
-    const usedSec = Number((await db.prepare('SELECT value FROM settings WHERE key = ?').bind(freeKey).first<{ value: string }>().catch(() => null))?.value) || 0;
-    left = FREE_LIVE_SEC - usedSec;
+    const num = async (k: string) => Number((await db.prepare('SELECT value FROM settings WHERE key = ?').bind(k).first<{ value: string }>().catch(() => null))?.value) || 0;
+    const { DISPOSABLE } = await import('./affgate.js');
+    if (!tester && DISPOSABLE.has(String(me.email || '').split('@')[1]?.toLowerCase() || '')) return fail('free_used', { sec: FREE_LIVE_SEC });
+    const usedSec = await num(freeKey), netSec = netKey ? await num(netKey) : 0, devSec = devKey ? await num(devKey) : 0;
+    left = Math.min(FREE_LIVE_SEC - usedSec, FREE_NET_SEC - netSec, FREE_LIVE_SEC - devSec);
     if (left < 10 && !tester) return fail('free_used', { sec: FREE_LIVE_SEC });
   }
   let price = PRICE;
@@ -123,7 +134,10 @@ export async function handleLive(env: Env, request: Request, wait: (p: Promise<u
       model: 'models/' + model,
       generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } },
       systemInstruction: { parts: [{ text: livePrompt(lang, me.name || '', memo, cam) }] },
-      tools: [{ googleSearch: {} }],
+      tools: [{ googleSearch: {} }, { functionDeclarations: [
+        { name: 'do_in_chat', description: 'Start a piece of real work in the Vaxo chat (a website, a document, an app, a table, a plan, an image, a clip). The chat makes it while you keep talking.', parameters: { type: 'OBJECT', properties: { task: { type: 'STRING', description: 'The complete task in the person\'s language' } }, required: ['task'] } },
+        { name: 'open_eye', description: 'Show the person the All-seeing Eye: the 3D city of their projects and chats.', parameters: { type: 'OBJECT', properties: {} } },
+      ] }],
       inputAudioTranscription: {}, outputAudioTranscription: {},
       realtimeInputConfig: { automaticActivityDetection: { silenceDurationMs: 600, prefixPaddingMs: 200 } },
       contextWindowCompression: { slidingWindow: {} },
@@ -159,7 +173,7 @@ export async function handleLive(env: Env, request: Request, wait: (p: Promise<u
     if (pendingUnits > 0 && plan !== 'start' && !tester) await spendWork(db, me.id, Math.round(pendingUnits * 10) / 10).catch(() => {});
     if (plan === 'start' && !tester) {
       const sec = Math.round((Date.now() - t0) / 1000);
-      await db.prepare(`INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + ? AS TEXT)`).bind(freeKey, String(sec), sec).run().catch(() => {});
+      for (const k of [freeKey, netKey, devKey].filter(Boolean)) await db.prepare(`INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + ? AS TEXT)`).bind(k, String(sec), sec).run().catch(() => {});
     }
     await flushTurn();
     await db.prepare(`INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`).bind('live_last_' + me.id, JSON.stringify({ at: new Date().toISOString(), sec: Math.round((Date.now() - t0) / 1000), usd: Math.round(spentUsd * 10000) / 10000, model, cam, why })).run().catch(() => {});
@@ -180,7 +194,7 @@ export async function handleLive(env: Env, request: Request, wait: (p: Promise<u
       wait(charge(usageUsd(m.usageMetadata, price)).then(() => {
         if (plan !== 'start' && !tester && left <= 0) { try { server.send(JSON.stringify({ vaxo: { error: 'volume' } })); } catch { /* gone */ } return end('volume'); }
       }));
-      if (!m.serverContent && !m.goAway && !m.sessionResumptionUpdate) return; // usage only: nothing for the browser
+      if (!m.serverContent && !m.goAway && !m.sessionResumptionUpdate && !m.toolCall) return; // usage only: nothing for the browser
     }
     try { server.send(raw); } catch { wait(end('client gone')); }
   });
@@ -193,6 +207,12 @@ export async function handleLive(env: Env, request: Request, wait: (p: Promise<u
     if (m.vaxo === 'end') { wait(end('user')); return; }
     // only media and text from the person; the setup is ours
     if (typeof m.realtimeInput?.text === 'string') heard += (heard ? ' ' : '') + m.realtimeInput.text.slice(0, 2000);
+    // the answer to one of OUR tools (do_in_chat, open_eye) — only that shape passes
+    if (Array.isArray(m.toolResponse?.functionResponses)) {
+      const fr = m.toolResponse.functionResponses.slice(0, 4).filter((f: any) => typeof f?.id === 'string' && ['do_in_chat', 'open_eye'].includes(f?.name)).map((f: any) => ({ id: f.id.slice(0, 80), name: f.name, response: { result: String(f.response?.result || 'ok').slice(0, 300) } }));
+      if (fr.length) try { ws.send(JSON.stringify({ toolResponse: { functionResponses: fr } })); } catch { wait(end('upstream gone')); }
+      return;
+    }
     if (m.realtimeInput || m.clientContent) { try { ws.send(JSON.stringify(m.realtimeInput ? { realtimeInput: m.realtimeInput } : { clientContent: m.clientContent })); } catch { wait(end('upstream gone')); } }
   });
   server.addEventListener('close', () => { if (freeTimer) clearTimeout(freeTimer); wait(end('client closed')); });

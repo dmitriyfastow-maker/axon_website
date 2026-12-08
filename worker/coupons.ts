@@ -15,9 +15,18 @@ import { MONTH_CAPS } from './allowance.js';
 import { PLAN_PRICES } from './referrals.js';
 
 export const LOYAL = { from: 3, pct: 20, keepMonths: 12 };
+/** v3 (07.12 night, Dmitry: «купон за каждую оплату, активировать при следующей оплате»): cashback for every paid month,
+ *  as plan volume, not money. +10% for the 1st–2nd paid month, +20% from the 3rd. It can be turned on only in a LATER paid
+ *  period (after the next payment) — it is the reward for renewing — one per period, kept 3 months.
+ *  Why volume and not a money discount: −10% on the price costs exactly 10% of every renewal, always; +10% volume costs
+ *  only the AI it really uses, at cost (~35% of the price) — at most ~3.5% of the payment, ~1–2% on average, because unused
+ *  volume burns with the period. Worst case (a partner's renewal 30% + team 10%, card fee, tax, the whole 40% used, +20%)
+ *  still stays ≥ 0; without a partner ≥ ~11%. It replaces the automatic 5% cashback and the loyal20 coupon. */
+export const CASH = { pct: 10, pctFrom3: 20, keepMonths: 3 };
+export const cashPct = (paidMonth: number) => (paidMonth >= LOYAL.from ? CASH.pctFrom3 : CASH.pct);
 export const FRIEND = { pct: 30, maxShareOfFriend: 0.25 };
 
-export type Coupon = { id: number; kind: 'loyal20' | 'friend' | 'clip20'; seq: number; at: string; expires: string; status: 'new' | 'armed' | 'used' | 'expired'; used_at: string | null; win: string | null; units: number; ref: string | null };
+export type Coupon = { id: number; kind: 'loyal20' | 'friend' | 'clip20' | 'cash'; seq: number; at: string; expires: string; status: 'new' | 'armed' | 'used' | 'expired'; used_at: string | null; win: string | null; units: number; ref: string | null };
 
 export async function ensureCoupons(db: DB) {
   await db.prepare(`CREATE TABLE IF NOT EXISTS coupons (id INTEGER PRIMARY KEY AUTOINCREMENT, client_id INTEGER NOT NULL, kind TEXT NOT NULL, seq INTEGER NOT NULL DEFAULT 1,
@@ -49,9 +58,12 @@ const sql = (d: Date) => d.toISOString().slice(0, 19).replace('T', ' ');
 export async function syncCoupons(db: DB, clientId: number): Promise<{ months: number }> {
   await ensureCoupons(db);
   const months = await paidMonths(db, clientId);
-  const exp = sql(addM(new Date(), LOYAL.keepMonths));
-  for (let s = 1; s <= months - LOYAL.from + 1; s++) await db.prepare(`INSERT OR IGNORE INTO coupons (client_id, kind, seq, expires) VALUES (?, 'loyal20', ?, ?)`).bind(clientId, s, exp).run();
+  const exp = sql(addM(new Date(), LOYAL.keepMonths)), cexp = sql(addM(new Date(), CASH.keepMonths));
+  // v3: a cashback coupon for every paid month (legacy loyal20 coupons already given stay valid; their month gets no second one)
+  const legacy = new Set(((await db.prepare(`SELECT seq FROM coupons WHERE client_id = ? AND kind = 'loyal20'`).bind(clientId).all<{ seq: number }>().catch(() => ({ results: [] as { seq: number }[] }))).results || []).map((r) => r.seq + LOYAL.from - 1));
+  for (let m = 1; m <= months; m++) if (!legacy.has(m)) await db.prepare(`INSERT OR IGNORE INTO coupons (client_id, kind, seq, expires) VALUES (?, 'cash', ?, ?)`).bind(clientId, m, cexp).run();
   // A refunded or cancelled payment takes back the coupons it brought (the newest unused ones).
+  await db.prepare(`UPDATE coupons SET status = 'expired' WHERE client_id = ? AND kind = 'cash' AND status = 'new' AND seq > ?`).bind(clientId, months).run();
   await db.prepare(`UPDATE coupons SET status = 'expired' WHERE client_id = ? AND kind = 'loyal20' AND status = 'new' AND seq > ?`).bind(clientId, Math.max(0, months - LOYAL.from + 1)).run();
   // A friend whose first payment stayed 14 days (status credited/applied) brings one coupon; a refund later takes it back.
   const fr = (await db.prepare(`SELECT id, plan, status FROM referrals WHERE referrer_client_id = ?`).bind(clientId).all<{ id: number; plan: string | null; status: string }>().catch(() => ({ results: [] as { id: number; plan: string | null; status: string }[] }))).results || [];
@@ -68,22 +80,23 @@ export async function syncCoupons(db: DB, clientId: number): Promise<{ months: n
 export async function listCoupons(db: DB, clientId: number) {
   const { months } = await syncCoupons(db, clientId);
   const rows = (await db.prepare(`SELECT id, kind, seq, at, expires, status, used_at, win, units, ref FROM coupons WHERE client_id = ? AND kind != 'clip20' ORDER BY CASE status WHEN 'armed' THEN 0 WHEN 'new' THEN 1 ELSE 2 END, id DESC LIMIT 40`).bind(clientId).all<Coupon>()).results || [];
-  return { months, loyalFrom: LOYAL.from, toNext: Math.max(0, LOYAL.from - months), coupons: rows.map(({ units: _u, win: _w, ref: _r, ...c }) => c) };
+  // ready: a cashback coupon waits for the next payment (seq = the month that earned it)
+  return { months, loyalFrom: LOYAL.from, toNext: Math.max(0, LOYAL.from - months), coupons: rows.map(({ units: _u, win: _w, ref: _r, ...c }) => ({ ...c, ...(c.kind === 'cash' ? { pct: cashPct(c.seq), ready: months > c.seq } : c.kind === 'loyal20' ? { pct: LOYAL.pct, ready: true } : {}) })) };
 }
 
 /** Extra volume units from a loyal20 coupon turned on in this paid period. */
 export async function couponUnits(db: DB, clientId: number, winStart: string): Promise<number> {
   await ensureCoupons(db);
-  return (await db.prepare(`SELECT COALESCE(SUM(units), 0) AS n FROM coupons WHERE client_id = ? AND kind IN ('loyal20', 'friend') AND status = 'used' AND win = ?`).bind(clientId, winStart).first<{ n: number }>().catch(() => null))?.n ?? 0;
+  return (await db.prepare(`SELECT COALESCE(SUM(units), 0) AS n FROM coupons WHERE client_id = ? AND kind IN ('loyal20', 'friend', 'cash') AND status = 'used' AND win = ?`).bind(clientId, winStart).first<{ n: number }>().catch(() => null))?.n ?? 0;
 }
 
-export type Activate = { ok: true; kind: string; until?: string } | { ok: false; error: 'not_found' | 'used' | 'no_plan' | 'one_per_period' | 'expired_period' };
+export type Activate = { ok: true; kind: string; until?: string } | { ok: false; error: 'not_found' | 'used' | 'no_plan' | 'one_per_period' | 'expired_period' | 'next_payment' };
 
 /** Turn a coupon on. loyal20 needs a paid plan with a running paid period (one per period). friend: on a paid plan +30%
  *  volume for this period (several friends' coupons may stack); on the Free plan it waits as one free clip. */
 export async function activateCoupon(db: DB, clientId: number, couponId: number, plan: string, win: { start: string; end: string; expired: boolean } | null | undefined, base: number): Promise<Activate> {
-  await syncCoupons(db, clientId);
-  const c = await db.prepare(`SELECT id, kind, status, ref FROM coupons WHERE id = ? AND client_id = ?`).bind(couponId, clientId).first<{ id: number; kind: string; status: string; ref: string | null }>();
+  const { months } = await syncCoupons(db, clientId);
+  const c = await db.prepare(`SELECT id, kind, seq, status, ref FROM coupons WHERE id = ? AND client_id = ?`).bind(couponId, clientId).first<{ id: number; kind: string; seq: number; status: string; ref: string | null }>();
   if (!c) return { ok: false, error: 'not_found' };
   if (c.status !== 'new') return { ok: false, error: 'used' };
   const paid = plan !== 'start' && !!MONTH_CAPS[plan];
@@ -99,8 +112,9 @@ export async function activateCoupon(db: DB, clientId: number, couponId: number,
     const friendUsd = PLAN_PRICES[c.ref || ''] || 0;
     units = Math.round(Math.min(b * FRIEND.pct / 100, friendUsd > 0 ? friendUsd * FRIEND.maxShareOfFriend * 100 : b * FRIEND.pct / 100));
   } else {
-    if (await db.prepare(`SELECT 1 AS x FROM coupons WHERE client_id = ? AND kind = 'loyal20' AND status = 'used' AND win = ?`).bind(clientId, win.start).first()) return { ok: false, error: 'one_per_period' };
-    units = Math.round(b * LOYAL.pct / 100);
+    if (c.kind === 'cash' && months <= c.seq) return { ok: false, error: 'next_payment' };
+    if (await db.prepare(`SELECT 1 AS x FROM coupons WHERE client_id = ? AND kind IN ('loyal20', 'cash') AND status = 'used' AND win = ?`).bind(clientId, win.start).first()) return { ok: false, error: 'one_per_period' };
+    units = Math.round(b * (c.kind === 'cash' ? cashPct(c.seq) : LOYAL.pct) / 100);
   }
   await db.prepare(`UPDATE coupons SET status = 'used', used_at = datetime('now'), win = ?, units = ? WHERE id = ? AND status = 'new'`).bind(win.start, units, c.id).run();
   return { ok: true, kind: c.kind, until: win.end };

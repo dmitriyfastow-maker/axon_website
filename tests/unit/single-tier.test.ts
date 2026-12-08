@@ -105,14 +105,14 @@ describe('wsLimits: the 40% ceiling on the real volume (owner rule 30.11.2026)',
     const l = await wsLimits(d, 7, 'pro');
     expect(l.cap).toBe(11400); expect(l.ramp).toBeUndefined();
   });
-  it('the loyalty bonus from the 4th month also stops at 40% ($119.60)', async () => {
+  it('from the 4th month nothing is added automatically (07.12 v3: cashback is a coupon), still under 40% ($119.60)', async () => {
     const l = await wsLimits(db2(null, 4), 7, 'pro');
-    expect(l.cap).toBe(11960);
+    expect(l.cap).toBe(11400); expect(l.cap).toBeLessThanOrEqual(11960);
   });
-  it('Lite: loyalty is a coupon now (07.12), cashback stays inside the $3.20 ceiling', async () => {
+  it('Lite: loyalty and cashback are coupons now (07.12 v3): the plan volume alone, under the $3.20 ceiling', async () => {
     const l = await wsLimits(db2(null, 4, 8), 7, 'lite');
-    // $2.40 + cashback 5% of three $8 renewals (≈$0.45); the +20% comes only from a coupon the person turns on
-    expect(l.cap).toBeLessThanOrEqual(320); expect(l.cap).toBeGreaterThan(240);
+    // $2.40; the +10%/+20% cashback comes only from a coupon the person turns on after the next payment
+    expect(l.cap).toBeLessThanOrEqual(320); expect(l.cap).toBe(240);
   });
 });
 

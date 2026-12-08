@@ -122,6 +122,24 @@ export async function finishVideo(env: FinEnv, id: string, r: { ok: boolean; err
   const usd = r.ok ? Math.round(v.seconds * (await usdPerSec(db)) * 1000) / 1000 : 0;
   if (v.hold_id) { if (r.ok) await settle(db, { id: v.hold_id, est: v.hold_est }, usd); else await release(db, { id: v.hold_id, est: v.hold_est }, 'video_' + (r.err || 'failed').slice(0, 20)); }
   await db.prepare(`UPDATE videos SET status = ?, err = ?, usd = ?, upd = datetime('now') WHERE id = ?`).bind(r.ok ? 'ready' : 'failed', r.ok ? null : (r.err || 'failed').slice(0, 200), usd, id).run();
+  // 07.12 (Dmitry: «по-любому должен быть результат»): a workspace clip that did not come out is filmed again by itself,
+  // up to 3 takes, each with a plainer and safer scene (most misses are a refused or overloaded first prompt). The plan
+  // volume or coupon moves to the new take; only after the 3rd miss is it given back (nothing is charged for no result).
+  if (!r.ok && v.kind === 'ws' && r.err !== 'gone') {
+    let take = 1; try { take = Number((JSON.parse(v.gift || '{}') as { take?: number }).take) || 1; } catch { /* */ }
+    if (take < 3) {
+      const { newVideo } = await import('./video.js');
+      const base = v.prompt.split('\n\nKeep it')[0];
+      const prompt = take === 1
+        ? `${base}\n\nKeep it family-friendly and simple: one continuous shot, no real people's names, no brands or logos, no text on screen.`
+        : `${base.slice(0, 500)}. Keep it a simple, calm, family-friendly scene: one continuous shot, soft natural light, no text, no logos, gentle ambient sound.`;
+      const nid = await newVideo(db, { client_id: v.client_id, chat_id: v.chat_id, msg_id: v.msg_id, task_id: v.task_id, kind: 'ws', title: v.title, prompt, aspect: v.aspect, seconds: v.seconds, inv: v.inv, lang: v.lang || lang, price: 0, gift: JSON.stringify({ take: take + 1 }), status: 'paid' } as never);
+      await db.prepare(`UPDATE videos SET err = ? WHERE id = ?`).bind(`retry:${nid}`, id).run();
+      if (v.msg_id) await db.prepare('UPDATE ws_msgs SET text = ? WHERE id = ?').bind(L3(lang, `🎬 Первый вариант «${v.title}» не получился — переснимаю сам (попытка ${take + 1} из 3). Ролик появится здесь.`, `🎬 Перший варіант «${v.title}» не вийшов — перезнімаю сам (спроба ${take + 1} з 3). Ролик з'явиться тут.`, `🎬 The first take of «${v.title}» did not work — filming it again myself (take ${take + 1} of 3). The clip will appear here.`), v.msg_id).run();
+      await startPaidVideos(db, env.VAX_VIDEO as Wf | undefined);
+      return;
+    }
+  }
   // The buyer's money was only held: ready → take it; not made (after every retry) → it goes back, nothing is charged.
   // A workspace clip is funded by the plan volume or a coupon ('vol:<units>' / 'cp:<id>'): a miss gives it back.
   if (v.kind === 'ws' && v.inv && /^(vol|cp):/.test(v.inv)) {
@@ -142,7 +160,7 @@ export async function finishVideo(env: FinEnv, id: string, r: { ok: boolean; err
     const text = r.ok
       ? L3(lang, `🎬 Готово: «${v.title}» — ${v.seconds} секунд. Скачать можно под роликом. Хотите другой вариант — напишите, что поменять.`, `🎬 Готово: «${v.title}» — ${v.seconds} секунд. Завантажити можна під роликом. Хочете інший варіант — напишіть, що змінити.`, `🎬 Ready: «${v.title}», ${v.seconds} seconds. Download it under the clip. Want another take? Write what to change.`)
       : released || !tok
-        ? L3(lang, `Ролик «${v.title}» не снялся даже после нескольких попыток — объём тарифа (или купон) вернулся, ничего не списано. Опишите сцену чуть иначе, и я сниму снова.`, `Ролик «${v.title}» не знявся навіть після кількох спроб — обсяг тарифу (або купон) повернувся, нічого не списано. Опишіть сцену трохи інакше, і я зніму знову.`, `The clip «${v.title}» did not come out even after several tries. The plan volume (or coupon) is back and nothing was used. Describe the scene a little differently and I will film it again.`)
+        ? L3(lang, `Ролик «${v.title}» не снялся даже с трёх попыток — объём тарифа (или купон) вернулся, ничего не списано. Опишите сцену чуть иначе, и я сниму снова.`, `Ролик «${v.title}» не знявся навіть після кількох спроб — обсяг тарифу (або купон) повернувся, нічого не списано. Опишіть сцену трохи інакше, і я зніму знову.`, `The clip «${v.title}» did not come out even after several tries. The plan volume (or coupon) is back and nothing was used. Describe the scene a little differently and I will film it again.`)
         : L3(lang, `Ролик «${v.title}» автоматически не получился. Деньги вернём полностью в течение суток — или, если хотите, снимем его вручную: напишите здесь.`, `Ролик «${v.title}» автоматично не вийшов. Гроші повернемо повністю протягом доби — або, якщо хочете, знімемо його вручну: напишіть тут.`, `The clip «${v.title}» did not come out automatically. We refund in full within a day, or film it by hand if you prefer: just say so here.`);
     if (v.msg_id) await db.prepare('UPDATE ws_msgs SET text = ?, video = ? WHERE id = ?').bind(text, JSON.stringify({ id }), v.msg_id).run();
     if (v.task_id) { const { closeTask } = await import('./tasks.js'); await closeTask(db, v.task_id, { ok: r.ok, msg: v.msg_id, what: 'video', usd, note: r.ok ? undefined : L3(lang, 'снимем вручную за 24 ч', 'знімемо вручну за 24 год', 'we film it by hand within 24 h') }); }
@@ -248,7 +266,7 @@ export async function startPaidVideos(db: DB, wf: Wf | undefined) {
     const hold = await reserve(db, { client: r.client_id || 0, provider: 'gemini', op: r.kind === 'gift' ? 'gift_video' : 'clip_video', est, payer: 'platform', abs: 0, g: 0 });
     if (hold) await db.prepare('UPDATE videos SET hold_id = ?, hold_est = ? WHERE id = ?').bind(hold.id, est, r.id).run();
     const lang = r.lang || (JSON.parse(r.gift || '{}') as Gift).lang || 'en';
-    if (r.kind === 'ws') {
+    if (r.kind === 'ws' && !r.task_id) { // a retake keeps the task and the message of the first take
       const { openTask } = await import('./tasks.js');
       const task = await openTask(db, r.client_id, r.chat_id, null, 'video', r.title).catch(() => null);
       if (task) await db.prepare('UPDATE videos SET task_id = ? WHERE id = ?').bind(task, r.id).run();

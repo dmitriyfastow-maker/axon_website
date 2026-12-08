@@ -155,7 +155,8 @@ export async function wsLimits(db: DB, clientId: number, plan: string): Promise<
   const mult = plan === 'start' || paidMonths >= 2 ? 1 + (GAME_BONUS[lv] ?? 0) / 100 : 1;
   // Cashback (Decision 52 v2): 5% of every renewal paid this month (not the first payment) back as Vax bonuses = more work.
   const renew = plan === 'start' || paidMonths < 2 ? 0 : (await db.prepare(`SELECT COALESCE(SUM(i.amount), 0) AS n FROM invoices i JOIN leads l ON l.id = i.lead_id WHERE l.client_id = ? AND i.status = 'paid' AND i.currency = 'USD' AND i.description LIKE 'Vaxo %subscription%' AND i.at >= ? AND i.id > (SELECT MIN(i2.id) FROM invoices i2 JOIN leads l2 ON l2.id = i2.lead_id WHERE l2.client_id = ? AND i2.status = 'paid' AND i2.description LIKE 'Vaxo %subscription%')`).bind(clientId, start.toISOString().slice(0, 19).replace('T', ' '), clientId).first<{ n: number }>().catch(() => null))?.n ?? 0;
-  const cashback = renew * 0.935 * 0.05 * TOPUP_RATE;
+  // 07.12 (coupons v3): the automatic 5% is replaced by a cashback coupon for every payment, turned on after the next one.
+  const cashback = renew * 0 * TOPUP_RATE;
   // Welcome gift (Decision 57, 17.11): whoever came by an invite link (a client's or a partner's) gets more work for their
   // first 30 days. +50%; only a PAID plan that came through a PARTNER gets +10%, so the first payment, of which the
   // partner keeps 50%, still does not go below zero.
