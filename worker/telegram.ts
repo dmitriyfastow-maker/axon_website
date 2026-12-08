@@ -116,6 +116,14 @@ export async function handleTelegram(db: DB, request: Request, notify: Notify, o
   const cq = u.callback_query;
   if (cq) {
     const from = String(cq.message?.chat?.id ?? '');
+    // partner guard (partnerguard.ts): lift / keep / block a paused partner — only the owner's chat
+    const pg = typeof cq.data === 'string' ? cq.data.match(/^pg:(\d+):([ukb])$/) : null;
+    if (pg && ownerChat && from === ownerChat) {
+      const label = await (await import('./partnerguard.js')).guardDecision(db, Number(pg[1]), pg[2] as 'u');
+      await api('answerCallbackQuery', { callback_query_id: cq.id, text: label });
+      await api('editMessageReplyMarkup', { chat_id: from, message_id: cq.message?.message_id, reply_markup: { inline_keyboard: [[{ text: label, callback_data: 'done' }]] } });
+      return ok;
+    }
     const d = typeof cq.data === 'string' ? cq.data.match(/^of:(\d+):([arcn])$/) : null;
     if (!d || !ownerChat || from !== ownerChat || !onDecision) { await api('answerCallbackQuery', { callback_query_id: cq.id }); return ok; }
     const pending = await db.prepare(`SELECT human FROM leads WHERE id = ?`).bind(Number(d[1])).first<{ human: string | null }>();

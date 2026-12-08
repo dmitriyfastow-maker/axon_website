@@ -232,6 +232,16 @@ export default {
     // Live voices for «Привет, VAXO» (worker/tts.ts).
     // Voice mode brain (03.12): a fast streamed spoken answer (worker/voice.ts).
     // Live mode (07.12): real-time voice + camera through Gemini Live, proxied so the key stays here (worker/live.ts).
+    // Maps (08.12): addresses for map pages — cached in geo_cache, Photon → Nominatim on the server; open to the sandboxed
+    // map frames (origin «null»), at most 40 addresses a call.
+    if (url.pathname === '/api/geo' && env.LEADS) {
+      const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
+      if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
+      const b = (await request.json().catch(() => null)) as { qs?: unknown } | null;
+      const qs = Array.isArray(b?.qs) ? (b!.qs as unknown[]).filter((x): x is string => typeof x === 'string' && x.length < 300).slice(0, 40) : [];
+      const got = qs.length ? await (await import('./mapgeo.js')).geocodeAll(env.LEADS as never, qs) : new Map();
+      return new Response(JSON.stringify({ ok: true, res: Object.fromEntries(got) }), { headers: { ...cors, 'Content-Type': 'application/json' } });
+    }
     if (url.pathname === '/api/live' && env.LEADS) return (await import('./live.js')).handleLive(env as never, request, waitUntil);
     if (url.pathname === '/api/voice' && env.LEADS) return (await import('./voice.js')).handleVoice(env.LEADS, env.AI, request, waitUntil);
     if (url.pathname === '/api/tts' && env.LEADS) {
@@ -345,7 +355,7 @@ export default {
     if (file) return serveFile(env.FILES, file[1]);
     const prev = url.pathname.match(/^\/p\/([a-f0-9]{20})\/?$/);
     if (prev) return servePreview(env.FILES, prev[1]);
-    if (url.pathname === '/api/stt') return handleStt(env.AI, request, url.searchParams.get('lang') || '', url.searchParams.get('hint') || '');
+    if (url.pathname === '/api/stt') return handleStt(env.AI, request, url.searchParams.get('lang') || '', url.searchParams.get('hint') || '', url.searchParams.get('partial') === '1');
     if (url.pathname === '/api/chat') return handleChat(env, request, ctx ? (p) => ctx.waitUntil(p) : undefined);
     if (url.pathname === '/api/lead') {
       if (request.method !== 'POST') return json(405, { ok: false });
@@ -460,7 +470,7 @@ export default {
     const anthropicKey = async () => { const v = (await env.LEADS!.prepare("SELECT value FROM settings WHERE key = 'anthropic_key'").first<{ value: string }>().catch(() => null))?.value; return v && env.ADMIN_TOKEN ? await (await import('./sitepay.js')).open(env.ADMIN_TOKEN, v).catch(() => null) : null; };
     await M.runJob(env.LEADS!, 'monitor', () => M.monitor(env.LEADS!, notify, new Date(), { anthropic: anthropicKey, cfToken: env.CF_SAAS_TOKEN }));
     // The autopilot's hourly round: deadlines, AI grading, quality control, client summaries, the morning digest.
-    for (const job of [() => import('./videoflow.js').then((m) => m.startPaidGifts(env.LEADS!, env.VAX_VIDEO)), async () => { const { geminiKey } = await import('./tts.js'); const { veoCheck } = await import('./video.js'); return veoCheck(env.LEADS!, await geminiKey(env.LEADS!, env.ADMIN_TOKEN, (env as { GEMINI_API_KEY?: string }).GEMINI_API_KEY)); }, () => checkDomains(env.LEADS!, { token: env.CF_SAAS_TOKEN }, notify), () => sweep(env.LEADS!, notify), () => gradePending(env.LEADS!, env.AI, notify), () => qcSweep(env.LEADS!, env.AI, notify), () => summarizeClients(env.LEADS!, env.AI), () => maybeDigest(env.LEADS!, env.AI, notify), () => aiFollowups(env.LEADS!, env.AI, notify), () => learnFromChats(env.LEADS!, env.AI), () => notifyOwnerChat(env.LEADS!, notify), () => monoReceiptSweep(env.LEADS!, env.MONO_ACQ_TOKEN, notify), () => labSweep(env.LEADS!, env.MONO_ACQ_TOKEN, notify), () => matureReferrals(env.LEADS!, notify), () => claudeHealth(env.LEADS!, notify), () => rescueUnanswered(env.LEADS!, env.AI, notify), () => monthlyBilling(env.LEADS!, notify), () => autopaySweep(env.LEADS!, env.MONO_ACQ_TOKEN, notify), () => morningBookings(env.LEADS!, sendMail), () => bizReminders(env.LEADS!, sendMail), () => pruneBots(env.LEADS!), () => import("./admin.js").then((m) => m.archiveOldWork(env.LEADS!)), () => import("./bgtask.js").then((m) => m.sweepBgKeys(env.LEADS!)), () => import("./gate.js").then((m) => m.sweepHolds(env.LEADS!)), () => import("./usage.js").then((m) => m.usageAlerts(env.LEADS!, notify)), () => import("./executor.js").then((m) => m.resumeQueued(env.LEADS!, m.cloudflareWorkflow(env.VAX_TASKS)))]) {
+    for (const job of [() => import('./videoflow.js').then((m) => m.startPaidGifts(env.LEADS!, env.VAX_VIDEO)), async () => { const { geminiKey } = await import('./tts.js'); const { veoCheck } = await import('./video.js'); return veoCheck(env.LEADS!, await geminiKey(env.LEADS!, env.ADMIN_TOKEN, (env as { GEMINI_API_KEY?: string }).GEMINI_API_KEY)); }, () => checkDomains(env.LEADS!, { token: env.CF_SAAS_TOKEN }, notify), () => sweep(env.LEADS!, notify), () => gradePending(env.LEADS!, env.AI, notify), () => qcSweep(env.LEADS!, env.AI, notify), () => summarizeClients(env.LEADS!, env.AI), () => maybeDigest(env.LEADS!, env.AI, notify), () => aiFollowups(env.LEADS!, env.AI, notify), () => learnFromChats(env.LEADS!, env.AI), () => notifyOwnerChat(env.LEADS!, notify), () => monoReceiptSweep(env.LEADS!, env.MONO_ACQ_TOKEN, notify), () => labSweep(env.LEADS!, env.MONO_ACQ_TOKEN, notify), () => matureReferrals(env.LEADS!, notify), () => claudeHealth(env.LEADS!, notify), () => rescueUnanswered(env.LEADS!, env.AI, notify), () => monthlyBilling(env.LEADS!, notify), () => autopaySweep(env.LEADS!, env.MONO_ACQ_TOKEN, notify), () => morningBookings(env.LEADS!, sendMail), () => bizReminders(env.LEADS!, sendMail), () => pruneBots(env.LEADS!), () => import("./admin.js").then((m) => m.archiveOldWork(env.LEADS!)), () => import("./bgtask.js").then((m) => m.sweepBgKeys(env.LEADS!)), () => import("./gate.js").then((m) => m.sweepHolds(env.LEADS!)), () => import("./usage.js").then((m) => m.usageAlerts(env.LEADS!, notify)), () => import("./executor.js").then((m) => m.resumeQueued(env.LEADS!, m.cloudflareWorkflow(env.VAX_TASKS))), () => import("./partnerguard.js").then((m) => m.guardSweep(env.LEADS!, notify))]) {
       await M.runJob(env.LEADS!, 'job_' + (JOB_NAME.exec(String(job))?.[1] || 'n' + jobNo), job as () => Promise<unknown>); jobNo++;
     }
   },  // Letters to hello@vaxogroup.com (Cloudflare Email Routing → this worker) go into the client's project chat.

@@ -4,6 +4,7 @@
 // whether the partner's Creem affiliate_code goes into the checkout at all. No code → no commission, nothing to claw back.
 import type { DB } from './partner.js';
 import { leadWho, addContact, sameOwner, type Who } from './referrals.js';
+import { guardState } from './partnerguard.js';
 
 // Throwaway mailboxes: a buyer with one of these never carries a partner code.
 export const DISPOSABLE = new Set(['mailinator.com', 'guerrillamail.com', 'guerrillamail.net', 'sharklasers.com', '10minutemail.com', 'temp-mail.org',
@@ -28,6 +29,7 @@ export type GateInput = {
   sales: number; reversed: number; chargebacks: number;
   code: string | null;           // partner's Creem referral_code (creem_affiliates)
   late?: number;                 // sales Creem already paid commission on that were refunded / charged back afterwards
+  guard?: string | null;         // the partner guard paused this partner (partnerguard.ts) — until the owner lifts it
 };
 export type GateResult = { code: string | null; reason: string };
 
@@ -37,6 +39,7 @@ export function affiliateDecision(x: GateInput): GateResult {
   if (x.referral.status !== 'attributed') return { code: null, reason: `attribution ${x.referral.status}` };
   if (!x.partner) return { code: null, reason: 'partner not found' };
   if ((x.partner.strikes || 0) >= GATE.strikes) return { code: null, reason: 'partner blocked (strikes)' };
+  if (x.guard) return { code: null, reason: `paused by the partner guard: ${x.guard}` };
   if (x.chargebacks >= GATE.maxChargebacks) return { code: null, reason: `partner blocked (${x.chargebacks} chargebacks)` };
   if (x.sameOwner) return { code: null, reason: `self-referral: ${x.sameOwner}` };
   if (x.disposable) return { code: null, reason: 'disposable e-mail' };
@@ -72,13 +75,15 @@ export async function affiliateCodeFor(db: DB, leadId: number, buyerEmail?: stri
     if (partner) addContact(pw, partner.email);
     const ipLeads = ref.ip_hash ? ((await db.prepare(`SELECT COUNT(*) AS n FROM referrals WHERE ip_hash = ? AND referrer_partner_id = ? AND at > datetime('now', '-7 day')`).bind(ref.ip_hash, pid).first<{ n: number }>())?.n ?? 0) : 0;
     const st = await db.prepare(`SELECT COUNT(*) AS n, SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) AS rev FROM payouts WHERE partner_id = ? AND amount_usd > 0`).bind(pid).first<{ n: number; rev: number | null }>();
-    const late = (await db.prepare(`SELECT COUNT(DISTINCT lead_id) AS n FROM payouts WHERE partner_id = ? AND status = 'creem_lost'`).bind(pid).first<{ n: number }>().catch(() => null))?.n ?? 0;
+    // the owner's «Снять паузу» (partner guard) starts counting late refunds afresh
+    const gs = await guardState(db, pid).catch(() => ({ paused: null, resetAt: null }));
+    const late = (await db.prepare(`SELECT COUNT(DISTINCT lead_id) AS n FROM payouts WHERE partner_id = ? AND status = 'creem_lost' AND created_at > ?`).bind(pid, gs.resetAt || '1970-01-01').first<{ n: number }>().catch(() => null))?.n ?? 0;
     const cb = await db.prepare(`SELECT COUNT(*) AS n FROM pay_events e JOIN referrals r ON r.lead_id = e.lead_id WHERE r.referrer_partner_id = ? AND e.type LIKE 'dispute%'`).bind(pid).first<{ n: number }>().catch(() => null);
     const aff = await db.prepare(`SELECT referral_code FROM creem_affiliates WHERE partner_id = ? AND (status IS NULL OR lower(status) = 'active') LIMIT 1`).bind(pid).first<{ referral_code: string }>().catch(() => null);
     const res = affiliateDecision({
       referral: ref, partner: partner ? { id: partner.id, strikes: partner.strikes || 0, closer: partner.closer } : null,
       sameOwner: sameOwner(buyer, pw), disposable: buyer.emails.some((e) => DISPOSABLE.has(domainOf(e))),
-      ipLeads, sales: st?.n ?? 0, reversed: (st?.rev ?? 0) + late, late, chargebacks: cb?.n ?? 0, code: aff?.referral_code ?? null,
+      ipLeads, sales: st?.n ?? 0, reversed: (st?.rev ?? 0) + late, late, chargebacks: cb?.n ?? 0, code: aff?.referral_code ?? null, guard: gs.paused,
     });
     // Remember the decision: with the code Creem pays this partner (our ledger marks the rows `creem`); without it
     // nobody pays a commission on this sale.

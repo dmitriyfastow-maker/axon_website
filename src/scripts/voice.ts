@@ -22,7 +22,7 @@ const BAR_T: Record<string, { cancel: string; ok: string; wait: string }> = {
 };
 // 08.12 fix: own class and style id. Before, the bar shared «vx-dict» with the dictation mirror (dictfx.ts), got its
 // pointer-events:none and transparent look, and a tap on ✕ / ✓ fell through to 📎 (a menu opened) or ➤ (the form sent).
-const BAR_CSS = `.vx-dbar{position:absolute;inset:0;z-index:8;display:flex;align-items:center;gap:10px;padding:0 10px;border-radius:inherit;background:var(--vx-dbar-bg,#17191f);color:var(--vx-dbar-ink,#f1f2f5);animation:vxdIn .18s ease both;pointer-events:auto;box-sizing:border-box}
+const BAR_CSS = `.vx-dbar{position:absolute;right:6px;bottom:6px;height:46px;width:min(300px,calc(100% - 12px));z-index:8;display:flex;align-items:center;gap:8px;padding:0 4px;border-radius:23px;box-shadow:0 4px 18px #0002;background:var(--vx-dbar-bg,#17191f);color:var(--vx-dbar-ink,#f1f2f5);animation:vxdIn .18s ease both;pointer-events:auto;box-sizing:border-box}
 @keyframes vxdIn{from{opacity:0}}
 .vx-dbar canvas{flex:1;min-width:0;width:100%;height:34px;display:block}
 .vx-dbar .t{flex:none;font:600 13px ui-monospace,SFMono-Regular,monospace;opacity:.6;min-width:38px;text-align:right}
@@ -46,6 +46,10 @@ function dictBar(field: HTMLElement, stream: MediaStream, lang: string, onCancel
   if (bg && !/rgba\(0, 0, 0, 0\)|transparent/.test(bg)) { bar.style.setProperty('--vx-dbar-bg', bg); bar.style.setProperty('--vx-dbar-ink', getComputedStyle(field).color); }
   bar.innerHTML = `<button type="button" class="x" aria-label="${L.cancel}" title="${L.cancel}">${X_SVG}</button><canvas></canvas><span class="t">0:00</span><button type="button" class="ok" aria-label="${L.ok}" title="${L.ok}">${OK_SVG}</button>`;
   host.append(bar);
+  // the words being dictated stay in view, left of the bar (the field gets room on the right while the bar is up)
+  const padWas = field.style.paddingRight;
+  const room = () => { const fr = field.getBoundingClientRect(), br = bar.getBoundingClientRect(); const over = fr.right - br.left + 8; if (over > 0 && over < fr.width * 0.8) field.style.paddingRight = over + 'px'; };
+  requestAnimationFrame(room);
   const cv = bar.querySelector('canvas')!, g = cv.getContext('2d')!, tEl = bar.querySelector('.t')!;
   (bar.querySelector('.x') as HTMLButtonElement).onclick = (e) => { e.preventDefault(); onCancel(); };
   (bar.querySelector('.ok') as HTMLButtonElement).onclick = (e) => { e.preventDefault(); onOk(); };
@@ -77,7 +81,7 @@ function dictBar(field: HTMLElement, stream: MediaStream, lang: string, onCancel
   raf = requestAnimationFrame(draw);
   return {
     wait() { cancelAnimationFrame(raf); ctx?.close().catch(() => {}); bar.innerHTML = `<span class="w">${L.wait}</span>`; },
-    close() { cancelAnimationFrame(raf); ctx?.close().catch(() => {}); bar.remove(); },
+    close() { cancelAnimationFrame(raf); ctx?.close().catch(() => {}); bar.remove(); field.style.paddingRight = padWas; },
   };
 }
 
@@ -136,18 +140,56 @@ export function attachMic(button: HTMLButtonElement, field: Field, lang: () => s
     const started = Date.now();
     mr.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
     const timer = setTimeout(() => mr.state !== 'inactive' && mr.stop(), MAX_MS);
-    // 08.12: ChatGPT-style — a wave bar over the composer while you speak; the text comes once, after ✓.
+    // 08.12 round 3 (Dmitry: «диктовка не отображается вслед за моей речью как в ChatGPT»): the words appear in the field
+    // WHILE you speak, new ones rising in gold. A compact bar on the right (✕ · wave · time · ✓) leaves the field in view.
+    // Live words come from the browser's own recogniser where it works (desktop Chrome/Edge: instant); everywhere else
+    // the clip so far goes to Whisper every ~2 s. On ✓ the whole clip goes to Whisper once more for the clean final text.
     const fx = dictFx(field);
-    let cancelled = false;
+    let cancelled = false, finished = false, shown = '';
+    const live = (text: string, interim = '') => { if (finished || cancelled) return; shown = (text + ' ' + interim).trim(); put(base, shown); fx.show(base, text, interim); };
+    const restore = () => { field.value = base; field.dispatchEvent(new Event('input', { bubbles: true })); };
+    // a) the browser's recogniser, in parallel with the recording (it never decides the final text)
+    let sr: any = null, srWorks = false;
+    if (SR && !isTouch()) {
+      try {
+        sr = new SR(); sr.lang = LOCALE[lang()] || navigator.language || 'en-US'; sr.interimResults = true; sr.continuous = true;
+        let done = '';
+        sr.onresult = (e: any) => {
+          srWorks = true; let interim = '';
+          for (let i = e.resultIndex; i < e.results.length; i++) { if (e.results[i].isFinal) done += e.results[i][0].transcript + ' '; else interim += e.results[i][0].transcript; }
+          live(done.trim(), interim);
+        };
+        sr.onerror = () => { srWorks = false; };
+        sr.onend = () => { if (!finished && !cancelled && srWorks) try { sr.start(); } catch {} };
+        sr.start();
+      } catch { sr = null; }
+    }
+    // b) Whisper on the clip so far (only while the browser gives nothing)
+    // up to two requests at once, so a slow answer does not stall the live text; an older answer never overwrites a newer one
+    let inflight = 0, seq = 0, applied = 0;
+    const partial = async () => {
+      if (srWorks || inflight >= 2 || finished || cancelled || !chunks.length || Date.now() - started > 90000) return;
+      inflight++; const my = ++seq;
+      try {
+        const mime = (mr.mimeType || type || 'audio/webm').split(';')[0];
+        const r = await fetch(`/api/stt?partial=1&lang=${encodeURIComponent(lang())}`, { method: 'POST', headers: { 'Content-Type': mime }, body: new Blob(chunks, { type: mime }) });
+        const d = r.ok ? await r.json() : null; const said = String(d?.text || '').trim();
+        if (said && !srWorks && my > applied) { applied = my; live(said); }
+      } catch { /* the final pass still runs */ }
+      inflight--;
+    };
+    const pt = setInterval(partial, 1500);
     const bar = dictBar(field, stream, lang(), () => { cancelled = true; if (mr.state !== 'inactive') mr.stop(); }, () => { if (mr.state !== 'inactive') mr.stop(); });
     mr.onstop = async () => {
-      clearTimeout(timer); clearInterval(tick);
+      finished = true;
+      clearTimeout(timer); clearInterval(tick); clearInterval(pt);
+      try { sr?.abort(); } catch {}
       stream.getTracks().forEach((x) => x.stop());
       stop = null;
       setOn(false);
       const mime = (mr.mimeType || type || 'audio/webm').split(';')[0];
       const blob = new Blob(chunks, { type: mime });
-      if (cancelled || !blob.size || Date.now() - started < 600) { bar.close(); note(ph); fx.done(); field.focus(); return; }
+      if (cancelled || !blob.size || Date.now() - started < 600) { bar.close(); if (cancelled || !shown) restore(); note(ph); fx.done(); field.focus(); return; }
       bar.wait(); button.classList.add('busy');
       const ext = mime.includes('mp4') ? 'm4a' : mime.includes('ogg') ? 'ogg' : 'webm';
       try {
@@ -157,19 +199,22 @@ export function attachMic(button: HTMLButtonElement, field: Field, lang: () => s
         ]);
         const d = r.ok ? await r.json() : null;
         const file = f?.ok ? await f.json().catch(() => null) : null;
-        const said = (d?.text || '').trim();
+        const said = (d?.text || '').trim() || shown; // Whisper heard nothing but the live text did: keep the live text
         const text = [file?.url ? `📎 ${file.name} ${file.url}` : '', said].filter(Boolean).join('\n');
         bar.close();
-        put(base, text); await reveal(fx, base, text); fx.done();
+        put(base, text);
+        // words already on screen stay; only the corrected or new ones rise
+        if (shown) fx.show(base, text); else await reveal(fx, base, text);
+        fx.done();
         note(ph);
         if (!said && !file?.url) hint(r.ok ? t().none : t().fail);
-      } catch { bar.close(); fx.done(); hint(t().fail); }
+      } catch { bar.close(); if (shown) put(base, shown); fx.done(); hint(t().fail); }
       button.classList.remove('busy');
       field.focus();
     };
     stop = () => mr.state !== 'inactive' && mr.stop();
     setOn(true);
-    mr.start(1000);
+    mr.start(500);
   }
 
   button.addEventListener('click', async () => {

@@ -1,0 +1,57 @@
+/* Vaxo map v3 (08.12): styles of the map page that lives inside a chat message and on the Canvas. */
+*{box-sizing:border-box}html,body{margin:0;height:100%;font:14px/1.4 Inter,-apple-system,system-ui,"Segoe UI",sans-serif;color:#1d1d1f;background:#f4f3ef;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+#w{position:relative;height:100%;display:grid;grid-template-columns:340px minmax(0,1fr);overflow:hidden}
+#w>*{min-width:0;min-height:0}
+#side{display:flex;flex-direction:column;background:#fff;border-right:1px solid #e9e6df;z-index:4}
+#hd{padding:14px 16px 8px}#hd h1{font-size:16px;line-height:1.25;margin:0}#hd small{color:#8a8780}
+#search{position:relative;padding:4px 12px 8px}
+#search input{width:100%;border:1px solid #e3e0d8;background:#f7f6f2;border-radius:12px;padding:9px 12px 9px 34px;outline:none;transition:border-color .15s,background .15s}
+#search input:focus{border-color:#f2b24a;background:#fff}
+#search:before{content:"";position:absolute;left:24px;top:15px;width:12px;height:12px;border:2px solid #9a968d;border-radius:50%}
+#search:after{content:"";position:absolute;left:35px;top:27px;width:6px;height:2px;background:#9a968d;transform:rotate(45deg)}
+#sr{position:absolute;left:12px;right:12px;top:calc(100% - 4px);background:#fff;border:1px solid #e3e0d8;border-radius:12px;box-shadow:0 12px 30px #0002;overflow:hidden;z-index:9}
+#sr button{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 12px;cursor:pointer}#sr button:hover,#sr button.on{background:#fff6e6}
+#sr b{display:block;font-size:13.5px}#sr small{color:#8a8780}
+#rt{margin:0 12px 8px;border:1px solid #efece5;border-radius:14px;padding:10px;background:#fcfbf8}
+#rt .modes{display:flex;gap:6px;margin-bottom:8px}
+.modes button{flex:1;border:1px solid #e6e2d9;background:#fff;border-radius:10px;padding:6px 4px;cursor:pointer;font-size:12.5px;white-space:nowrap}
+.modes button.on{background:#1d1d1f;color:#fff;border-color:#1d1d1f}
+#sum{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}#sum b{font-size:18px}#sum small{color:#8a8780}
+#rt .ra{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.pill{border:0;background:#f1efe9;border-radius:999px;padding:6px 11px;font-size:12.5px;cursor:pointer;text-decoration:none;color:#1d1d1f;display:inline-flex;align-items:center;gap:4px}
+.pill:hover{background:#e8e5dd}.pill.pri{background:#f2a93b;color:#1d1d1f;font-weight:600}.pill.pri:hover{background:#eaa02f}
+#st{padding:0 16px 6px;color:#8a8780;font-size:12px;min-height:0}#st:empty{display:none}
+#list{flex:1;overflow:auto;padding:4px 8px 12px}
+.card{position:relative;display:grid;grid-template-columns:30px 1fr;gap:10px;padding:10px;border-radius:14px;cursor:pointer;border:1px solid transparent;transition:background .15s,border-color .15s}
+.card:hover{background:#f8f7f3}.card.on{background:#fff7e8;border-color:#f2c46d}
+.card.off{opacity:.55}
+.num{width:30px;height:30px;border-radius:50%;color:#fff;font:700 13px/30px Inter,sans-serif;text-align:center;box-shadow:0 1px 3px #0003}
+.card b{display:block;font-size:14px;line-height:1.3}.card p{margin:2px 0 6px;color:#6f6c66;font-size:12.5px}
+.acts{display:flex;gap:5px;flex-wrap:wrap}.acts a,.acts button{font-size:12px;text-decoration:none;color:#1d1d1f;background:#f1f0ec;border:0;border-radius:999px;padding:4px 9px;cursor:pointer}
+.acts a:hover,.acts button:hover{background:#e7e5df}
+.ord{position:absolute;right:8px;top:8px;display:none;gap:2px}.card:hover .ord{display:flex}
+.ord button{width:24px;height:24px;border:0;border-radius:7px;background:#f1f0ec;cursor:pointer;font-size:12px;line-height:24px;padding:0}
+.leg{margin:-2px 0 2px 25px;padding:2px 0 2px 16px;border-left:2px dashed #d9d4c8;color:#8a8780;font-size:12px}
+#m{position:relative;height:100%}
+#tools{position:absolute;z-index:3;top:10px;left:10px;right:56px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+#tools button{pointer-events:auto;border:0;background:#fff;color:#1d1d1f;border-radius:999px;padding:7px 12px;font-weight:600;font-size:12.5px;cursor:pointer;box-shadow:0 1px 4px #0002}
+#tools button.on{background:#1d1d1f;color:#fff}
+#nm{pointer-events:auto;border:0;border-radius:999px;padding:7px 12px;box-shadow:0 1px 4px #0002;min-width:180px;outline:none}
+#chip{position:absolute;z-index:3;left:10px;bottom:10px;background:#fff;border-radius:12px;padding:7px 11px;box-shadow:0 2px 10px #0002;font-size:13px;display:none}
+#chip b{font-size:14px}
+.pin{width:30px;height:30px;border-radius:50%;color:#fff;font:700 13px/26px Inter,sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 2px 8px #0005;cursor:pointer;transition:transform .15s}
+.pin.on{transform:scale(1.25);z-index:5}.pin.off{opacity:.6}
+.lab{position:absolute;left:50%;top:32px;transform:translateX(-50%);white-space:nowrap;background:#fff;color:#1d1d1f;font:600 11.5px Inter,sans-serif;padding:2px 7px;border-radius:7px;box-shadow:0 1px 4px #0003;pointer-events:none;max-width:180px;overflow:hidden;text-overflow:ellipsis}
+.alab{background:#ffffffe6;color:#1d1d1f;font:600 12px Inter,sans-serif;padding:3px 8px;border-radius:8px;box-shadow:0 1px 4px #0003;pointer-events:none}
+.maplibregl-ctrl-attrib.maplibregl-compact{font-size:10px}
+@media (max-width:760px){#w{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}#side{order:2;border-right:0;border-top:1px solid #e7e5df;max-height:46%}
+ #list{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:8px 10px 12px;flex:none}.card{flex:0 0 78%;background:#fff;border-color:#ecebe6}.leg{display:none}#hd{display:none}}
+/* inside a chat message: the map fills the frame, the places float over its bottom like a carousel */
+body.inline #w{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+body.inline #side{position:absolute;left:0;right:0;bottom:0;background:none;border:0;pointer-events:none}
+body.inline #hd,body.inline #search,body.inline #rt,body.inline #st,body.inline .leg,body.inline .ord,body.inline #tools [data-a=add],body.inline #tools [data-a=dl]{display:none}
+body.inline #list{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:0 10px 10px;pointer-events:auto;scrollbar-width:none}
+body.inline .card{flex:0 0 min(80%,270px);background:#fff;border-color:#ecebe6;box-shadow:0 6px 18px #0002}
+body.inline .card p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+body.inline #chip{bottom:auto;top:52px}

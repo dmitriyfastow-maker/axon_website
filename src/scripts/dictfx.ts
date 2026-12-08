@@ -89,7 +89,8 @@ export function dictFx(field: Field): DictFx {
       for (const tk of tokens(interim)) { const n = tk.trim() ? word(tk, 'int') : document.createTextNode(tk); layer.append(n); intNodes.push(n); }
       if (interim && fin.length && !/\s$/.test(final)) { const sp = document.createTextNode(' '); layer.insertBefore(sp, intNodes[0]); intNodes.unshift(sp); }
       cool(fresh);
-      requestAnimationFrame(place);
+      // the newest words are always in view (a one-line field scrolls sideways, a box to its last line)
+      requestAnimationFrame(() => { place(); layer.scrollTop = layer.scrollHeight; layer.scrollLeft = layer.scrollWidth; });
     },
     done() {
       if (!alive) return;

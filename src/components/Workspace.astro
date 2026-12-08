@@ -279,6 +279,15 @@ const ico = {
   import { attachFiles, linkify } from '../scripts/attach';
   import { composer } from '../scripts/compose';
   import { renderTool } from '../scripts/tool';
+  import { upgradeMap } from '../scripts/mapshell';
+  let _mapIO: IntersectionObserver | null = null;
+  const mapIO = () => _mapIO ||= new IntersectionObserver((es) => {
+    for (const e of es) {
+      const f = e.target as HTMLIFrameElement & { _src?: string; _on?: boolean };
+      if (e.isIntersecting && !f._on) { f._on = true; f.srcdoc = f._src || ''; }
+      else if (!e.isIntersecting && f._on) { f._on = false; f.removeAttribute('srcdoc'); f.src = 'about:blank'; }
+    }
+  }, { rootMargin: '400px 0px' });
   import { initTheme } from '../scripts/theme';
   import { md, chatMd } from '../scripts/md';
   import type { ToolSpec } from '../../worker/toolcore';
@@ -919,8 +928,11 @@ const ico = {
       // 08.12 (Dmitry: «карты как в ChatGPT»): a map shows right in the conversation — the map with place cards under it;
       // the card below still opens it big on the Canvas.
       if (m.doc.app && /name="vaxo-map"/.test(m.doc.body)) {
-        const f = el('iframe', 'mapin') as HTMLIFrameElement; f.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox'); f.title = m.doc.title; f.loading = 'lazy';
-        f.srcdoc = m.doc.body.replace(/<head[^>]*>/i, (h) => h + '<scr' + 'ipt>window.VAXO_INLINE=1</scr' + 'ipt>'); d.append(f);
+        const f = el('iframe', 'mapin') as HTMLIFrameElement; f.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads'); f.title = m.doc.title;
+        // Each live map holds a WebGL context and the browser keeps only ~16: with many maps in one chat the
+        // oldest ones went blank (tiles and route missing). A map runs only while it is near the screen.
+        (f as any)._src = upgradeMap(m.doc.body).replace(/<head[^>]*>/i, (h) => h + '<scr' + 'ipt>window.VAXO_INLINE=1</scr' + 'ipt>');
+        mapIO().observe(f); d.append(f);
       }
       d.append(acard(T.open, m.doc.title, () => showArt(m)));
     }
@@ -1571,14 +1583,14 @@ const ico = {
   function appView(m: Msg) {
     const AT = ({ ru: { full: '⛶ На весь экран', dl: '⬇ Скачать', code: '</> Код', run: '▶ Запустить', save: 'Сохранить', saved: 'Сохранено', again: '↻ Заново', ask: 'Улучшить', askQ: 'Улучши игру/приложение «{t}»: ' }, ua: { full: '⛶ На весь екран', dl: '⬇ Завантажити', code: '</> Код', run: '▶ Запустити', save: 'Зберегти', saved: 'Збережено', again: '↻ Заново', ask: 'Покращити', askQ: 'Покращ гру/застосунок «{t}»: ' }, en: { full: '⛶ Full screen', dl: '⬇ Download', code: '</> Code', run: '▶ Run', save: 'Save', saved: 'Saved', again: '↻ Restart', ask: 'Improve', askQ: 'Improve the game/app “{t}”: ' } } as Record<string, Record<string, string>>)[lang] || {};
     const box = el('div', 'appv'), bar = el('div', 'tbar'), f = el('iframe', 'appf') as HTMLIFrameElement, area = el('textarea', 'src') as HTMLTextAreaElement;
-    f.setAttribute('sandbox', 'allow-scripts allow-pointer-lock allow-popups allow-popups-to-escape-sandbox'); f.setAttribute('allow', 'fullscreen; autoplay'); f.title = m.doc!.title;
+    f.setAttribute('sandbox', 'allow-scripts allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-downloads'); f.setAttribute('allow', 'fullscreen; autoplay'); f.title = m.doc!.title;
     // Audit (27.11, real browser runs): a closed HTML can still crash on start. The page reports its own errors; on the
     // first one Vax says so and fixes it once by itself (the newest result only), otherwise a «Fix» button stays.
     const GUARD = '<scr' + 'ipt>(function(){var s=0;function r(m){if(s++>2)return;try{parent.postMessage({vxAppErr:String(m).slice(0,240)},"*")}catch(e){}}addEventListener("error",function(e){r(e.message||e.error)});addEventListener("unhandledrejection",function(e){r(e.reason)})})()</scr' + 'ipt>';
     // 05.12: the frame has no storage of its own — the shim gives the app one, and its records are kept here per result
     const lsKey = 'vx_app_ls_' + (m.id || m.doc!.title.slice(0, 40));
     const lsInit = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(lsKey) || '{}'); } catch { return {}; } };
-    const run = () => { const b = m.doc!.body, head = storageShim(lsInit()) + GUARD; f.srcdoc = /<head[^>]*>/i.test(b) ? b.replace(/<head[^>]*>/i, (h) => h + head) : head + b; };
+    const run = () => { const b = upgradeMap(m.doc!.body), head = storageShim(lsInit()) + GUARD; f.srcdoc = /<head[^>]*>/i.test(b) ? b.replace(/<head[^>]*>/i, (h) => h + head) : head + b; };
     const errNote = el('div', 'apperr'); errNote.hidden = true;
     const onErr = (e: MessageEvent) => {
       if (!f.isConnected) { removeEventListener('message', onErr); return; }
