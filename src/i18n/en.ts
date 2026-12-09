@@ -34,38 +34,38 @@ const en = {
       "d": "Requests, chats, money, ads and your team — on one screen in your phone. Change anything with one message."
     }
   ],
-  "whyTitle": "Why it's faster and better value with us",
-  "whySub": "A new kind of product: Vax does the work itself, many times faster, and you see every step.",
+  "whyTitle": "Why Vaxo is faster",
+  "whySub": "One AI platform on a subscription: Vax does the work in the chat, and you see every step.",
   "why": [
     {
       "n": "01",
       "t": "Answers in seconds, 24/7",
-      "d": "Vax, our AI manager, replies instantly — at night, on weekends, in your language. No \"we'll call you tomorrow\", no lost leads."
+      "d": "Vax replies instantly — at night, on weekends, in your language — and gets to work right away."
     },
     {
       "n": "02",
-      "t": "No bureaucracy",
-      "d": "Brief, price, payment, revisions and result — all in one chat. No forms, pointless calls or weeks of approvals."
+      "t": "Everything in one chat",
+      "d": "Say what you need in your own words. No forms, no briefs, no waiting for approvals."
     },
     {
       "n": "03",
-      "t": "Minutes to days, not months",
-      "d": "AI handles the routine, the team does what takes experience. So timelines are days, not months."
+      "t": "A result, not advice",
+      "d": "A site, a document, a table, a CRM board, a map or a voice reply — ready in the chat."
     },
     {
       "n": "04",
-      "t": "Less than an agency",
-      "d": "No office, no bloated staff — a lower price, and every piece of work is quality-checked before delivery."
+      "t": "One subscription for everything",
+      "d": "Every feature is open on every plan, including Free; plans differ only in how much work they include."
     },
     {
       "n": "05",
-      "t": "Fully transparent",
-      "d": "Project progress in %, revision counter, dates and payments — visible to you at any moment."
+      "t": "You see what is happening",
+      "d": "Progress and usage limits are shown in %, with the time they renew."
     },
     {
       "n": "06",
-      "t": "People where it matters",
-      "d": "A 3–12 month strategy and a system where site, ads and AI work together. Our manager joins calls and key decisions."
+      "t": "Easy to change",
+      "d": "Not quite right? Tell Vax what to fix in one message and it reworks the result."
     }
   ],
   "casesEyebrow": "Selected cases",
@@ -145,7 +145,7 @@ const en = {
   ],
   "stepZero": "Step zero",
   "sessTitle": "Strategic session before we start",
-  "sessSub": "Vax, our AI manager, answers right here. A manager joins for calls and important decisions — only if you want.",
+  "sessSub": "Vax answers right here — 24/7, in your language.",
   "sessItems": [
     "Identify your real growth points",
     "Shape an initial product line",

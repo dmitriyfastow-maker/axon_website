@@ -11,7 +11,7 @@ export const OFFERS = [
   {
     id: 'start',
     target: '/start/',
-    text: 'Vaxo for any business, big or small: one platform — website or connection to theirs, an AI that answers customers 24/7, all leads in one app, analytics. There is a free plan to start, paid plans from $19 a month; the client only pays the subscription, Vaxo and AI do the work.',
+    text: 'Vaxo for any business, big or small: one platform — website or connection to theirs, an AI that answers customers 24/7, all leads in one app, analytics. There is a free plan to start, paid plans from $8 a month; the client only pays the subscription, Vaxo and AI do the work.',
   },
   {
     id: 'shop',
@@ -21,7 +21,7 @@ export const OFFERS = [
   {
     id: 'partners',
     target: '/partners/',
-    text: 'The free Vaxo partner program for people 18+: recommend AI services and templates to people and businesses, earn 30% on services and 50% on templates from the first sale, free training and AI tools, weekly payouts. No income is guaranteed — earnings depend only on real sales.',
+    text: 'The free Vaxo partner program for people 18+: recommend AI services and templates to people and businesses, earn 50% of a client’s first payment and 30% of renewals (one level), free training and AI tools; commissions are paid by our payment provider. No income is guaranteed — earnings depend only on real sales.',
   },
 ];
 

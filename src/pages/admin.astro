@@ -383,7 +383,15 @@ import Base from '../layouts/Base.astro';
   let token = '';
   let data: R = { leads: [], partners: [], stats: [], payouts: [], hq: {} };
   let filter = 'active';
-  try { token = sessionStorage.getItem(KEY) ?? localStorage.getItem(KEY) ?? ''; } catch {}
+  // 09.12 security audit (X10): the owner's master key is never kept in localStorage (it would outlive the tab and be
+  // readable by any script on this origin for ever) — only in sessionStorage, gone when the tab closes. Personal CRM
+  // sessions (s_…, from the e-mail code or Google) can be ended in «Доступы» and stay remembered on the device.
+  // A master key left in localStorage by an older version is moved to sessionStorage once and wiped.
+  const keep = (t: string) => { try { if (/^s_[0-9a-f]{48}$/.test(t)) { localStorage.setItem(KEY, t); sessionStorage.removeItem(KEY); } else { sessionStorage.setItem(KEY, t); localStorage.removeItem(KEY); } } catch {} };
+  try {
+    token = sessionStorage.getItem(KEY) ?? localStorage.getItem(KEY) ?? '';
+    if (token && !/^s_/.test(token)) keep(token);
+  } catch {}
 
   const api = async (path: string, body?: unknown) => {
     const r = await fetch('/api/admin' + path, {
@@ -1371,7 +1379,7 @@ import Base from '../layouts/Base.astro';
       const r = await fetch('/api/staff/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: emailIn.value, code }) }).then((x) => x.json()).catch(() => null);
       btn.disabled = false;
       if (!r?.token) { msg.textContent = 'Код не подошёл или устарел (действует 15 минут, 5 попыток). Нажмите «Отправить ещё раз».'; codeIn.select(); return; }
-      token = r.token; try { localStorage.setItem(KEY, token); } catch {}
+      token = r.token; keep(token);
       load();
     };
     f.addEventListener('submit', (e) => { e.preventDefault(); if (codeIn.hidden) sendCode(); else login(); });
@@ -1394,14 +1402,14 @@ import Base from '../layouts/Base.astro';
   $<HTMLFormElement>('[data-login]').addEventListener('submit', (e) => {
     e.preventDefault();
     token = String(new FormData(e.currentTarget as HTMLFormElement).get('token') ?? '');
-    // Remembered on this device so the owner does not paste the key every time.
-    try { localStorage.setItem(KEY, token); } catch {}
+    // X10: the master key lives only for this tab (sessionStorage); for a remembered sign-in use the e-mail code or Google.
+    keep(token);
     load();
   });
   // Google sign-in came back: #hq=<token> → remember it and clean the address bar; ?err=denied → explain.
   {
     const m = location.hash.match(/^#hq=(s_[0-9a-f]{48})$/);
-    if (m) { token = m[1]; try { localStorage.setItem(KEY, token); } catch {} history.replaceState(null, '', location.pathname); }
+    if (m) { token = m[1]; keep(token); history.replaceState(null, '', location.pathname); }
     const q = new URLSearchParams(location.search);
     if (q.get('err') === 'denied') { $('[data-g-msg]').textContent = `Почты ${q.get('e') || ''} нет в доступах CRM. Попросите владельца добавить её в «Партнёры и менеджеры → Доступы».`; history.replaceState(null, '', location.pathname); }
   }

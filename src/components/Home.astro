@@ -4,6 +4,7 @@
 // Vaxo with interface mock-ups, plans with one focus offer, questions. Only promises that work today.
 import type { Lang } from '../i18n';
 import EcoShow from './EcoShow.astro';
+import { PRICES } from '../data/partners';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -204,6 +205,34 @@ const T = {
   },
 }[lang];
 const ava = '/mascot/vax-talk.webp';
+// 09.12 (audit P2-2): structured data for search — the six plans with their real monthly prices (from data/partners.ts
+// PRICES, the same numbers the worker charges) and the questions shown in the FAQ block below. Nothing that isn't on the page.
+const SITE = (Astro.site?.href || 'https://vaxogroup.com/').replace(/\/$/, '');
+const pageUrl = `${SITE}${P('/')}`;
+const PLANS_LD: [string, string, number][] = [
+  [T.start[0], T.start[1], 0], [T.lite[0], T.lite[1], PRICES.lite], [T.persL2[0], T.persL2[1], PRICES.personal],
+  [T.care[0], T.care[1], PRICES.care], [T.grow[0], T.grow[1], PRICES.growth], [T.pro2[0], T.pro2[1], PRICES.pro],
+];
+const appLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'Vaxo',
+  applicationCategory: 'BusinessApplication',
+  operatingSystem: 'Web',
+  url: pageUrl,
+  inLanguage: lang === 'ua' ? 'uk' : lang,
+  offers: PLANS_LD.map(([name, description, price]) => ({
+    '@type': 'Offer', name, description, price: String(price), priceCurrency: 'USD', url: `${pageUrl}#pricing`,
+    availability: 'https://schema.org/InStock',
+    priceSpecification: { '@type': 'UnitPriceSpecification', price: String(price), priceCurrency: 'USD', unitCode: 'MON', referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode: 'MON' } },
+  })),
+};
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: T.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+};
+const ldJson = (o: unknown) => JSON.stringify(o).replace(/</g, '\\u003c');
 ---
 
 <main class="hm" id="top">
@@ -298,6 +327,8 @@ const ava = '/mascot/vax-talk.webp';
       <div class="faq">{T.faq.map(([q, a]) => <details><summary>{q}</summary><p>{a}</p></details>)}</div>
     </div>
   </section>
+  <script type="application/ld+json" set:html={ldJson(appLd)} />
+  <script type="application/ld+json" set:html={ldJson(faqLd)} />
 
   <section class="sec end">
     <div class="w">

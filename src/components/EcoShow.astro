@@ -9,6 +9,8 @@ interface Props { lang: Lang }
 const { lang } = Astro.props;
 const P = (p: string) => (lang === 'en' ? p : `/${lang}${p}`);
 const L3 = lang;
+const EX = { en: 'Example built with Vaxo', ru: 'Пример работы Vaxo', ua: 'Приклад роботи Vaxo' }[lang] || 'Example built with Vaxo';
+const SCR = { en: 'App screen', ru: 'Экран приложения', ua: 'Екран застосунку' }[lang] || 'App screen';
 const app = (q: string) => `${P('/app/')}#q=${encodeURIComponent(q)}`;
 
 const TX = {
@@ -35,7 +37,7 @@ const TX = {
       { q: 'Спланируй отпуск в Италии на 5 дней, бюджет 1000 €', a: 'Рим 2 дня → Флоренция 2 дня → Пиза. Билеты, жильё и музеи — 940 €. Маршрут по дням и ссылки уже в таблице. Забронировать напомню за неделю.', who: 'Vax · план и таблица' },
       { q: '📷 Чек из магазина. Сколько я трачу на еду в месяц?', a: 'По 14 чекам — 11 200 грн в месяц, треть уходит на готовую еду. Если готовить дома 3 раза в неделю, сэкономите ~2 800 грн. Сделать список покупок на неделю?', who: 'Vax · разбор фото' },
     ],
-    store: { name: 'Aurora — запись и бонусы', sub: 'Салон красоты · Киев', rate: '4,9 ★ · 1 240 оценок', note: 'Приложение можно выложить в App Store и Google Play — на аккаунт вашей компании. Vax готовит всё для публикации.', get: 'Загрузить' },
+    store: { name: 'Aurora — запись и бонусы', sub: 'Салон красоты · Киев', rate: 'Демо-приложение', note: 'Приложение можно выложить в App Store и Google Play — на аккаунт вашей компании. Vax готовит всё для публикации.', get: 'Загрузить' },
     ag: { src: ['Сайт', 'Instagram', 'Telegram', 'Звонок'], out: ['Карточка в CRM', 'Задача менеджеру', 'Счёт и оплата', 'Напоминание клиенту', 'Просьба об отзыве', 'Отчёт вам'], log: ['10:02 · Заявка с сайта → карточка «Анна», задача Олегу', '10:05 · Анна оплатила 750 грн → чек, статус «Оплачено»', '18:00 · Напоминание Анне о визите завтра'], saved: 'Сегодня само: 128 действий · сэкономлено 5 ч 40 мин' },
     bk: { svc: ['Стрижка', 'Борода', 'Комплекс'], days: [['Пн', '10'], ['Вт', '11'], ['Ср', '12'], ['Чт', '13'], ['Пт', '14']], times: ['10:00', '11:00', '13:00', '15:00', '16:00', '18:00'], go: 'Записаться на 15:00', toast: 'Новая запись · Ср 12, 15:00 → CRM' },
     crm: { cols: ['Новые', 'В работе', 'Оплачено'], cards: [['Ирина', 'Запись · Ср 15:00'], ['Олег', 'Чат-бот · цена'], ['Марта', 'Форма · сайт'], ['Денис', 'Партнёр · ref']], new: ['Анна', 'Instagram · запись'] },
@@ -68,7 +70,7 @@ const TX = {
       { q: 'Сплануй відпустку в Італії на 5 днів, бюджет 1000 €', a: 'Рим 2 дні → Флоренція 2 дні → Піза. Квитки, житло й музеї — 940 €. Маршрут по днях і посилання вже в таблиці. Про бронювання нагадаю за тиждень.', who: 'Vax · план і таблиця' },
       { q: '📷 Чек із магазину. Скільки я витрачаю на їжу на місяць?', a: 'За 14 чеками — 11 200 грн на місяць, третина йде на готову їжу. Якщо готувати вдома 3 рази на тиждень, заощадите ~2 800 грн. Зробити список покупок на тиждень?', who: 'Vax · розбір фото' },
     ],
-    store: { name: 'Aurora — запис і бонуси', sub: 'Салон краси · Київ', rate: '4,9 ★ · 1 240 оцінок', note: 'Застосунок можна викласти в App Store і Google Play — на акаунт вашої компанії. Vax готує все для публікації.', get: 'Завантажити' },
+    store: { name: 'Aurora — запис і бонуси', sub: 'Салон краси · Київ', rate: 'Демо-застосунок', note: 'Застосунок можна викласти в App Store і Google Play — на акаунт вашої компанії. Vax готує все для публікації.', get: 'Завантажити' },
     ag: { src: ['Сайт', 'Instagram', 'Telegram', 'Дзвінок'], out: ['Картка в CRM', 'Задача менеджеру', 'Рахунок і оплата', 'Нагадування клієнту', 'Прохання про відгук', 'Звіт вам'], log: ['10:02 · Заявка із сайту → картка «Анна», задача Олегу', '10:05 · Анна оплатила 750 грн → чек, статус «Оплачено»', '18:00 · Нагадування Анні про візит завтра'], saved: 'Сьогодні саме: 128 дій · заощаджено 5 год 40 хв' },
     bk: { svc: ['Стрижка', 'Борода', 'Комплекс'], days: [['Пн', '10'], ['Вт', '11'], ['Ср', '12'], ['Чт', '13'], ['Пт', '14']], times: ['10:00', '11:00', '13:00', '15:00', '16:00', '18:00'], go: 'Записатися на 15:00', toast: 'Новий запис · Ср 12, 15:00 → CRM' },
     crm: { cols: ['Нові', 'В роботі', 'Оплачено'], cards: [['Ірина', 'Запис · Ср 15:00'], ['Олег', 'Чат-бот · ціна'], ['Марта', 'Форма · сайт'], ['Денис', 'Партнер · ref']], new: ['Анна', 'Instagram · запис'] },
@@ -101,7 +103,7 @@ const TX = {
       { q: 'Plan 5 days in Italy, budget €1,000', a: 'Rome 2 days → Florence 2 days → Pisa. Tickets, stays and museums come to €940. The day-by-day route and links are in the table. I will remind you to book a week ahead.', who: 'Vax · plan and table' },
       { q: '📷 A grocery receipt. How much do I spend on food a month?', a: 'From 14 receipts: $420 a month, a third on ready meals. Cooking at home 3 times a week saves about $110. Shall I make a shopping list for the week?', who: 'Vax · photo review' },
     ],
-    store: { name: 'Aurora — booking & bonuses', sub: 'Beauty salon · Kyiv', rate: '4.9 ★ · 1,240 ratings', note: 'The app can go to the App Store and Google Play, on your company\'s developer account. Vax prepares everything for publishing.', get: 'Get' },
+    store: { name: 'Aurora — booking & bonuses', sub: 'Beauty salon · Kyiv', rate: 'Demo app', note: 'The app can go to the App Store and Google Play, on your company\'s developer account. Vax prepares everything for publishing.', get: 'Get' },
     ag: { src: ['Website', 'Instagram', 'Telegram', 'Call'], out: ['CRM card', 'Task for a manager', 'Invoice & payment', 'Client reminder', 'Review request', 'Report to you'], log: ['10:02 · Site request → card «Anna», task for Oleg', '10:05 · Anna paid $35 → receipt, status «Paid»', '18:00 · Reminder to Anna about tomorrow'], saved: 'Done by itself today: 128 actions · 5 h 40 min saved' },
     bk: { svc: ['Haircut', 'Beard', 'Full set'], days: [['Mon', '10'], ['Tue', '11'], ['Wed', '12'], ['Thu', '13'], ['Fri', '14']], times: ['10:00', '11:00', '13:00', '15:00', '16:00', '18:00'], go: 'Book for 15:00', toast: 'New booking · Wed 12, 15:00 → CRM' },
     crm: { cols: ['New', 'In work', 'Paid'], cards: [['Irina', 'Booking · Wed 15:00'], ['Oleg', 'Chat bot · price'], ['Marta', 'Form · site'], ['Denis', 'Partner · ref']], new: ['Anna', 'Instagram · booking'] },
@@ -165,7 +167,7 @@ const ICO: Record<string, string> = {
             <div class="vis" data-vis>
             <a class="sl on" data-slug={LIVE[k] || ''} href={LIVE[k] ? `/examples/${LIVE[k]}/?lang=${lang}` : app(q)} target={LIVE[k] ? '_blank' : undefined} rel={LIVE[k] ? 'noopener' : undefined} tabindex="-1" aria-hidden="true">
               {k === 'site' && (
-                <div class="gal">{WORKS.slice(0, 1).map(([, img, n], j) => <figure class:list={[{ on: j === 0 }]}><img src={`/examples/thumbs/${img}`} alt="" loading="lazy" width="640" height="400" /><figcaption>{n}</figcaption></figure>)}</div>
+                <div class="gal">{WORKS.slice(0, 1).map(([, img, n], j) => <figure class:list={[{ on: j === 0 }]}><img src={`/examples/thumbs/${img}`} alt={`${EX}: ${n}`} loading="lazy" width="640" height="400" /><figcaption>{n}</figcaption></figure>)}</div>
               )}
               {k === 'book' && (
                 <div class="bkm">
@@ -198,7 +200,7 @@ const ICO: Record<string, string> = {
               {k === 'app' && (
                 <div class="store">
                   <div class="top"><span class="ico">A</span><span><b>{T.store.name}</b><small>{T.store.sub}</small><em>{T.store.rate}</em></span><span class="get">{T.store.get}</span></div>
-                  <div class="scr">{[1, 2, 3].map((j) => <img src={`/examples/thumbs/app-scr${j}-${L3}.webp`} alt="" loading="lazy" width="260" height="533" />)}</div>
+                  <div class="scr">{[1, 2, 3].map((j) => <img src={`/examples/thumbs/app-scr${j}-${L3}.webp`} alt={`${SCR} ${j}: ${T.store.name}`} loading="lazy" width="260" height="533" />)}</div>
                   <div class="badges"><span> App Store</span><span>▶ Google Play</span></div>
                   <small>{T.store.note}</small>
                 </div>
@@ -246,7 +248,7 @@ const ICO: Record<string, string> = {
             )}
             {(MORE[k] || []).map(([slug, img, n]) => (
               <a class="sl" data-slug={slug} href={`/examples/${slug}/?lang=${lang}`} target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
-                <div class="shot"><figure><img src={`/examples/thumbs/${img}`} alt="" loading="lazy" width="640" height="400" /><figcaption>{n} ↗</figcaption></figure></div>
+                <div class="shot"><figure><img src={`/examples/thumbs/${img}`} alt={`${EX}: ${n}`} loading="lazy" width="640" height="400" /><figcaption>{n} ↗</figcaption></figure></div>
               </a>
             ))}
             <div class="sdots" data-sdots></div>
