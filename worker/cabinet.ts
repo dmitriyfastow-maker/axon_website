@@ -2,6 +2,7 @@
 // Google. All the client's projects in one place: progress %, revision counter, confirmed brief, payments, the
 // strategy document, bonuses (5% cashback, tasks), level and the next step. Without signing in, the personal project
 // link (/me/?t=<room>) shows that one project, like the project chat does.
+import { tokKey, tokPair } from './sesstok.js';
 import { buildTool, toolMarker, toolsIn } from './tools.js';
 import type { AiBinding } from './chat.js';
 import { allowance } from './allowance.js';
@@ -46,7 +47,7 @@ export async function sessionClient(db: DB, req: Request): Promise<{ id: number;
   if (!/^[a-f0-9]{64}$/.test(t)) return null;
   // 09.12 security audit (X8): a session lives at most SESSION_DAYS from sign-in on the server too (a stolen cookie
   // no longer works forever). client_sessions.created_at exists since migration 0021.
-  return db.prepare(`SELECT c.id, c.email, c.name, c.profile, c.marketing, c.email_verified_at FROM client_sessions s JOIN clients c ON c.id = s.client_id WHERE s.token = ? AND s.created_at > datetime('now', '-${SESSION_DAYS} days')`).bind(t).first();
+  return db.prepare(`SELECT c.id, c.email, c.name, c.profile, c.marketing, c.email_verified_at FROM client_sessions s JOIN clients c ON c.id = s.client_id WHERE s.token IN (?, ?) AND s.created_at > datetime('now', '-${SESSION_DAYS} days')`).bind(...(await tokPair(t))).first();
 }
 
 /** Bonus balance in USD: everything earned in the last 12 months minus everything spent. */
@@ -131,7 +132,7 @@ export async function dropUnprovenPassword(db: DB, email: string, request?: Requ
 }
 async function startSession(db: DB, clientId: number) {
   const token = hex(32);
-  await db.prepare('INSERT INTO client_sessions (token, client_id) VALUES (?, ?)').bind(token, clientId).run();
+  await db.prepare('INSERT INTO client_sessions (token, client_id) VALUES (?, ?)').bind(await tokKey(token), clientId).run();
   // X8: old sessions of this person are cleaned up now and then (expired ones only).
   await db.prepare(`DELETE FROM client_sessions WHERE client_id = ? AND created_at <= datetime('now', '-${SESSION_DAYS} days')`).bind(clientId).run().catch(() => {});
   return setCookie(COOKIE, token, 60 * 60 * 24 * SESSION_DAYS);
@@ -285,7 +286,7 @@ export async function handleCabinet(db: DB, env: CabinetEnv, request: Request, p
     const pre = v.lang === 'en' ? '' : `/${v.lang || 'ru'}`;
     if (v.kind === 'partner') {
       const tok = hex(32);
-      await db.prepare("INSERT INTO sessions (token, partner_id, expires_at) VALUES (?, ?, datetime('now', '+1 day'))").bind(tok, v.id).run();
+      await db.prepare("INSERT INTO sessions (token, partner_id, expires_at) VALUES (?, ?, datetime('now', '+1 day'))").bind(await tokKey(tok), v.id).run();
       return new Response(null, { status: 302, headers: { Location: `${pre}/partner/`, 'Set-Cookie': `vaxo_session=${tok}; Max-Age=86400; Path=/; HttpOnly; Secure; SameSite=Lax` } });
     }
     return new Response(null, { status: 302, headers: { Location: `${pre}/app/`, 'Set-Cookie': await startSession(db, v.id) } });
@@ -331,7 +332,7 @@ export async function handleCabinet(db: DB, env: CabinetEnv, request: Request, p
         await createLink(db, pt!.id, 'Main link', '/start/');
       }
       const tk = hex(32);
-      await db.prepare("INSERT INTO sessions (token, partner_id, expires_at) VALUES (?, ?, datetime('now', '+30 day'))").bind(tk, pt!.id).run();
+      await db.prepare("INSERT INTO sessions (token, partner_id, expires_at) VALUES (?, ?, datetime('now', '+30 day'))").bind(await tokKey(tk), pt!.id).run();
       const h1 = new Headers({ Location: new URL(`${pre}/partner/`, url).toString() });
       h1.append('Set-Cookie', `vaxo_session=${tk}; Max-Age=2592000; Path=/; HttpOnly; Secure; SameSite=Lax`);
       h1.append('Set-Cookie', setCookie('vaxo_gst', '', 0));
@@ -354,7 +355,7 @@ export async function handleCabinet(db: DB, env: CabinetEnv, request: Request, p
   if (!me) return json(401, { ok: false });
 
   if (path === 'logout' && b.all !== true && request.method === 'POST') {
-    await db.prepare('DELETE FROM client_sessions WHERE token = ?').bind(cookie(request, COOKIE)).run();
+    await db.prepare('DELETE FROM client_sessions WHERE token IN (?, ?)').bind(...(await tokPair(cookie(request, COOKIE)))).run();
     return json(200, { ok: true }, { 'Set-Cookie': setCookie(COOKIE, '', 0) });
   }
   // X8: «sign out everywhere» — every session of this account ends (other browsers, phones, a stolen cookie).
@@ -444,7 +445,7 @@ export async function handleCabinet(db: DB, env: CabinetEnv, request: Request, p
     const salt = hex(16);
     await db.prepare('UPDATE clients SET pass_hash = ?, pass_salt = ? WHERE id = ?').bind(await pbkdf2(pass, salt), salt, me.id).run();
     // X8: a new password ends every other session of the account (this browser stays signed in).
-    await db.prepare('DELETE FROM client_sessions WHERE client_id = ? AND token != ?').bind(me.id, cookie(request, COOKIE)).run();
+    await db.prepare('DELETE FROM client_sessions WHERE client_id = ? AND token NOT IN (?, ?)').bind(me.id, ...(await tokPair(cookie(request, COOKIE)))).run();
     return json(200, { ok: true });
   }
 

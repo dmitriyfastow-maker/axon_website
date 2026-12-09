@@ -62,8 +62,18 @@ async function aes(secret: string) {
  *  Old blobs sealed with ADMIN_TOKEN still open (fallback) and the hourly monitor re-seals them (resealAll). Without
  *  SEAL_KEY everything works exactly as before. Never delete SEAL_KEY: blobs sealed with it would have to be re-entered. */
 let SEAL_KEY: string | undefined;
-export const setSealKey = (k?: string) => { SEAL_KEY = k && k.length >= 32 ? k : undefined; };
+/** Rotation (10.12): put the new value in SEAL_KEY and the old one in SEAL_KEY_PREV. Blobs then open with either; the
+ *  hourly job re-seals everything with the new key; once seal_status says oldLeft 0, SEAL_KEY_PREV can be deleted. */
+let SEAL_PREV: string | undefined;
+export const setSealKey = (k?: string, prev?: string) => { SEAL_KEY = k && k.length >= 32 ? k : undefined; SEAL_PREV = prev && prev.length >= 32 && prev !== k ? prev : undefined; };
 export const hasSealKey = () => !!SEAL_KEY;
+/** A public fingerprint of the active key (8 hex), so reports can say WHICH key is live without revealing it. */
+export async function sealKid(): Promise<string | null> {
+  if (!SEAL_KEY) return null;
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode('vaxo-seal-id:' + SEAL_KEY)));
+  return Array.from(h.slice(0, 4), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+const olds = (secret?: string) => [SEAL_PREV, secret].filter((x): x is string => !!x);
 async function openWith(secret: string, blob: string) {
   const all = Uint8Array.from(atob(blob), (c) => c.charCodeAt(0));
   const p = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.slice(0, 12) }, await aes(secret), all.slice(12));
@@ -75,7 +85,8 @@ export async function seal(secret: string, text: string) {
   return btoa(String.fromCharCode(...iv, ...c));
 }
 export async function open(secret: string, blob: string) {
-  if (SEAL_KEY) { try { return await openWith(SEAL_KEY, blob); } catch { /* an old blob: sealed with the sign-in token */ } }
+  if (SEAL_KEY) { try { return await openWith(SEAL_KEY, blob); } catch { /* an old blob: the previous key or the sign-in token */ } }
+  if (SEAL_PREV) { try { return await openWith(SEAL_PREV, blob); } catch { /* sealed with the sign-in token */ } }
   return openWith(secret, blob);
 }
 /** How many stored blobs still open only with the old secret (0 = all moved to SEAL_KEY). */
@@ -83,17 +94,19 @@ export async function sealLeft(db: DB, oldSecret: string | undefined): Promise<n
   if (!SEAL_KEY) return -1;
   const rows = ((await db.prepare(`SELECT value FROM settings WHERE key IN ('anthropic_key', 'anthropic_key_test', 'gemini_key') OR key LIKE 'sitepay_%'`).all<{ value: string }>().catch(() => ({ results: [] }))).results || []);
   let n = 0;
-  for (const r of rows) { try { await openWith(SEAL_KEY, r.value); } catch { if (oldSecret) { try { await openWith(oldSecret, r.value); n++; } catch { /* neither: not ours */ } } } }
+  for (const r of rows) { try { await openWith(SEAL_KEY, r.value); } catch { for (const o of olds(oldSecret)) { try { await openWith(o, r.value); n++; break; } catch { /* next */ } } } }
   return n;
 }
 /** Re-seals blobs that still open only with the old secret. Returns how many were moved to SEAL_KEY. */
 export async function resealAll(db: DB, oldSecret: string | undefined): Promise<number> {
-  if (!SEAL_KEY || !oldSecret) return 0;
+  if (!SEAL_KEY || !olds(oldSecret).length) return 0;
   const rows = ((await db.prepare(`SELECT key, value FROM settings WHERE key IN ('anthropic_key', 'anthropic_key_test', 'gemini_key') OR key LIKE 'sitepay_%'`).all<{ key: string; value: string }>().catch(() => ({ results: [] }))).results || []);
   let n = 0;
   for (const r of rows) {
     try { await openWith(SEAL_KEY, r.value); continue; } catch { /* not yet */ }
-    let text: string; try { text = await openWith(oldSecret, r.value); } catch { continue; }
+    let text: string | null = null;
+    for (const o of olds(oldSecret)) { try { text = await openWith(o, r.value); break; } catch { /* next */ } }
+    if (text === null) continue;
     await db.prepare('UPDATE settings SET value = ? WHERE key = ? AND value = ?').bind(await seal(SEAL_KEY, text), r.key, r.value).run();
     n++;
   }

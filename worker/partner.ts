@@ -11,6 +11,7 @@ export interface DB {
   prepare(sql: string): Stmt;
 }
 
+import { tokKey, tokPair } from './sesstok.js';
 import { handleDealsApi, type Notify } from './deals.js';
 import { handleCoach } from './coach.js';
 import type { AiBinding } from './chat.js';
@@ -59,7 +60,7 @@ async function startSession(db: DB, partnerId: number): Promise<Response> {
   const token = randomId(32);
   await db
     .prepare(`INSERT INTO sessions (token, partner_id, expires_at) VALUES (?, ?, datetime('now', '+${SESSION_DAYS} days'))`)
-    .bind(token, partnerId)
+    .bind(await tokKey(token), partnerId)
     .run();
   return json(200, { ok: true }, { 'Set-Cookie': sessionCookie(token, SESSION_DAYS * 86400) });
 }
@@ -70,9 +71,9 @@ async function currentPartner(db: DB, request: Request): Promise<{ id: number; n
   return db
     .prepare(
       `SELECT p.id, p.name, p.email, p.code FROM sessions s JOIN partners p ON p.id = s.partner_id
-       WHERE s.token = ? AND s.expires_at > datetime('now')`,
+       WHERE s.token IN (?, ?) AND s.expires_at > datetime('now')`,
     )
-    .bind(token)
+    .bind(...(await tokPair(token)))
     .first();
 }
 
@@ -182,7 +183,7 @@ export async function handlePartnerApi(db: DB, request: Request, path: string, n
 
   if (path === 'logout' && method === 'POST') {
     const token = cookie(request, 'vaxo_session');
-    if (token) await db.prepare('DELETE FROM sessions WHERE token = ?').bind(token).run();
+    if (token) await db.prepare('DELETE FROM sessions WHERE token IN (?, ?)').bind(...(await tokPair(token))).run();
     return json(200, { ok: true }, { 'Set-Cookie': sessionCookie('', 0) });
   }
 

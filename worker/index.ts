@@ -90,7 +90,7 @@ const json = (status: number, body: unknown) =>
 const JOB_NAME = /=>\s*([a-zA-Z]+)\(/;
 export default {
   async fetch(request: Request, env: Env, ctx?: { waitUntil(p: Promise<unknown>): void }): Promise<Response> {
-    setSealKey(env.SEAL_KEY);
+    setSealKey(env.SEAL_KEY, (env as { SEAL_KEY_PREV?: string }).SEAL_KEY_PREV);
     env.AI = meteredAI(env.AI, env.LEADS); // 10.12: Workers AI under the platform day cap + ledger
     const url = new URL(request.url);
     // Decision 42: the zone-wide route also brings clients' own domains and any other name on the zone. Our two names
@@ -493,13 +493,15 @@ export default {
   },
   // Hourly: overdue leads go back to the pool even when nobody opens the cabinet.
   async scheduled(_event: unknown, env: Env): Promise<void> {
-    setSealKey(env.SEAL_KEY);
+    setSealKey(env.SEAL_KEY, (env as { SEAL_KEY_PREV?: string }).SEAL_KEY_PREV);
     env.AI = meteredAI(env.AI, env.LEADS);
     if (env.LEADS) {
       // 10.12: move stored provider keys to SEAL_KEY; report the state hourly (settings seal_status) and alarm if the secret is gone
       const moved = await resealAll(env.LEADS, env.ADMIN_TOKEN).catch(() => -1);
       const left = await sealLeft(env.LEADS, env.ADMIN_TOKEN).catch(() => -1);
-      await env.LEADS.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value').bind('seal_status', JSON.stringify({ at: new Date().toISOString(), key: hasSealKey(), moved, oldLeft: left })).run().catch(() => {});
+      await env.LEADS.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value').bind('seal_status', JSON.stringify({ at: new Date().toISOString(), key: hasSealKey(), kid: await (await import('./sitepay.js')).sealKid(), prev: !!(env as { SEAL_KEY_PREV?: string }).SEAL_KEY_PREV, moved, oldLeft: left })).run().catch(() => {});
+      // 10.12: legacy raw session tokens → hashed (sesstok.ts)
+      await (await import('./sesstok.js')).hashSessions(env.LEADS).catch(() => 0);
       const mon = await import('./monitor.js');
       if (!hasSealKey()) await mon.raise(env.LEADS, 'seal_key_missing', 'critical', 'Секрет SEAL_KEY отсутствует в Cloudflare: сохранённые ключи провайдеров не расшифровать.', 'Не создавать новый SEAL_KEY вслепую: см. audit/SECURITY_FINAL_STATUS — процедура восстановления.', 'platform').catch(() => {});
       else await mon.resolve(env.LEADS, 'seal_key_missing').catch(() => {});
@@ -531,7 +533,7 @@ export default {
     }
   },  // Letters to hello@vaxogroup.com (Cloudflare Email Routing → this worker) go into the client's project chat.
   async email(message: IncomingEmail, env: Env, ctx?: { waitUntil(p: Promise<unknown>): void }): Promise<void> {
-    setSealKey(env.SEAL_KEY);
+    setSealKey(env.SEAL_KEY, (env as { SEAL_KEY_PREV?: string }).SEAL_KEY_PREV);
     env.AI = meteredAI(env.AI, env.LEADS);
     if (!env.LEADS) return;
     const tok = env.TELEGRAM_BOT_TOKEN?.trim();
