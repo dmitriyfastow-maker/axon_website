@@ -107,12 +107,14 @@ export async function startWsVideo(c: WsVideoCtx): Promise<{ reply: string; vide
   return { status: 200, reply, video: v ? publicVideo(v) : undefined, msg: msg ?? undefined };
 }
 
+import { tgSafe } from './tgsafe.js';
+
 type FinEnv = { LEADS: DB; RESEND_API_KEY?: string; LEAD_EMAIL_FROM?: string; TELEGRAM_BOT_TOKEN?: string; TELEGRAM_CHAT_ID?: string; [k: string]: unknown };
 
 async function tg(env: FinEnv, text: string) {
   const t = env.TELEGRAM_BOT_TOKEN?.trim(), chat = env.TELEGRAM_CHAT_ID?.trim();
   if (!t || !chat) return;
-  await fetch(`https://api.telegram.org/bot${t}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chat, text }) }).catch(() => {});
+  await fetch(`https://api.telegram.org/bot${t}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chat, text: tgSafe(text) }) }).catch(() => {});
 }
 
 /** The end of a clip: charge or release the money, put the result where the person sees it, close the task. Idempotent. */

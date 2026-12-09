@@ -16,11 +16,20 @@ import { dayCap, ensure, fluxUsd, month, num, settle, release, type Hold } from 
  *    INSIDE the $5, not added to it).
  *  The reservation is one atomic INSERT (as gate.reserve), so parallel calls cannot pass on the same money. */
 export const WAI_DAY_DEFAULT = 1;
+/** Real Cloudflare reading (ai_recon, written by the Mac reconciliation and the server monitor): once today's neurons reach
+ *  90% of the free 10,000, nothing more is treated as free today — every Workers AI call then goes under the paid cap.
+ *  Our own estimate is the first guard (it runs out well before the real quota); this is the second, from Cloudflare. */
+export const WAI_FREE_NEURONS_STOP = 9000;
+async function freeLeft(db: DB): Promise<number> {
+  const free = await num(db, 'ai_wai_free_usd', WAI_FREE_USD);
+  const real = (await db.prepare(`SELECT MAX(value) AS n FROM ai_recon WHERE provider = 'workers_ai' AND metric = 'neurons' AND day = date('now')`).first<{ n: number | null }>().catch(() => null))?.n ?? 0;
+  return real >= WAI_FREE_NEURONS_STOP ? 0 : free;
+}
 export const WAI_FREE_USD = 0.11;
 export async function waiReserve(db: DB, est: number, op: string): Promise<Hold | null> {
   await ensure(db);
   if (!(est >= 0) || !Number.isFinite(est)) return null;
-  const share = await num(db, 'ai_day_cap_wai_usd', WAI_DAY_DEFAULT), cap = await dayCap(db), free = await num(db, 'ai_wai_free_usd', WAI_FREE_USD);
+  const share = await num(db, 'ai_day_cap_wai_usd', WAI_DAY_DEFAULT), cap = await dayCap(db), free = await freeLeft(db);
   const r = await db.prepare(`WITH w AS (SELECT COALESCE(SUM(CASE WHEN status = 'held' THEN est ELSE usd END), 0) AS u FROM ledger WHERE provider = 'workers_ai' AND at >= date('now') AND status IN ('held', 'charged')),
       day AS (SELECT COALESCE(SUM(CASE WHEN status = 'held' THEN est ELSE usd END), 0) AS u FROM ledger WHERE at >= date('now') AND status IN ('held', 'charged') AND COALESCE(note, '') != 'free_quota')
     INSERT INTO ledger (month, client_id, provider, op, est, status, payer, per, note)
@@ -32,7 +41,7 @@ export async function waiReserve(db: DB, est: number, op: string): Promise<Hold 
 /** True while a small Workers AI call would still be accepted (monitor uses it to close the alarm). */
 export async function waiRoom(db: DB, est = 0.0005): Promise<boolean> {
   await ensure(db);
-  const share = await num(db, 'ai_day_cap_wai_usd', WAI_DAY_DEFAULT), cap = await dayCap(db), free = await num(db, 'ai_wai_free_usd', WAI_FREE_USD);
+  const share = await num(db, 'ai_day_cap_wai_usd', WAI_DAY_DEFAULT), cap = await dayCap(db), free = await freeLeft(db);
   const r = await db.prepare(`SELECT
       (SELECT COALESCE(SUM(CASE WHEN status = 'held' THEN est ELSE usd END), 0) FROM ledger WHERE provider = 'workers_ai' AND at >= date('now') AND status IN ('held', 'charged')) AS w,
       (SELECT COALESCE(SUM(CASE WHEN status = 'held' THEN est ELSE usd END), 0) FROM ledger WHERE at >= date('now') AND status IN ('held', 'charged') AND COALESCE(note, '') != 'free_quota') AS d`).first<{ w: number; d: number }>();

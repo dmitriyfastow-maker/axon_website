@@ -100,6 +100,8 @@ function textOf(r: unknown): string {
   return typeof c === 'string' ? c : '';
 }
 
+import { tgSafe } from './tgsafe.js';
+
 export interface ChatEnv {
   LEADS?: import('./partner.js').DB;
   AI?: AiBinding;
@@ -112,7 +114,7 @@ async function pingDemo(env: ChatEnv, name: string, q: string) {
   if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return;
   await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: `🔥 Demo opened: ${name}\n«${q.slice(0, 200)}»` }),
+    body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: tgSafe(`🔥 Demo opened: ${name}\n«${q.slice(0, 200)}»`) }),
   }).catch(() => {});
 }
 

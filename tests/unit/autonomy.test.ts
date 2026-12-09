@@ -188,7 +188,7 @@ describe('server-side checks (no Mac needed)', () => {
     await monitor(db, async (t) => { msgs.push(t); }, new Date(), { anthropic: async () => 'k' });
     expect(((await health(db)).events as { key: string }[]).some((e) => e.key === 'anthropic_down')).toBe(false);
     expect(msgs.length).toBe(1); // one message for the real problem, none for the recovery noise
-    const probes = db.raw.prepare(`SELECT COUNT(*) AS n FROM ledger WHERE op LIKE 'probe%'`).get() as { n: number };
+    const probes = db.raw.prepare(`SELECT COUNT(*) AS n FROM ledger WHERE op LIKE 'probe%' AND status = 'charged'`).get() as { n: number };
     expect(probes.n).toBe(1); // the paid probe is in the ledger, the refused one cost nothing
     vi.unstubAllGlobals();
   });

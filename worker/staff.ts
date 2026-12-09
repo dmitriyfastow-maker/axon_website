@@ -12,8 +12,10 @@ async function sha(s: string) {
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** Google sign-in to the HQ (15.11): only an invited, active email gets a session; everybody else is turned away. */
+/** Google sign-in to the HQ (15.11): only an invited, active email gets a session; everybody else is turned away.
+ *  10.12: with the second factor on, Google is the SECOND step, not a way in by itself (hq2fa.ts). */
 export async function staffSessionByEmail(db: DB, email: string): Promise<string | null> {
+  if (await (await import('./hq2fa.js')).twoFaOn(db)) return null;
   const s = await db.prepare('SELECT id, active FROM staff WHERE email = ?').bind(email.toLowerCase()).first<{ id: number; active: number }>();
   if (!s?.active) return null;
   const token = 's_' + hex(24);
@@ -69,11 +71,11 @@ export function sectionOf(path: string): string {
 }
 
 /** Public: POST /api/staff/code {email} → a 6-digit code by email; POST /api/staff/login {email, code} → {token}. */
-export async function handleStaffLogin(db: DB, request: Request, path: string, notify?: (text: string) => Promise<void>): Promise<Response> {
+export async function handleStaffLogin(db: DB, request: Request, path: string, notify?: (text: string) => Promise<void>, ownerKey?: string): Promise<Response> {
   if (request.method !== 'POST') return json(405, { ok: false });
   const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   const email = typeof b.email === 'string' ? b.email.trim().toLowerCase().slice(0, 200) : '';
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json(400, { ok: false, error: 'email' });
+  if (!['key', 'f2', 'recover'].includes(path) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json(400, { ok: false, error: 'email' });
   const staff = await db.prepare('SELECT id, active FROM staff WHERE email = ?').bind(email).first<{ id: number; active: number }>();
   if (path === 'code') {
     // 09.12 security audit (X3): one network may ask for at most 10 codes in 10 minutes (letters and owner pings alike).
@@ -102,6 +104,29 @@ export async function handleStaffLogin(db: DB, request: Request, path: string, n
       }
     }
     return json(200, { ok: true, mail: mailReady() });
+  }
+  if (path === 'key') {
+    // the owner key opens an owner session (first factor); the same limits as codes
+    if (await overLimit(db, `staffkey:ip:${await ipTag(request)}`, 10, 15)) return json(429, { ok: false });
+    const k = typeof b.key === 'string' ? b.key : '';
+    if (!ownerKey || ownerKey.length < 32 || k.length !== ownerKey.length) return json(401, { ok: false });
+    let d = 0;
+    for (let i = 0; i < k.length; i++) d |= k.charCodeAt(i) ^ ownerKey.charCodeAt(i);
+    if (d) return json(401, { ok: false });
+    const F = await import('./hq2fa.js');
+    const token = await F.keySession(db);
+    await notify?.('🔐 Вход в Штаб по ключу владельца (новый сеанс).');
+    return json(200, { ok: true, token, need2fa: await F.twoFaOn(db) });
+  }
+  if (path === 'f2' || path === 'recover') {
+    const bearer = (request.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+    if (!/^[sk]_[a-f0-9]{48}$/.test(bearer)) return json(401, { ok: false });
+    const F = await import('./hq2fa.js');
+    if (path === 'f2') { const n = await F.f2Start(db, bearer); return n ? json(200, { ok: true, url: `/api/me/google?for=f2&n=${n}` }) : json(401, { ok: false }); }
+    if (await overLimit(db, `staffrc:ip:${await ipTag(request)}`, 5, 15)) return json(429, { ok: false });
+    const ok = await F.f2Recover(db, bearer, typeof b.code === 'string' ? b.code : '');
+    if (ok) await notify?.(`🔐 Штаб: вход по резервному коду. Осталось кодов: ${await F.codesLeft(db)}.`);
+    return json(ok ? 200 : 401, { ok });
   }
   if (path === 'login') {
     const code = typeof b.code === 'string' ? b.code.replace(/\D/g, '') : '';

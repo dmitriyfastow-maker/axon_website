@@ -33,7 +33,7 @@ export type Verdict = { kind: VerdictKind; owner: boolean; why: string };
 /** Pure: which pattern (if any) stops this partner's new commissions. Unit-tested. */
 export function guardReason(s: Signals): Verdict | null {
   if (s.chargebacks >= GATE.maxChargebacks) return { kind: 'chargebacks', owner: true, why: `${s.chargebacks} chargebacks on the partner's clients` };
-  if (s.late >= GUARD.repeatLate) return { kind: 'repeat_late', owner: true, why: `${s.late} refunds after Creem already paid the commission in ${GUARD.repeatDays} days` };
+  if (s.late >= GUARD.repeatLate) return { kind: 'repeat_late', owner: true, why: `${s.late} refunds after the commission was already paid in ${GUARD.repeatDays} days` };
   if ((s.signups || 0) >= GUARD.minSignups && (s.ips || 0) / (s.signups || 1) < GUARD.ipShare) return { kind: 'traffic', owner: false, why: `low-quality traffic: ${s.signups} sign-ups from only ${s.ips} addresses in ${GUARD.attemptDays} days` };
   if (s.attempts >= GUARD.attempts) return { kind: 'attempts', owner: false, why: `${s.attempts} blocked attempts in ${GUARD.attemptDays} days (self-purchase / one IP / throwaway e-mail)` };
   if (s.sales >= GATE.minSales && s.reversed / s.sales > GATE.maxReversed) return { kind: 'refund_share', owner: false, why: `refund share ${Math.round((100 * s.reversed) / s.sales)}% of ${s.sales} sales` };
@@ -104,8 +104,7 @@ export async function guardSweep(db: DB, notify: Notify): Promise<string> {
       .bind(id, v.owner ? 'review' : 'paused', v.kind, v.why, v.owner ? null : new Date(Date.now() + GUARD.pauseDays * 864e5).toISOString().slice(0, 19).replace('T', ' ')).run();
     paused++;
     if (!v.owner) continue; // automatic: the partner sees the verdict in the cabinet, nobody else has to act
-    const p = await db.prepare('SELECT name, email FROM partners WHERE id = ?').bind(id).first<{ name: string | null; email: string }>().catch(() => null);
-    const who = `${p?.name || 'партнёр'} (#${id}${p?.email ? ', ' + p.email : ''})`;
+    const who = `#${id}`; // 10.12: Telegram gets no names or e-mails (tgsafe.ts); the partner card is in the Штаб
     const text = `🛡 Нужно ваше решение: партнёр ${who}.\nЧто случилось: ${ruReason(v.why)}.\n\nЕго новые продажи уже идут без процента (автоматически). Уже заработанное и продления не трогаются.\nЕсли ничего не нажимать, пауза остаётся.`;
     const sent = await ownerButtons(text, [[{ text: '✅ Снять паузу', callback_data: `pg:${id}:u` }, { text: '⏸ Оставить', callback_data: `pg:${id}:k` }], [{ text: '⛔ Заблокировать', callback_data: `pg:${id}:b` }]]);
     if (!sent) await notify(text + '\n\nРешение: Штаб → Партнёры.');
@@ -130,7 +129,7 @@ export async function guardDecision(db: DB, pid: number, choice: 'u' | 'k' | 'b'
 function ruReason(why: string): string {
   return why
     .replace(/(\d+) chargebacks on the partner's clients/, '$1 оспаривания платежа в банке (чарджбэка) у его клиентов')
-    .replace(/(\d+) refunds after Creem already paid the commission in (\d+) days/, '$1 возврата денег за $2 дней уже после того, как Creem выплатил ему процент')
+    .replace(/(\d+) refunds after the commission was already paid in (\d+) days/, '$1 возврата денег за $2 дней уже после выплаты ему процента')
     .replace(/refund share (\d+)% of (\d+) sales/, 'возвраты — $1% из $2 продаж')
     .replace(/low-quality traffic: (\d+) sign-ups from only (\d+) addresses in (\d+) days/, 'некачественный трафик: $1 регистраций всего с $2 адресов за $3 дней')
     .replace(/(\d+) blocked attempts in (\d+) days \(self-purchase \/ one IP \/ throwaway e-mail\)/, '$1 подозрительные покупки за $2 дней');

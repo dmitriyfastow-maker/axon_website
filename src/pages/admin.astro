@@ -29,6 +29,14 @@ import Base from '../layouts/Base.astro';
           <button type="button" class="ghost" data-mail-change>Другая почта</button>
         </div>
       </form>
+      <div class="login" data-f2box hidden>
+        <b>🔐 Подтвердите вход — второй шаг</b>
+        <p class="mut">Войдите через Google аккаунтом, у которого есть доступ к Штабу. Google заново проверит вас (пароль, код или ключ доступа).</p>
+        <button class="cta" type="button" data-f2google>Подтвердить через Google</button>
+        <form data-f2code class="login"><input name="code" placeholder="или резервный код XXXXX-XXXXX" autocomplete="one-time-code" maxlength="11" /><button class="ghost">Войти по коду</button></form>
+        <small class="mut" data-f2msg></small>
+        <button type="button" class="ghost sm" data-f2out>Выйти</button>
+      </div>
       <details><summary class="mut">Войти ключом владельца</summary>
         <form data-login class="login">
           <input type="password" name="token" placeholder="Ключ владельца" autocomplete="current-password" />
@@ -319,6 +327,8 @@ import Base from '../layouts/Base.astro';
         </form>
         <h2>У кого есть доступ</h2>
         <div data-staff></div>
+        <h2>🔐 Второй фактор входа</h2>
+        <div class="card" data-2fa><p class="mut">Загрузка…</p></div>
       </section>
 
       <section data-panel="help" hidden class="help">
@@ -387,10 +397,10 @@ import Base from '../layouts/Base.astro';
   // readable by any script on this origin for ever) — only in sessionStorage, gone when the tab closes. Personal CRM
   // sessions (s_…, from the e-mail code or Google) can be ended in «Доступы» and stay remembered on the device.
   // A master key left in localStorage by an older version is moved to sessionStorage once and wiped.
-  const keep = (t: string) => { try { if (/^s_[0-9a-f]{48}$/.test(t)) { localStorage.setItem(KEY, t); sessionStorage.removeItem(KEY); } else { sessionStorage.setItem(KEY, t); localStorage.removeItem(KEY); } } catch {} };
+  const keep = (t: string) => { try { if (/^[sk]_[0-9a-f]{48}$/.test(t)) { localStorage.setItem(KEY, t); sessionStorage.removeItem(KEY); } else { sessionStorage.setItem(KEY, t); localStorage.removeItem(KEY); } } catch {} };
   try {
     token = sessionStorage.getItem(KEY) ?? localStorage.getItem(KEY) ?? '';
-    if (token && !/^s_/.test(token)) keep(token);
+    if (token && !/^[sk]_/.test(token)) keep(token);
   } catch {}
 
   const api = async (path: string, body?: unknown) => {
@@ -399,9 +409,25 @@ import Base from '../layouts/Base.astro';
       headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
       body: body ? JSON.stringify(body) : undefined,
     });
-    if (r.status === 401) { logout(); throw new Error('auth'); }
+    if (r.status === 401) {
+      const j = await r.clone().json().catch(() => ({}));
+      if (j.need2fa) { ask2fa(); throw new Error('2fa'); }
+      if (j.use_session && token && !/^[sk]_/.test(token)) { if (await keyToSession(token)) return api(path, body); }
+      logout(); throw new Error('auth');
+    }
     return r.json();
   };
+  // 10.12: the owner key is exchanged for an owner session at once — the key itself is not kept in the browser.
+  async function keyToSession(key: string): Promise<boolean> {
+    const r = await fetch('/api/staff/key', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key }) }).then((x) => x.json()).catch(() => null);
+    if (!r?.token) return false;
+    token = r.token; keep(token); return true;
+  }
+  function ask2fa(msg = '') {
+    $('[data-app]').hidden = true; $('[data-on]').hidden = true; $('[data-loginbox]').hidden = false;
+    for (const x of document.querySelectorAll<HTMLElement>('[data-loginbox] > :not([data-f2box])')) x.hidden = true;
+    $('[data-f2box]').hidden = false; $('[data-f2msg]').textContent = msg;
+  }
   const rich = (text: string) => { const d = document.createElement('div'); d.innerHTML = linkify(String(text ?? '')); return d; };
   const el = (tag: string, attrs: R = {}, ...kids: (Node | string | null | undefined | false)[]) => {
     const e = document.createElement(tag);
@@ -427,6 +453,7 @@ import Base from '../layouts/Base.astro';
     try { sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); } catch {}
     token = '';
     $('[data-app]').hidden = true; $('[data-on]').hidden = true; $('[data-loginbox]').hidden = false;
+    for (const x of document.querySelectorAll<HTMLElement>('[data-loginbox] > *')) x.hidden = !!x.matches('[data-f2box]');
   }
 
   let me: R = { sections: [] };
@@ -439,7 +466,7 @@ import Base from '../layouts/Base.astro';
     me = r.me;
     $('[data-who]').textContent = me.role === 'owner' ? '' : `· ${me.name} (${me.role_name})`;
     $$<HTMLButtonElement>('[data-view]').forEach((b) => { const v = b.dataset.view!; b.hidden = v !== 'help' && !(me.sections as string[]).includes(secOf(v)); });
-    if ((me.sections as string[]).includes('access')) { loadAccess(); loadKeys(); if (!$('[data-panel="keys"]').hidden) loadReserve(); }
+    if ((me.sections as string[]).includes('access')) { loadAccess(); loadKeys(); if (me.role === 'owner') load2fa(); if (!$('[data-panel="keys"]').hidden) loadReserve(); }
   }
 
   const PROC_LIGHT = (bad: boolean, warn: boolean) => (bad ? 'r' : warn ? 'y' : 'g');
@@ -557,6 +584,34 @@ import Base from '../layouts/Base.astro';
       el('button', { type: 'button', class: 'ghost sm', onclick: async () => { const to = prompt(`Новая почта для входа вместо ${s.email}:`, s.email); if (!to || to === s.email) return; const r = await api(`/staff/${s.id}/email`, { email: to }); alert(r.ok ? 'Готово: следующий код придёт на новую почту.' : 'Не получилось: адрес неверный или уже занят.'); loadAccess(); } }, 'Изменить почту'),
       s.active && s.role !== 'owner' ? el('button', { type: 'button', class: 'ghost sm', onclick: async () => { if (confirm(`Закрыть доступ для ${s.email}?`)) { await api(`/staff/${s.id}/off`, {}); loadAccess(); } } }, 'Закрыть доступ') : '')) :
       [el('p', { class: 'mut' }, 'Пока только вы.')]));
+  }
+
+  async function load2fa() {
+    const box = $('[data-2fa]');
+    const d = await api('/2fa').catch(() => null);
+    if (!d?.ok) { box.replaceChildren(el('p', { class: 'mut' }, 'Доступно только владельцу.')); return; }
+    const say = el('small', { class: 'mut' });
+    const post = async (p: string) => { const r = await api('/2fa/' + p, {}).catch(() => null); return r; };
+    const codesBtn = el('button', { type: 'button', class: 'ghost', onclick: async () => {
+      if (d.codes_left && !confirm('Старые резервные коды перестанут работать. Создать новые?')) return;
+      const r = await post('codes');
+      if (!r?.codes) { say.textContent = 'Не получилось.'; return; }
+      box.append(el('pre', { class: 'card' }, 'Резервные коды (каждый — один раз). Сохраните их сейчас: распечатайте или запишите в менеджер паролей. Больше они не покажутся.\n\n' + r.codes.join('\n')));
+      say.textContent = '✅ Коды созданы.';
+    } }, d.codes_left ? `Новые резервные коды (сейчас осталось ${d.codes_left})` : 'Создать резервные коды');
+    const testBtn = el('button', { type: 'button', class: 'ghost', onclick: () => ask2fa('Проверка: подтвердите вход через Google. Ничего не включится, пока вы сами не нажмёте «Включить».') }, d.passed ? '✅ Google-подтверждение пройдено' : 'Проверить вход через Google');
+    const onBtn = el('button', { type: 'button', class: d.on ? 'ghost' : 'cta', onclick: async () => {
+      if (!d.on && !confirm('Включить второй фактор для всех входов в Штаб? Ключ владельца без подтверждения Google или резервного кода больше не откроет Штаб.')) return;
+      if (d.on && !confirm('Выключить второй фактор?')) return;
+      const r = await post(d.on ? 'off' : 'on');
+      say.textContent = r?.ok ? '✅ Готово.' : r?.error === 'pass_google_first' ? 'Сначала нажмите «Проверить вход через Google» и пройдите его.' : r?.error === 'make_codes_first' ? 'Сначала создайте и сохраните резервные коды.' : 'Не получилось.';
+      if (r?.ok) load2fa();
+    } }, d.on ? 'Выключить второй фактор' : 'Включить второй фактор');
+    box.replaceChildren(
+      el('p', {}, d.on ? '🟢 Включён: вход = почта или ключ + Google (или резервный код).' : '⚪ Выключен. Включить можно, когда пройдена проверка Google и созданы резервные коды — так доступ не потеряется.'),
+      el('p', { class: 'mut' }, 'Если пропадут и Google, и коды: в Cloudflare (свой вход и 2FA) выполнить wrangler d1 execute vaxo-leads --remote --command "UPDATE settings SET value=\'off\' WHERE key=\'admin_2fa\'".'),
+      d.session ? el('div', {}, codesBtn, ' ', testBtn, ' ', onBtn) : el('p', { class: 'mut' }, 'Войдите заново (почта или ключ), чтобы управлять вторым фактором.'),
+      say);
   }
 
   async function load() {
@@ -1401,18 +1456,31 @@ import Base from '../layouts/Base.astro';
   composer($<HTMLTextAreaElement>('[data-say] textarea'), () => $<HTMLFormElement>('[data-say]').requestSubmit());
   $<HTMLFormElement>('[data-login]').addEventListener('submit', (e) => {
     e.preventDefault();
-    token = String(new FormData(e.currentTarget as HTMLFormElement).get('token') ?? '');
-    // X10: the master key lives only for this tab (sessionStorage); for a remembered sign-in use the e-mail code or Google.
-    keep(token);
-    load();
+    const key = String(new FormData(e.currentTarget as HTMLFormElement).get('token') ?? '');
+    // 10.12: the key is exchanged for an owner session (the key itself is not stored); then the second factor if it is on.
+    (async () => { if (!(await keyToSession(key))) { token = key; keep(token); } load(); })();
   });
   // Google sign-in came back: #hq=<token> → remember it and clean the address bar; ?err=denied → explain.
   {
     const m = location.hash.match(/^#hq=(s_[0-9a-f]{48})$/);
     if (m) { token = m[1]; keep(token); history.replaceState(null, '', location.pathname); }
     const q = new URLSearchParams(location.search);
+    const f2 = q.get('f2');
+    if (f2) { history.replaceState(null, '', location.pathname); if (f2 !== 'ok') setTimeout(() => ask2fa({ stale: 'Google не переспросил вход. Нажмите ещё раз — Google попросит подтвердить, что это вы.', denied: 'Этот Google-аккаунт не имеет доступа к Штабу. Выберите аккаунт владельца.', expired: 'Время вышло, нажмите ещё раз.' }[f2] || 'Не получилось, попробуйте ещё раз.'), 0); }
+    if (q.get('err') === '2fa_first') $('[data-g-msg]').textContent = 'Сначала войдите кодом из почты или ключом владельца — Google теперь второй шаг.';
     if (q.get('err') === 'denied') { $('[data-g-msg]').textContent = `Почты ${q.get('e') || ''} нет в доступах CRM. Попросите владельца добавить её в «Партнёры и менеджеры → Доступы».`; history.replaceState(null, '', location.pathname); }
   }
+  $('[data-f2google]').addEventListener('click', async () => {
+    const r = await fetch('/api/staff/f2', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: '{}' }).then((x) => x.json()).catch(() => null);
+    if (r?.url) location.href = r.url; else { logout(); }
+  });
+  $<HTMLFormElement>('[data-f2code]').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const code = String(new FormData(e.currentTarget as HTMLFormElement).get('code') || '');
+    const r = await fetch('/api/staff/recover', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) }).then((x) => x.json()).catch(() => null);
+    if (r?.ok) { $('[data-f2box]').hidden = true; for (const x of document.querySelectorAll<HTMLElement>('[data-loginbox] > *')) x.hidden = !!x.matches('[data-f2box]'); load(); } else $('[data-f2msg]').textContent = 'Код не подошёл (каждый код работает один раз; 5 попыток за 15 минут).';
+  });
+  $('[data-f2out]').addEventListener('click', logout);
   load();
   setInterval(() => { if (!document.hidden && token && $('[data-drawer]').hidden) load(); }, 60000);
 

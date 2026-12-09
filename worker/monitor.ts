@@ -86,7 +86,9 @@ export async function probeAnthropic(db: DB, getKey: () => Promise<string | null
   const key = await getKey().catch(() => null);
   if (!key) return 'no_key';
   // The probe is paid (~$0.00001): it too stays inside the one platform day cap.
-  if (!(await (await import('./gate.js')).dayRoom(db, 0.001).catch(() => false))) return 'error';
+  const g = await import('./gate.js');
+  const h = await g.dayHold(db, 'anthropic', 'probe claude-haiku-5-5', 0.001).catch(() => null);
+  if (!h) return 'error';
   const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
     body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 1, messages: [{ role: 'user', content: 'ping' }] }) }).catch(() => null);
   const d = r ? ((await r.json().catch(() => null)) as { usage?: Record<string, number>; error?: { message?: string } } | null) : null;
@@ -94,8 +96,9 @@ export async function probeAnthropic(db: DB, getKey: () => Promise<string | null
   if (r?.ok) {
     res = 'credit';
     const { costUsd } = await import('./router.js');
-    if (d?.usage) await (await import('./gate.js')).record(db, { provider: 'anthropic', op: 'probe claude-haiku-5-5', usd: costUsd('claude-haiku-5-5', d.usage as never), payer: 'platform' });
+    if (d?.usage) await g.settle(db, h, costUsd('claude-haiku-5-5', d.usage as never)); else await g.release(db, h, 'no_usage');
   } else if (/credit balance|billing|insufficient/i.test(d?.error?.message || '')) res = 'no_credit';
+  if (res !== 'credit') await g.release(db, h, 'api_error').catch(() => {});
   await db.prepare(`INSERT INTO ai_recon (provider, day, metric, value, source) VALUES ('anthropic', date('now'), 'credit_probe', ?, 'api-probe') ON CONFLICT (provider, day, metric) DO UPDATE SET value = excluded.value, at = datetime('now')`).bind(res === 'credit' ? 1 : res === 'no_credit' ? 0 : -1).run();
   if (res === 'credit') {
     // credit is back: the HQ «balance empty» state clears without waiting for a client's answer

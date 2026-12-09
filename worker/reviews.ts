@@ -4,6 +4,7 @@
 // schema.org rating are built from approved reviews only.
 import type { DB } from './partner.js';
 import { STYLES, styleOf } from './sitekit.js';
+import { fontLink } from './fontcss.js';
 
 const esc = (s: string) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export type Review = { id: number; name: string; stars: number; text: string; status: string; at: string };
@@ -59,7 +60,7 @@ export async function serveReviews(db: DB, slug: string, request: Request, origi
   const html = `<!doctype html><html lang="${lang === 'ua' ? 'uk' : lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t.title)} · ${esc(b.name)}</title>
 <meta name="description" content="${esc(t.kick)} · ${esc(b.name)}${list.length ? ` · ${avg} ${esc(t.of)}` : ''}"><link rel="canonical" href="${origin}/s/${esc(slug)}/reviews">
 <meta property="og:title" content="${esc(t.title)} · ${esc(b.name)}">${ph ? `<meta property="og:image" content="${origin}/i/${ph}.jpg">` : ''}${ld}
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${st.fonts}&display=swap"><style>:root{--bg:${st.bg};--card:${st.card};--ink:${st.ink};--mut:${st.mut};--line:${st.line};--acc:${acc};--accInk:${st.accInk};--r:${st.radius}px}
+${fontLink(st.fonts)}<style>:root{--bg:${st.bg};--card:${st.card};--ink:${st.ink};--mut:${st.mut};--line:${st.line};--acc:${acc};--accInk:${st.accInk};--r:${st.radius}px}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 ${st.body}}.w{max-width:880px;margin:0 auto;padding:0 20px}h1,h2{font-family:${st.head};letter-spacing:-.015em;line-height:1.1;margin:0}
 .hero{position:relative;color:#fff;background:${ph ? `#111 url(/i/${ph}.jpg) center/cover` : `linear-gradient(135deg,${acc},#111)`};padding:110px 0 46px}.hero:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25),rgba(0,0,0,.8))}.hero .w{position:relative}
 .k{text-transform:uppercase;letter-spacing:.18em;font-size:12.5px;font-weight:600;opacity:.9;margin:0 0 12px}.hero h1{font-size:clamp(34px,6vw,60px)}.sum{display:flex;align-items:center;gap:14px;margin-top:22px}.sum b{font:700 44px/1 ${st.head}}.stars{color:var(--acc);letter-spacing:2px}.stars .o{opacity:.25}
@@ -99,7 +100,7 @@ export async function serveServices(db: DB, slug: string, origin: string): Promi
   const ld = JSON.stringify({ '@context': 'https://schema.org', '@type': 'LocalBusiness', name: b.name, url: `${origin}/s/${slug}`, makesOffer: svc.map((x) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: x.t, description: x.d } })) }).replace(/</g, '\\u003c');
   const html = `<!doctype html><html lang="${lang === 'ua' ? 'uk' : lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t.kick)} · ${esc(b.name)}</title>
 <meta name="description" content="${esc(svc.map((x) => x.t).join(', ').slice(0, 150))}"><link rel="canonical" href="${origin}/s/${esc(slug)}/services">${pics[0] ? `<meta property="og:image" content="${origin}/i/${pics[0]}.jpg">` : ''}<script type="application/ld+json">${ld}</script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${st.fonts}&display=swap"><style>:root{--bg:${st.bg};--card:${st.card};--ink:${st.ink};--mut:${st.mut};--line:${st.line};--acc:${acc};--accInk:${st.accInk};--r:${st.radius}px}
+${fontLink(st.fonts)}<style>:root{--bg:${st.bg};--card:${st.card};--ink:${st.ink};--mut:${st.mut};--line:${st.line};--acc:${acc};--accInk:${st.accInk};--r:${st.radius}px}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 ${st.body}}.w{max-width:1080px;margin:0 auto;padding:0 20px}h1,h2,h3{font-family:${st.head};letter-spacing:-.015em;line-height:1.1;margin:0}
 .hero{position:relative;color:#fff;background:${pics[0] ? `#111 url(/i/${pics[0]}.jpg) center/cover` : `linear-gradient(135deg,${acc},#111)`};padding:120px 0 52px}.hero:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.2),rgba(0,0,0,.82))}.hero .w{position:relative}
 .k{text-transform:uppercase;letter-spacing:.18em;font-size:12.5px;font-weight:600;opacity:.9;margin:0 0 12px}.hero h1{font-size:clamp(36px,6.5vw,72px)}.hero p{max-width:600px;opacity:.92;margin:16px 0 0}

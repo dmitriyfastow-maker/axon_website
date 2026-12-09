@@ -296,9 +296,11 @@ export async function handleCabinet(db: DB, env: CabinetEnv, request: Request, p
     if (!env.GOOGLE_CLIENT_ID) return Response.redirect(new URL('/app/?err=google_off#signin', url).toString(), 302);
     // 20.11: partners sign in with Google too (state «partner-<lang>»; a new partner has ticked 18+ and the rules first).
     const forP = url.searchParams.get('for') === 'partner' ? `partner-${['en', 'ua', 'ru'].includes(url.searchParams.get('lang') || '') ? url.searchParams.get('lang') : 'ru'}${url.searchParams.get('agree') === '1' ? '-ok' : ''}` : '';
-    const state = hex(16) + '.' + (forP || (url.searchParams.get('for') === 'hq' ? 'hq' : ROOM_RE.test(url.searchParams.get('back') || '') ? url.searchParams.get('back') : ''));
+    // 10.12: «f2-<nonce>» = the HQ second factor (hq2fa.ts); max_age makes Google re-check the person (2-step / passkey)
+    const f2 = url.searchParams.get('for') === 'f2' && /^[a-f0-9]{32}$/.test(url.searchParams.get('n') || '') ? 'f2-' + url.searchParams.get('n') : '';
+    const state = hex(16) + '.' + (f2 || forP || (url.searchParams.get('for') === 'hq' ? 'hq' : ROOM_RE.test(url.searchParams.get('back') || '') ? url.searchParams.get('back') : ''));
     const go = new URL('https://accounts.google.com/o/oauth2/v2/auth');
-    go.search = new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, redirect_uri: `${url.origin}/api/me/google/callback`, response_type: 'code', scope: 'openid email profile', state, prompt: 'select_account' }).toString();
+    go.search = new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, redirect_uri: `${url.origin}/api/me/google/callback`, response_type: 'code', scope: 'openid email profile', state, prompt: 'select_account', ...(f2 ? { max_age: '900' } : {}) }).toString();
     return new Response(null, { status: 302, headers: { Location: go.toString(), 'Set-Cookie': setCookie('vaxo_gst', state, 600) } });
   }
   if (path === 'google/callback' && request.method === 'GET') {
@@ -312,11 +314,20 @@ export async function handleCabinet(db: DB, env: CabinetEnv, request: Request, p
     const p = tok?.id_token ? JSON.parse(atob(tok.id_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) : null;
     if (!p?.sub || p.aud !== env.GOOGLE_CLIENT_ID || !/accounts\.google\.com$/.test(p.iss || '') || !p.email_verified) return Response.redirect(new URL('/app/?err=google#signin', url).toString(), 302);
     const email = String(p.email).toLowerCase();
+    // HQ second factor (10.12): the session that asked is marked as passed; nothing else is signed in here.
+    const f2m = state.split('.')[1]?.match(/^f2-([a-f0-9]{32})$/);
+    if (f2m) {
+      const r = await (await import('./hq2fa.js')).f2Google(db, f2m[1], email, typeof p.auth_time === 'number' ? p.auth_time : undefined);
+      const h = new Headers({ Location: new URL(`/admin/?f2=${r}`, url).toString() });
+      h.append('Set-Cookie', setCookie('vaxo_gst', '', 0));
+      return new Response(null, { status: 302, headers: h });
+    }
     // HQ (Vaxo CRM) sign-in: only people in «Доступы»; the token goes back in the hash, the page stores it and wipes the hash.
     if (state.endsWith('.hq')) {
       const { staffSessionByEmail } = await import('./staff.js');
       const t = await staffSessionByEmail(db, email);
-      const h = new Headers({ Location: new URL(t ? `/admin/#hq=${t}` : `/admin/?err=denied&e=${encodeURIComponent(email)}`, url).toString() });
+      const first = !t && (await (await import('./hq2fa.js')).twoFaOn(db));
+      const h = new Headers({ Location: new URL(t ? `/admin/#hq=${t}` : first ? '/admin/?err=2fa_first' : `/admin/?err=denied&e=${encodeURIComponent(email)}`, url).toString() });
       h.append('Set-Cookie', setCookie('vaxo_gst', '', 0));
       return new Response(null, { status: 302, headers: h });
     }

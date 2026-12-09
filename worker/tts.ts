@@ -152,16 +152,22 @@ export async function handleTts(db: DB, request: Request, adminToken: string | u
   if (!qok) return new Response(null, { status: 429 });
   if (!key) return new Response(null, { status: 501 });
   // 10.12: platform day cap reached → no paid voice today; the browser voice takes over (same as no key)
-  if (!(await (await import('./gate.js')).dayRoom(db).catch(() => true))) return new Response(null, { status: 501 });
+  // (10.12 evening) one atomic hold for the dearest model and the longest audio this text can make; settled by the real cost
+  const g = await import('./gate.js');
+  const est = (text.length * 2 * 0.5 + Math.ceil(text.length / 10) * 25 * Math.max(...Object.values(OUT_PER_M))) / 1e6 * 2;
+  let hold: import('./gate.js').Hold | null = await g.dayHold(db, 'gemini', 'tts hold', est).catch(() => null);
+  if (!hold) return new Response(null, { status: 501 });
+  const unhold = () => { const h = hold; hold = null; return h ? g.release(db, h, 'tts_not_run').catch(() => {}) : Promise.resolve(); };
   // Owner rule 01.12.2026: client texts never go to the Gemini FREE tier (Google may use free-tier data). Until the daily
   // reading shows a paid tier (ai_balance.mode = prepaid/postpaid), the browser speaks (501 = the client's own fallback).
-  if (gm !== 'prepaid' && gm !== 'postpaid') return new Response(null, { status: 501 });
+  if (gm !== 'prepaid' && gm !== 'postpaid') { await unhold(); return new Response(null, { status: 501 }); }
   // Every phrase goes to the ledger at the cost the RESPONSE reports (usageMetadata tokens); without it, from the audio
   // length.
   const book = (model: string, chars: number, pcm: number, inTok?: number | null, outTok?: number | null) => {
     const per = OUT_PER_M[model] ?? 10;
     const list = inTok != null && outTok != null ? (inTok * 0.5 + outTok * per) / 1e6 : ttsUsd(chars, pcm, 24000, per);
-    return import('./gate.js').then((g) => g.record(db, { provider: 'gemini', op: `tts ${model}`, usd: list, payer: 'platform' })).catch(() => {});
+    const h = hold; hold = null;
+    return (h ? g.settle(db, h, list) : g.record(db, { provider: 'gemini', op: `tts ${model}`, usd: list, payer: 'platform' })).catch(() => {});
   };
   // 03.12: streamed — the first sound starts while the rest of the phrase is still being made.
   lastErr = '';
@@ -182,6 +188,7 @@ export async function handleTts(db: DB, request: Request, adminToken: string | u
     await import('./monitor.js').then((m) => m.raise(db, 'gemini_tts_down', 'warn', 'Gemini voice did not answer — the browser voice is used instead', 'Checked again on every phrase; key in HQ settings', 'gemini')).catch(() => {});
     // 09.12 security audit (X9): raw provider errors are no longer sent to anyone who asks («probe»); they stay in the logs.
     if (b.probe) console.error('[tts probe]', streamErr, '||', lastErr);
+    await unhold();
     return new Response(null, { status: 502 });
   }
   await import('./monitor.js').then((m) => m.resolve(db, 'gemini_tts_down')).catch(() => {});

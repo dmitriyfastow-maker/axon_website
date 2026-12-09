@@ -62,6 +62,7 @@ import { handleLab, handleLabManage, labSweep } from './lab.js';
 import { handleShopBuy, handleShopDownload } from './shop.js';
 import { buyerRef } from './buyers.js';
 import { notifyOwnerChat } from './ownerchat.js';
+import { tgSafe } from './tgsafe.js';
 import { gradePending, pruneBots, maybeDigest, qcSweep, summarizeClients, trackEvent, trackUx, trackView, triageLead } from './autopilot.js';
 
 interface Env extends LeadEnv, CabinetEnv {
@@ -151,7 +152,7 @@ export default {
       if (!tok || !chat) return;
       await fetch(`https://api.telegram.org/bot${tok}/sendMessage`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: chat, text, disable_web_page_preview: true }),
+        body: JSON.stringify({ chat_id: chat, text: tgSafe(text), disable_web_page_preview: true }),
       }).catch(() => {});
     };
     const pj = url.pathname.match(/^\/s\/([a-z0-9-]{3,80})\/partner\/?$/);
@@ -209,7 +210,7 @@ export default {
     if (url.pathname === '/api/intake') return env.LEADS ? handleIntake(env.LEADS, request, notify, (id) => waitUntil(aiReply(env.LEADS!, env.AI, id, notify).catch((e) => console.error('[ai intake]', e)))) : json(503, { ok: false });
     if (url.pathname === '/api/fin') return env.LEADS ? handleFinancePublic(env.LEADS, request, env.AI, notify, env.ADMIN_TOKEN) : json(503, { ok: false });
     if (url.pathname === '/api/demo/ai') return handleDemoAi(env.AI, request, env.LEADS);
-    if (url.pathname === '/api/staff/code' || url.pathname === '/api/staff/login') return env.LEADS ? handleStaffLogin(env.LEADS, request, url.pathname.slice('/api/staff/'.length), notify) : json(503, { ok: false });
+    if (/^\/api\/staff\/(code|login|key|f2|recover)$/.test(url.pathname)) return env.LEADS ? handleStaffLogin(env.LEADS, request, url.pathname.slice('/api/staff/'.length), notify, env.ADMIN_TOKEN) : json(503, { ok: false });
     // Owner app (Decision 29): one line of code on the client's site + their business in /me/.
     if (url.pathname === '/w.js') {
       const k = url.searchParams.get('k') || '';
@@ -313,6 +314,11 @@ export default {
       const vm = await import('./video.js');
       if (request.method === 'POST') {
         const b = (await request.json().catch(() => ({}))) as { prompt?: string; seconds?: number };
+        // 10.12: the self-test clip is paid too — counted in full under the one day cap before it starts
+        const g = await import('./gate.js'), est = (b.seconds === 8 ? 8 : 4) * (await vm.usdPerSec(env.LEADS));
+        const vh = await g.dayHold(env.LEADS, 'gemini', 'veo selftest', est);
+        if (!vh) return json(429, { ok: false, error: 'day_cap' });
+        await g.settle(env.LEADS, vh, est);
         const id = await vm.newVideo(env.LEADS, { kind: 'ws', title: 'selftest', prompt: String(b.prompt || 'A cute raccoon in a green apron waves at the camera in a cozy bakery, warm light, soft music'), aspect: '9:16', seconds: b.seconds === 8 ? 8 : 4 });
         await env.VAX_VIDEO?.create({ id: 'vid-' + id, params: { id, lang: 'en' } });
         return json(200, { ok: true, id });
@@ -515,7 +521,7 @@ export default {
     const notify: Notify = async (text) => {
       if (!tok || !chat) return;
       await fetch(`https://api.telegram.org/bot${tok}/sendMessage`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chat, text }),
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chat, text: tgSafe(text) }),
       }).catch(() => {});
     };
     // VAXO self-monitoring (01.12.2026): every job leaves a heartbeat in job_runs; the monitor checks spending, balances,
@@ -544,7 +550,7 @@ export default {
     const notify: Notify = async (text) => {
       if (!tok || !chat) return;
       await fetch(`https://api.telegram.org/bot${tok}/sendMessage`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chat, text }),
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chat, text: tgSafe(text) }),
       }).catch(() => {});
     };
     const jobs: Promise<unknown>[] = [];
@@ -558,6 +564,7 @@ export { VaxTask } from './bgtask.js';
 export { VaxVideo } from './videowf.js';
 /** One background run: the same ask() as a request, signed in with the run's one-off session. */
 export async function runBackground(env: Env, p: import('./bgtask.js').BgParams): Promise<{ status: number }> {
+  env.AI = meteredAI(env.AI, env.LEADS); // 10.12: background runs were the one place Workers AI went around the day cap
   await routerKey(env);
   const req = new Request(p.url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-VX-BG': p.token, 'CF-Connecting-IP': p.ip, Origin: new URL(p.url).origin }, body: JSON.stringify(p.body) });
   const pending: Promise<unknown>[] = [];

@@ -2,13 +2,17 @@
 import type { DB } from './partner.js';
 /** Owner-side Claude calls (HQ review, key checks) are paid from the same balance: they go to the ledger as platform
  *  spending at the cost the response reports, so the Console total and the ledger match (01.12.2026, the $1.53 gap). */
-async function recordClaude(db: DB, model: string, r: Response | null, op: string) {
-  if (!r?.ok) return;
-  const d = (await r.clone().json().catch(() => null)) as { usage?: Record<string, number> } | null;
-  if (!d?.usage) return;
+async function recordClaude(db: DB, model: string, r: Response | null, op: string, h?: import('./gate.js').Hold | null) {
+  const g = await import('./gate.js');
+  const d = r?.ok ? ((await r.clone().json().catch(() => null)) as { usage?: Record<string, number>; usage_server?: unknown } | null) : null;
+  if (!d?.usage) { if (h) await g.release(db, h, 'api_error').catch(() => {}); return; }
   const { costUsd } = await import('./router.js');
-  await (await import('./gate.js')).record(db, { provider: 'anthropic', op: `${op} ${model}`, usd: costUsd(model, d.usage as never), payer: 'platform' }).catch(() => {});
+  const searches = Number((d.usage as { server_tool_use?: { web_search_requests?: number } }).server_tool_use?.web_search_requests) || 0;
+  const usd = costUsd(model, d.usage as never) + searches * 0.01;
+  if (h) await g.settle(db, h, usd).catch(() => {}); else await g.record(db, { provider: 'anthropic', op: `${op} ${model}`, usd, payer: 'platform' }).catch(() => {});
 }
+/** 10.12: every owner-side Claude call reserves its ceiling under the one day cap BEFORE it runs. */
+const holdClaude = async (db: DB, model: string, est: number) => (await import('./gate.js')).dayHold(db, 'anthropic', `admin ${model}`, est).catch(() => null);
 import { ownerLead, ownerOverview, ownerUpdateLead, ownerUpdatePartner, type Notify } from './deals.js';
 import { staffMessage } from './rooms.js';
 import { aiReply, decideOffer, setAiState } from './aimanager.js';
@@ -75,9 +79,16 @@ function authorized(request: Request, token: string | undefined): boolean {
 }
 
 /** The owner's key, or a team member's session (worker/staff.ts). */
-async function whoIs(db: DB, request: Request, token: string | undefined): Promise<Me | null> {
-  if (authorized(request, token)) return OWNER_KEY;
-  return staffFromToken(db, (request.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, ''));
+async function whoIs(db: DB, request: Request, token: string | undefined): Promise<Me | null | 'need2fa' | 'use_session'> {
+  // 10.12: with the HQ second factor on (hq2fa.ts) the bare owner key is only a first factor — it opens a session
+  // (/api/staff/key) that must pass Google or a recovery code. Off (default): everything works as before.
+  const { twoFaOn, keySessionOk, f2Passed } = await import('./hq2fa.js');
+  const on = await twoFaOn(db);
+  if (authorized(request, token)) return on ? 'use_session' : OWNER_KEY;
+  const bearer = (request.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+  const me = bearer.startsWith('k_') ? ((await keySessionOk(db, bearer)) ? OWNER_KEY : null) : await staffFromToken(db, bearer);
+  if (me && on && !(await f2Passed(db, bearer))) return 'need2fa';
+  return me;
 }
 
 /** "All processes" for the overview: one number set per process, each with a status light. */
@@ -164,8 +175,33 @@ async function answerOffer(db: DB, id: string, yes: boolean) {
 
 /** /api/admin, /api/admin/lead/<id>, /api/admin/partner/<id> */
 export async function handleAdminApi(db: DB, request: Request, token: string | undefined, path: string, notify: Notify, ai?: AiBinding, card = false, keysEnv: Record<string, unknown> = {}): Promise<Response> {
-  const me = await whoIs(db, request, token);
-  if (!me) return json(401, { ok: false });
+  const who = await whoIs(db, request, token);
+  if (who === 'need2fa') return json(401, { ok: false, need2fa: true });
+  if (who === 'use_session') return json(401, { ok: false, use_session: true });
+  if (!who) return json(401, { ok: false });
+  const me = who;
+  const bearer = (request.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+  // Second-factor settings (owner only): status, new recovery codes, on / off.
+  if (path === '2fa' || path.startsWith('2fa/')) {
+    if (me.role !== 'owner') return json(403, { ok: false });
+    const F = await import('./hq2fa.js');
+    const sess = /^[sk]_[a-f0-9]{48}$/.test(bearer);
+    if (path === '2fa' && request.method === 'GET') return json(200, { ok: true, on: await F.twoFaOn(db), passed: sess && (await F.f2Passed(db, bearer)), codes_left: await F.codesLeft(db), session: sess });
+    if (request.method !== 'POST') return json(405, { ok: false });
+    if (!sess) return json(400, { ok: false, error: 'sign_in_with_session' });
+    if (path === '2fa/codes') {
+      if ((await F.twoFaOn(db)) && !(await F.f2Passed(db, bearer))) return json(401, { ok: false, need2fa: true });
+      const codes = await F.newCodes(db);
+      await notify('🔐 Штаб: созданы новые резервные коды входа (старые больше не действуют).').catch(() => {});
+      return json(200, { ok: true, codes });
+    }
+    if (path === '2fa/on' || path === '2fa/off') {
+      const r = await F.setOn(db, bearer, path === '2fa/on');
+      if (r.ok) await notify(path === '2fa/on' ? '🔐 Штаб: второй фактор входа ВКЛЮЧЁН.' : '🔐 Штаб: второй фактор входа выключен.').catch(() => {});
+      return json(r.ok ? 200 : 409, r);
+    }
+    return json(404, { ok: false });
+  }
   const sec = sectionOf(path);
   if (!me.sections.includes(sec)) return json(403, { ok: false, error: 'section' });
   if (request.method !== 'GET' && !me.write && sec !== 'today') return json(403, { ok: false, error: 'read_only' });
@@ -191,8 +227,10 @@ export async function handleAdminApi(db: DB, request: Request, token: string | u
       const v = (await db.prepare("SELECT value FROM settings WHERE key = 'anthropic_key'").first<{ value: string }>().catch(() => null))?.value;
       const key = v && token ? await openSealed(token, v).catch(() => null) : null;
       if (!key) return null;
+      const h = await holdClaude(db, 'claude-sonnet-5-5', 0.25);
+      if (!h) return null;
       const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: 'claude-sonnet-5-5', max_tokens: 700, messages: [{ role: 'user', content: prompt }] }) }).catch(() => null);
-      await recordClaude(db, 'claude-sonnet-5-5', r, 'admin');
+      await recordClaude(db, 'claude-sonnet-5-5', r, 'admin', h);
       const d = r?.ok ? ((await r.json().catch(() => null)) as { content?: { type: string; text?: string }[] } | null) : null;
       return (d?.content || []).filter((x) => x.type === 'text').map((x) => x.text).join('').trim() || null;
     };
@@ -310,8 +348,10 @@ export async function handleAdminApi(db: DB, request: Request, token: string | u
         return json(200, { ok: !!r?.ok, status: r?.status ?? 0, hint: '…' + key.slice(-4), src: (await sealed('anthropic_key_test')) ? 'hq' : 'secret', text: r?.ok ? 'Anthropic принял ключ.' : 'Anthropic не принял ключ.' });
       }
       // the main key: one tiny real answer proves both the key and the balance
+      const h = await holdClaude(db, 'claude-haiku-5-5', 0.002);
+      if (!h) return json(200, { ok: false, error: 'day_cap', text: 'Дневной лимит ИИ $5 исчерпан — проверка не запускалась.' });
       const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 5, messages: [{ role: 'user', content: 'Ответь одним словом: работает?' }] }) }).catch(() => null);
-      await recordClaude(db, 'claude-haiku-5-5', r, 'admin');
+      await recordClaude(db, 'claude-haiku-5-5', r, 'admin', h);
       const d = r ? await r.json().catch(() => null) as { error?: { message?: string } } | null : null;
       const low = /credit|balance/i.test(d?.error?.message || '');
       return json(200, { ok: !!r?.ok, status: r?.status ?? 0, hint: '…' + key.slice(-4), src: env('ANTHROPIC_API_KEY') ? 'secret' : 'hq', text: r?.ok ? 'Ключ работает, на счёте есть деньги.' : low ? 'Ключ верный, но на счёте Anthropic нет денег — пополните console.anthropic.com → Billing.' : 'Anthropic не принял ключ.' });
@@ -360,8 +400,10 @@ export async function handleAdminApi(db: DB, request: Request, token: string | u
       const v = (await db.prepare("SELECT value FROM settings WHERE key = 'anthropic_key'").first<{ value: string }>().catch(() => null))?.value;
       const key = v ? await openSealed(token, v).catch(() => null) : null;
       if (!key) return json(200, { ok: false, error: 'no-key' });
+      const h = await holdClaude(db, 'claude-sonnet-5-5', 0.25);
+      if (!h) return json(200, { ok: false, error: 'day_cap', text: 'Дневной лимит ИИ $5 исчерпан — проверка не запускалась.' });
       const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: 'claude-sonnet-5-5', max_tokens: 300, tools: [{ type: 'web_search_20260209', name: 'web_search', max_uses: 1 }], messages: [{ role: 'user', content: 'Найди в интернете: какой сегодня курс доллара к гривне по НБУ? Ответ одной строкой.' }] }) }).catch(() => null);
-      await recordClaude(db, 'claude-sonnet-5-5', r, 'admin');
+      await recordClaude(db, 'claude-sonnet-5-5', r, 'admin', h);
       const d = r ? await r.json().catch(() => null) as any : null;
       return json(200, { ok: !!r?.ok, status: r?.status ?? 0, text: (d?.content || []).filter((b: any) => b.type === 'text').map((b: any) => b.text).join('').slice(0, 300), usage: d?.usage ?? null, error: d?.error?.message ?? null });
     }
@@ -370,8 +412,10 @@ export async function handleAdminApi(db: DB, request: Request, token: string | u
       const v = (await db.prepare("SELECT value FROM settings WHERE key = 'anthropic_key'").first<{ value: string }>().catch(() => null))?.value;
       const key = v ? await openSealed(token, v).catch(() => null) : null;
       if (!key) return json(200, { ok: false, error: 'no-key' });
+      const h = await holdClaude(db, 'claude-sonnet-5-5', 0.25);
+      if (!h) return json(200, { ok: false, error: 'day_cap', text: 'Дневной лимит ИИ $5 исчерпан — проверка не запускалась.' });
       const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: 'claude-sonnet-5-5', max_tokens: 300, tools: [{ type: 'web_fetch_20260209', name: 'web_fetch', max_uses: 3, max_content_tokens: 30000 }], messages: [{ role: 'user', content: 'Открой https://vaxogroup.com/ и одной строкой скажи, что написано в главном заголовке.' }] }) }).catch(() => null);
-      await recordClaude(db, 'claude-sonnet-5-5', r, 'admin');
+      await recordClaude(db, 'claude-sonnet-5-5', r, 'admin', h);
       const d = r ? await r.json().catch(() => null) as any : null;
       return json(200, { ok: !!r?.ok, status: r?.status ?? 0, text: (d?.content || []).filter((b: any) => b.type === 'text').map((b: any) => b.text).join('').slice(0, 300), usage: d?.usage ?? null, error: d?.error?.message ?? null });
     }
@@ -379,8 +423,10 @@ export async function handleAdminApi(db: DB, request: Request, token: string | u
       const v = (await db.prepare("SELECT value FROM settings WHERE key = 'anthropic_key'").first<{ value: string }>().catch(() => null))?.value;
       const key = v ? await openSealed(token, v).catch(() => null) : null;
       if (!key) return json(200, { ok: false, error: 'no-key' });
+      const h = await holdClaude(db, 'claude-haiku-5-5', 0.002);
+      if (!h) return json(200, { ok: false, error: 'day_cap', text: 'Дневной лимит ИИ $5 исчерпан — проверка не запускалась.' });
       const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 20, messages: [{ role: 'user', content: 'Ответь одним словом: работает?' }] }) }).catch(() => null);
-      await recordClaude(db, 'claude-haiku-5-5', r, 'admin');
+      await recordClaude(db, 'claude-haiku-5-5', r, 'admin', h);
       const d = r ? await r.json().catch(() => null) as any : null;
       return json(200, { ok: !!r?.ok, status: r?.status ?? 0, reply: d?.content?.[0]?.text ?? null, error: d?.error?.message ?? null });
     }

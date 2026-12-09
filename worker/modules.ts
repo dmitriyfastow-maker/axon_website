@@ -11,6 +11,7 @@ import type { AiBinding } from './chat.js';
 import type { DB } from './partner.js';
 import { editLayer, renderSite, styleOf, STYLES } from './sitekit.js';
 import { cleanBook, type Book } from './booking.js';
+import { fontLink } from './fontcss.js';
 
 const hex = (n: number) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => b.toString(16).padStart(2, '0')).join('');
 const cut = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -372,7 +373,7 @@ export async function servePage(db: DB, slug: string, manifest: boolean): Promis
   const dom = await db.prepare(`SELECT host FROM biz_domains WHERE biz_id = ? AND status = 'active' LIMIT 1`).bind(r.id).first<{ host: string }>().catch(() => null);
   return new Response(page(s, r.kind, r.name, r.key, slug, !!paid, dom ? `https://${dom.host}/` : undefined), { headers: {
     'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY',
-    'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https://vaxogroup.com; font-src https://fonts.gstatic.com; connect-src 'self'; form-action 'none'; base-uri 'none'",
+    'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://vaxogroup.com; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'",
   } });
 }
 
@@ -409,7 +410,7 @@ export async function servePartner(db: DB, code: string, origin: string): Promis
   const ph = [sd.imgs?.[0], sd.img].find((x) => x && /^[a-f0-9]{24}$/.test(x));
   const shareTxt = encodeURIComponent(`${r.biz}: ${url}`);
   const html = `<!doctype html><html lang="${lang === 'ua' ? 'uk' : lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${esc(t.h)} · ${esc(r.biz)}</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${st.fonts}&display=swap"><style>:root{--bg:${st.bg};--card:${st.card};--ink:${st.ink};--mut:${st.mut};--line:${st.line};--acc:${acc};--accInk:${st.accInk}}
+${fontLink(st.fonts)}<style>:root{--bg:${st.bg};--card:${st.card};--ink:${st.ink};--mut:${st.mut};--line:${st.line};--acc:${acc};--accInk:${st.accInk}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 ${st.body}}main{max-width:680px;margin:0 auto;padding:0 16px 48px}
 .top{margin:0 -16px 8px;padding:56px 22px 26px;color:#fff;background:#111 center/cover;position:relative;border-radius:0 0 22px 22px;overflow:hidden}.top:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.2),rgba(0,0,0,.78))}.top>*{position:relative}.top .mut{color:rgba(255,255,255,.85)}.share{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.share a{flex:1;min-width:120px;text-align:center;padding:11px;border-radius:999px;border:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:600}
 h1{font:700 clamp(28px,6vw,40px)/1.1 ${st.head};margin:6px 0 6px;letter-spacing:-.01em}.mut{color:var(--mut)}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:16px}
@@ -479,7 +480,7 @@ export async function servePartnerJoin(db: DB, slug: string, request: Request, o
   const r = (x: string) => esc(x).replace(/\{r\}/g, String(rate)).replace(/\{b\}/g, esc(b.name));
   const html = `<!doctype html><html lang="${lang === 'ua' ? 'uk' : lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${r(L.title)}</title><meta name="description" content="${r(L.sub)}">
 <meta property="og:title" content="${r(L.title)}"><meta property="og:description" content="${r(L.sub)}">${hero ? `<meta property="og:image" content="${origin}${hero}">` : ''}
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${st.fonts}&display=swap">
+${fontLink(st.fonts)}
 <style>:root{--bg:${st.bg};--ink:${st.ink};--mut:${st.mut};--card:${st.card};--line:${st.line};--acc:${acc};--accInk:${st.accInk};--r:${st.radius}px;--head:${st.head};--body:${st.body}}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--body)}
 .w{max-width:1120px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-left))}h1,h2,h3{font-family:var(--head);letter-spacing:-.015em;line-height:1.08;margin:0}
 .hero{position:relative;min-height:min(86vh,760px);display:grid;align-items:end;color:#fff;overflow:hidden;background:#111}.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.04);animation:kb 18s ease-out both}.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.15) 0%,rgba(0,0,0,.35) 45%,rgba(0,0,0,.82) 100%)}

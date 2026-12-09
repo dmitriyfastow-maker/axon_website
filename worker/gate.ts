@@ -134,6 +134,18 @@ export async function daySpent(db: DB) {
 }
 /** True while one more call of `est` USD still fits under today's cap (for paths that are charged after the fact). */
 export async function dayRoom(db: DB, est = 0) { return (await daySpent(db)) + est <= (await dayCap(db)); }
+/** A platform call outside any client's limits (HQ assistant and checks, monitor probe, voice, live voice, video test):
+ *  one atomic reservation under the SAME day cap as everything else. Refused → the call must not run. */
+export async function dayHold(db: DB, provider: string, op: string, est: number): Promise<Hold | null> {
+  await ensure(db);
+  if (!(est >= 0) || !Number.isFinite(est)) return null;
+  const r = await db.prepare(`WITH day AS (SELECT COALESCE(SUM(CASE WHEN status = 'held' THEN est ELSE usd END), 0) AS u FROM ledger WHERE at >= date('now') AND status IN ('held', 'charged') AND COALESCE(note, '') != 'free_quota')
+    INSERT INTO ledger (month, client_id, provider, op, est, status, payer, per)
+    SELECT ?1, 0, ?2, ?3, ?4, 'held', 'platform', ?1 FROM day WHERE day.u + ?4 <= ?5
+    RETURNING id`).bind(month(), provider, op.slice(0, 60), est, await dayCap(db)).first<{ id: number }>();
+  if (!r) await capCheck(db, est).catch(() => false);
+  return r ? { id: r.id, est } : null;
+}
 /** A refused reservation: if the day cap is the reason, open one HQ problem (the hourly monitor sends it to Telegram). */
 export async function capCheck(db: DB, est = 0) {
   const u = await daySpent(db), c = await dayCap(db);

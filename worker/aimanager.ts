@@ -317,7 +317,11 @@ ${chat}`, 700);
   if (c.rec_price) rows.push([{ text: `💡 Предложить ${c.rec_price}`.slice(0, 60), callback_data: `of:${l.id}:r` }]);
   if (c.cut?.scope) rows.push([{ text: '✂️ Урезанный вариант', callback_data: `of:${l.id}:c` }]);
   rows.push([{ text: '❌ Отказать', callback_data: `of:${l.id}:n` }]);
-  if (!(await ownerButtons(card + '\n\nИли: Штаб → Чаты → #' + l.id, rows))) await notify(card + `\n\nОтветить: Штаб → Чаты → #${l.id}.`);
+  // 10.12: the brief and the client's words stay in the Штаб; Telegram gets the decision itself (prices only, tgsafe.ts)
+  const amt = (x?: string | null) => (x || '').match(/(?:[$€₴]\s?)?\d[\d\s.,]*(?:\s?(?:USD|EUR|UAH|грн|[$€₴]|k|к))?/i)?.[0]?.trim().slice(0, 24) || '—';
+  const tgCard = `💵 Нужна ваша цена по заказу #${l.id}\nКлиент предлагает: ${amt(offer.price)}${c.rec_price ? `\nСоветую: ${amt(c.rec_price)}` : ''}${c.cut?.scope ? '\nЕсть урезанный вариант' : ''}\n\nБриф и детали: Штаб → Чаты → #${l.id}`;
+  const tgRows = rows.map((r) => r.map((x) => ({ ...x, text: x.text.startsWith('✅') ? `✅ Принять ${amt(offer.price)}` : x.text.startsWith('💡') ? `💡 Предложить ${amt(c.rec_price)}` : x.text })));
+  if (!(await ownerButtons(tgCard, tgRows))) await notify(tgCard);
 }
 
 /** The owner pressed a button (HQ or Telegram): a = accept, r = our recommended price, c = cut-down scope, n = decline. */

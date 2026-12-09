@@ -59,3 +59,39 @@ describe('Workers AI meter (10.12)', () => {
   it('wraps only once', () => { const db = d1(); const a = meteredAI(fake, db as never)!; expect(meteredAI(a, db as never)).toBe(a); });
   it('whisper is priced per minute of audio', () => { expect(estimateUsd('@cf/openai/whisper', { audio: new Array(240000).fill(0) }, {})).toBeCloseTo(0.0005, 5); });
 });
+
+// 10.12 (owner check): when Cloudflare itself shows the free allocation nearly used, nothing more is free today.
+describe('free quota ends → the paid cap applies', () => {
+  it('a real reading of 9,000+ neurons today turns off the free tag', async () => {
+    const { waiReserve } = await import('../../worker/meter');
+    const { DatabaseSync } = await import('node:sqlite');
+    const raw = new DatabaseSync(':memory:');
+    const stmt = (sql: string, args: unknown[] = []): any => ({ bind: (...a: unknown[]) => stmt(sql, a), first: async () => raw.prepare(sql).get(...(args as never[])) ?? null, all: async () => ({ results: raw.prepare(sql).all(...(args as never[])) }), run: async () => raw.prepare(sql).run(...(args as never[])) });
+    const db: any = { prepare: (q: string) => stmt(q) };
+    raw.exec(`CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT); CREATE TABLE ai_recon (provider TEXT, day TEXT, metric TEXT, value REAL, source TEXT, PRIMARY KEY (provider, day, metric))`);
+    const h1 = await waiReserve(db, 0.001, 'test');
+    expect((raw.prepare('SELECT note FROM ledger WHERE id = ?').get(h1!.id) as any).note).toBe('free_quota');
+    raw.prepare(`INSERT INTO ai_recon VALUES ('workers_ai', date('now'), 'neurons', 9500, 'cf-graphql')`).run();
+    const h2 = await waiReserve(db, 0.001, 'test');
+    expect((raw.prepare('SELECT note FROM ledger WHERE id = ?').get(h2!.id) as any).note).toBeNull(); // counts under $5 now
+    raw.exec(`INSERT OR REPLACE INTO settings VALUES ('ai_day_cap_usd', '0.0015')`);
+    expect(await waiReserve(db, 0.001, 'test')).toBeNull(); // and is refused once the paid cap is full
+  });
+});
+
+// 10.12: owner-side calls (HQ assistant and key checks, monitor probe, voice, live voice, video test) reserve first.
+describe('dayHold: platform calls under the same $5', () => {
+  it('40 parallel holds never pass the cap, and Workers AI paid calls share it', async () => {
+    const { dayHold } = await import('../../worker/gate');
+    const { DatabaseSync } = await import('node:sqlite');
+    const raw = new DatabaseSync(':memory:');
+    const stmt = (sql: string, args: unknown[] = []): any => ({ bind: (...a: unknown[]) => stmt(sql, a), first: async () => raw.prepare(sql).get(...(args as never[])) ?? null, all: async () => ({ results: raw.prepare(sql).all(...(args as never[])) }), run: async () => raw.prepare(sql).run(...(args as never[])) });
+    const db: any = { prepare: (q: string) => stmt(q) };
+    raw.exec(`CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT); INSERT INTO settings VALUES ('ai_day_cap_usd', '5')`);
+    const got = (await Promise.all(Array.from({ length: 40 }, () => dayHold(db, 'anthropic', 'admin claude-sonnet-5-5', 0.25)))).filter(Boolean);
+    expect(got.length).toBe(20); // 20 × $0.25 = $5
+    const sum = (raw.prepare(`SELECT SUM(est) AS s FROM ledger WHERE status = 'held'`).get() as any).s;
+    expect(sum).toBeLessThanOrEqual(5);
+    expect(await dayHold(db, 'gemini', 'tts hold', 0.0001)).toBeNull();
+  });
+});

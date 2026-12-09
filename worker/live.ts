@@ -67,6 +67,8 @@ async function liveModel(db: DB, key: string): Promise<string | null> {
 }
 
 type Env = { LEADS?: DB; ADMIN_TOKEN?: string; GEMINI_API_KEY?: string };
+/** Room held for the next turn of a live call (USD): above the dearest single turn seen in tests. */
+const LIVE_AHEAD = 0.1;
 
 /** GET /api/live (WebSocket). */
 export async function handleLive(env: Env, request: Request, wait: (p: Promise<unknown>) => void): Promise<Response> {
@@ -103,7 +105,12 @@ export async function handleLive(env: Env, request: Request, wait: (p: Promise<u
   const plan = alw && !alw.trial ? alw.plan : 'start';
   const tester = /^test-[a-z]+@vaxogroup\.com$/.test(String(me.email || ''));
   // 10.12: platform day cap — no new paid live call once today's AI budget is used up (testers included)
-  if (!(await (await import('./gate.js')).dayRoom(db).catch(() => true))) { await (await import('./gate.js')).capCheck(db).catch(() => false); return fail('day_cap', {}); }
+  // (10.12 evening) the call always holds the room for its NEXT turn under the one day cap (LIVE_AHEAD); each turn's real
+  // cost is written, then a new hold is taken — refused → the call ends before it can spend past the cap.
+  const gate = await import('./gate.js');
+  let ahead: import('./gate.js').Hold | null = await gate.dayHold(db, 'gemini', 'live voice ahead', LIVE_AHEAD).catch(() => null);
+  if (!ahead) return fail('day_cap', {});
+  const unhold = async () => { if (ahead) { const h = ahead; ahead = null; await gate.release(db, h, 'live_not_started').catch(() => {}); } };
   const month = new Date().toISOString().slice(0, 7), freeKey = `live_free_${me.id}_${month}`;
   // the network and the device the free minutes are shared with (hashed, never stored as an address)
   const hash8 = async (v: string) => v ? Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('vx-live|' + v)))).slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('') : '';
@@ -113,14 +120,14 @@ export async function handleLive(env: Env, request: Request, wait: (p: Promise<u
   if (plan !== 'start') {
     const lim = await wsLimits(db, me.id, plan);
     left = Math.max(0, (lim.cap ?? 0) - (lim.used ?? 0));
-    if (left < 3 && !tester) return fail('volume', { reset: lim.month.reset });
+    if (left < 3 && !tester) return (await unhold(), fail('volume', { reset: lim.month.reset }));
   } else {
     const num = async (k: string) => Number((await db.prepare('SELECT value FROM settings WHERE key = ?').bind(k).first<{ value: string }>().catch(() => null))?.value) || 0;
     const { DISPOSABLE } = await import('./affgate.js');
-    if (!tester && DISPOSABLE.has(String(me.email || '').split('@')[1]?.toLowerCase() || '')) return fail('free_used', { sec: FREE_LIVE_SEC });
+    if (!tester && DISPOSABLE.has(String(me.email || '').split('@')[1]?.toLowerCase() || '')) return (await unhold(), fail('free_used', { sec: FREE_LIVE_SEC }));
     const usedSec = await num(freeKey), netSec = netKey ? await num(netKey) : 0, devSec = devKey ? await num(devKey) : 0;
     left = Math.min(FREE_LIVE_SEC - usedSec, FREE_NET_SEC - netSec, FREE_LIVE_SEC - devSec);
-    if (left < 10 && !tester) return fail('free_used', { sec: FREE_LIVE_SEC });
+    if (left < 10 && !tester) return (await unhold(), fail('free_used', { sec: FREE_LIVE_SEC }));
   }
   let price = PRICE;
   try { const v = (await db.prepare(`SELECT value FROM settings WHERE key = 'live_price'`).first<{ value: string }>())?.value; if (v) price = { ...PRICE, ...JSON.parse(v) }; } catch { /* default */ }
@@ -135,7 +142,7 @@ export async function handleLive(env: Env, request: Request, wait: (p: Promise<u
   }
   const up = await fetch(BIDI.replace('wss:', 'https:') + '?key=' + encodeURIComponent(key), { headers: { Upgrade: 'websocket' } }).catch(() => null);
   const ws = (up as unknown as { webSocket?: WebSocket & { accept(): void } } | null)?.webSocket;
-  if (!ws) return fail('upstream');
+  if (!ws) return (await unhold(), fail('upstream'));
   ws.accept();
   const setup = {
     setup: {
@@ -179,8 +186,10 @@ export async function handleLive(env: Env, request: Request, wait: (p: Promise<u
     // 10.12: every live-voice cost goes to the ledger (it was invisible to reconciliation and to the day cap)
     if (usd > 0) {
       const g = await import('./gate.js');
+      if (ahead) { await g.release(db, ahead, 'live_turn').catch(() => {}); ahead = null; }
       await g.record(db, { client: me.id, provider: 'gemini', op: 'live voice', usd, payer: plan === 'start' || tester ? 'platform' : 'user' }).catch(() => {});
-      if (!(await g.dayRoom(db).catch(() => true))) { await g.capCheck(db).catch(() => false); try { server.send(JSON.stringify({ vaxo: { error: 'day_cap' } })); } catch { /* gone */ } await end('day_cap'); return; }
+      ahead = await g.dayHold(db, 'gemini', 'live voice ahead', Math.max(LIVE_AHEAD, usd * 2)).catch(() => null);
+      if (!ahead) { try { server.send(JSON.stringify({ vaxo: { error: 'day_cap' } })); } catch { /* gone */ } await end('day_cap'); return; }
     }
     if (plan === 'start' || tester) return;
     pendingUnits += usd * 100;
@@ -190,6 +199,7 @@ export async function handleLive(env: Env, request: Request, wait: (p: Promise<u
     }
   };
   const end = async (why: string) => {
+    if (ahead) { const h = ahead; ahead = null; await gate.release(db, h, 'live_end').catch(() => {}); }
     if (closed) return; closed = true;
     try { ws.close(1000, why); } catch { /* gone */ }
     try { server.close(1000, why); } catch { /* gone */ }

@@ -3,6 +3,7 @@
 // (no invented prices, reviews, addresses or numbers). Everything a model wrote is escaped; the page has one fixed form,
 // or, for businesses people visit at a time, the online booking block (worker/booking.ts).
 import { bookBlock, type Book } from './booking.js';
+import { fontLink } from './fontcss.js';
 
 export type Offer = { t: string; d: string };
 export type Faq = { q: string; a: string };
@@ -77,7 +78,7 @@ export function renderSite(s: Kit, o: { key: string; slug: string; index: boolea
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website"><meta name="twitter:card" content="${h1 ? 'summary_large_image' : 'summary'}">${h1 ? `<meta property="og:image" content="https://vaxogroup.com${h1}">` : ''}
 ${E ? '' : `<link rel="canonical" href="${esc(url)}"><meta property="og:url" content="${esc(url)}"><link rel="icon" href="/icon-192.png"><script type="application/ld+json">${ld}</script>${ldFaq ? `<script type="application/ld+json">${ldFaq}</script>` : ''}`}
 <link rel="manifest" href="/s/${o.slug}/manifest.webmanifest"><meta name="theme-color" content="${st.bg}">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=${st.fonts}&display=swap" rel="stylesheet">
+${fontLink(st.fonts)}
 <style>:root{--bg:${st.bg};--ink:${st.ink};--mut:${st.mut};--card:${st.card};--acc:${acc};--accink:${accInk};--line:${st.line};--r:${r}px}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 ${st.body};-webkit-font-smoothing:antialiased}img{display:block;max-width:100%}a{color:inherit}
 .w{max-width:1180px;margin:0 auto;padding:0 22px}

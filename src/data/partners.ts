@@ -7,7 +7,7 @@ import type { Lang } from '../i18n';
 export const legacyTier = (): boolean => false;
 /** Version of the partner terms a partner must accept before a payout profile, a payout request or the first commission
  *  is paid out. Bump it whenever the partner terms change. */
-export const PARTNER_TERMS_VERSION = '2026-12-08';
+export const PARTNER_TERMS_VERSION = '2026-12-10'; // 10.12: removed unconfirmed Creem / $50 / 1st-15th payout claims
 /** Commission, %. */
 export const RATES = {
   agencyOwn: 50, // client the partner (or a client) brought: 50% of the first payment (Dmitry, 31.10.2026)

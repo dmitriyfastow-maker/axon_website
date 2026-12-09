@@ -5,6 +5,7 @@ import type { DB } from './partner.js';
 import { logEvent, type Notify } from './deals.js';
 import { addMessage, newRoom } from './rooms.js';
 import { settings } from './autopilot.js';
+import { scrub } from './tgsafe.js';
 
 let token = '';
 let ownerChat = '';
@@ -26,7 +27,7 @@ async function api(method: string, body: unknown): Promise<Record<string, any> |
 /** A message with buttons to the owner's chat (price decisions). False when Telegram is not set up. */
 export async function ownerButtons(text: string, rows: { text: string; callback_data: string }[][]): Promise<boolean> {
   if (!token || !ownerChat) return false;
-  const r = await api('sendMessage', { chat_id: ownerChat, text: text.slice(0, 4000), disable_web_page_preview: true, reply_markup: { inline_keyboard: rows } });
+  const r = await api('sendMessage', { chat_id: ownerChat, text: scrub(text).slice(0, 4000), disable_web_page_preview: true, reply_markup: { inline_keyboard: rows } });
   return !!r?.ok;
 }
 
