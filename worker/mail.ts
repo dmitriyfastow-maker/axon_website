@@ -84,17 +84,29 @@ export async function handleEmail(db: DB, message: IncomingEmail, notify: Notify
   const body = [subject && !/^(re|fwd?|aw):/i.test(subject) ? subject : '', text].filter(Boolean).join('\n\n');
   // A letter is attached to an existing project only when the sender's domain vouched for it (SPF/DKIM/DMARC pass),
   // as seen by our own receiving server — see senderVerified (09.12 security audit X6).
-  const trusted = senderVerified(from, h('ARC-Authentication-Results'), h('Authentication-Results'));
+  // 10.12: the visible From must be the same address as the envelope sender (Return-Path) that SPF/DKIM vouched for;
+  // a letter «from» one person but sent by another is never trusted (Reply-To is ignored everywhere: replies go only
+  // to the address stored on the project).
+  const hdrFrom = String(mail.from?.address || '').trim().toLowerCase();
+  const aligned = !hdrFrom || hdrFrom === from;
+  const trusted = aligned && senderVerified(from, h('Authentication-Results'), h('ARC-Authentication-Results'));
 
   type Lead = { id: number; name: string; ai: string };
   let lead = trusted
     ? await db
-        .prepare(`SELECT id, name, ai FROM leads WHERE email_addr = ? OR lower(trim(contact)) = ? ORDER BY (email_addr = ?) DESC, id DESC LIMIT 1`)
-        .bind(from, from, from)
+        // 10.12: only a project whose address was CONFIRMED before — it was opened by a verified letter from it, or it
+        // belongs to an account whose e-mail is verified and equal. An address merely typed into a form (contact, or
+        // email_addr of a form/shop/gift request) never pulls a letter into that project: whoever typed someone else's
+        // address must not get to read that person's letters.
+        .prepare(`SELECT l.id, l.name, l.ai FROM leads l LEFT JOIN clients c ON c.id = l.client_id
+          WHERE lower(l.email_addr) = ?1 AND (l.mode = 'email' OR (c.email_verified_at IS NOT NULL AND lower(c.email) = ?1))
+          ORDER BY l.id DESC LIMIT 1`)
+        .bind(from)
         .first<Lead>()
+        .catch(() => null)
     : null;
   if (lead) {
-    await db.prepare(`UPDATE leads SET email_addr = ?, updated_at = datetime('now') WHERE id = ? AND email_addr IS NULL`).bind(from, lead.id).run();
+    await db.prepare(`UPDATE leads SET updated_at = datetime('now') WHERE id = ?`).bind(lead.id).run();
   } else {
     const name = (mail.from?.name || from.split('@')[0]).slice(0, 100);
     const res = (await db
@@ -104,7 +116,7 @@ export async function handleEmail(db: DB, message: IncomingEmail, notify: Notify
     const id = res?.meta?.last_row_id;
     if (!id) return;
     lead = { id, name, ai: 'on' };
-    await logEvent(db, id, 'system', 'note', `Request received by email${trusted ? '' : ' (sender not verified — replies stay in the HQ)'}`);
+    await logEvent(db, id, 'system', 'note', `Request received by email${trusted ? '' : aligned ? ' (sender not verified — replies stay in the HQ)' : ' (From differs from the real sender — not verified, replies stay in the HQ)'}`);
     await notify(`🆕 #${id} ${name} (${from}) написал на почту: ${body.slice(0, 300)}`);
   }
   if (!body) return;
