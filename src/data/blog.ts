@@ -14,6 +14,57 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'explain-your-business-in-one-sentence',
+    date: '2026-12-09',
+    t: {
+      en: {
+        title: 'How to explain what your business does in one sentence', seo: 'How to describe your business in one sentence: a simple formula',
+        desc: 'If people cannot repeat what you do, they cannot recommend you. A simple formula for one clear sentence you can use on your website, profile and when someone asks “so what do you do?”.',
+        body: [
+          ['Why one sentence matters', ['People decide in a few seconds whether you are for them. A clear sentence on your website, in your social profile and in conversation helps the right customers say “that is exactly what I need” — and makes it easy for others to recommend you.']],
+          ['The simple formula', ['We help [who] get [result] with [what you do] — without [the usual problem]. Example: “We help busy families eat well on weekdays with ready meals delivered twice a week — without cooking every evening.”']],
+          ['1. Name who it is for', ['Not “everyone”. Pick the people who buy most often or are happiest with your work: “dog owners in our district”, “small online shops”, “parents of school children”. You still serve others — this sentence just helps the main group recognise themselves.']],
+          ['2. Say the result, not the process', ['Customers buy what changes for them: more free time, fewer worries, a nicer home, more orders. “Clean windows without climbing ladders” says more than “professional window cleaning services”.']],
+          ['3. Remove difficult words', ['Read the sentence to someone outside your field. If they ask “what does that mean?”, replace the word. Words like “solutions”, “innovative” or “full range of services” sound nice but say nothing.']],
+          ['4. Test it on three people', ['Tell it to three customers or friends and ask them to repeat it in their own words a day later. What they remember is your real sentence — use their words if they are simpler.']],
+          ['5. Put it everywhere', ['Use the same sentence at the top of your website, in your social profile bio, on your maps listing, in your email signature and as the first line when you introduce yourself. Repetition builds recognition.']],
+          ['Common mistakes', ['Listing every service in one line, using a slogan nobody understands, talking about yourself (“we are a leading company”) instead of the customer, and changing the sentence every month. Choose one, use it for at least three months, then improve it based on what customers say.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Help me describe my bakery in one sentence” and tell Vax who your customers are — it will suggest several versions, explain the difference and adapt the best one for your website, profile and maps listing. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Как объяснить, чем занимается ваш бизнес, одной фразой', seo: 'Как описать свой бизнес одним предложением: простая формула',
+        desc: 'Если люди не могут повторить, чем вы занимаетесь, они не смогут вас порекомендовать. Простая формула одной понятной фразы для сайта, профиля и ответа на вопрос «а чем ты занимаешься?».',
+        body: [
+          ['Почему важна одна фраза', ['Люди за несколько секунд решают, для них вы или нет. Понятная фраза на сайте, в профиле соцсети и в разговоре помогает нужным клиентам сказать «это именно то, что мне надо» — и позволяет другим легко вас порекомендовать.']],
+          ['Простая формула', ['Мы помогаем [кому] получить [результат] с помощью [что вы делаете] — без [привычной проблемы]. Пример: «Мы помогаем занятым семьям нормально питаться в будни: готовая еда с доставкой два раза в неделю — без готовки каждый вечер».']],
+          ['1. Назовите, для кого это', ['Не «для всех». Выберите тех, кто покупает чаще всех или больше всех доволен вашей работой: «владельцы собак в нашем районе», «небольшие интернет-магазины», «родители школьников». Вы по-прежнему работаете и с другими — фраза просто помогает главной группе узнать себя.']],
+          ['2. Говорите о результате, а не о процессе', ['Клиенты покупают то, что меняется для них: больше свободного времени, меньше забот, уютный дом, больше заказов. «Чистые окна, и не нужно лезть на стремянку» говорит больше, чем «профессиональные услуги по мойке окон».']],
+          ['3. Уберите сложные слова', ['Прочитайте фразу человеку не из вашей сферы. Если он спрашивает «а это что значит?» — замените слово. «Решения», «инновационный», «полный спектр услуг» звучат красиво, но ничего не говорят.']],
+          ['4. Проверьте на трёх людях', ['Расскажите фразу трём клиентам или знакомым и попросите через день повторить её своими словами. То, что они запомнили, — и есть ваша настоящая фраза. Если их слова проще, берите их.']],
+          ['5. Поставьте её везде', ['Одна и та же фраза — вверху сайта, в описании профиля в соцсетях, в карточке на картах, в подписи письма и первой строкой, когда вы представляетесь. Повторение делает вас узнаваемыми.']],
+          ['Частые ошибки', ['Перечислять все услуги в одной строке, брать слоган, который никто не понимает, говорить о себе («мы — ведущая компания») вместо клиента и менять фразу каждый месяц. Выберите одну, используйте её хотя бы три месяца, потом улучшайте по тому, что говорят клиенты.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Помоги описать мою пекарню одной фразой» и расскажите Vax, кто ваши клиенты, — он предложит несколько вариантов, объяснит разницу и подгонит лучший для сайта, профиля и карточки на картах. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Як пояснити, чим займається ваш бізнес, однією фразою', seo: 'Як описати свій бізнес одним реченням: проста формула',
+        desc: 'Якщо люди не можуть повторити, чим ви займаєтеся, вони не зможуть вас порекомендувати. Проста формула однієї зрозумілої фрази для сайту, профілю й відповіді на питання «а чим ти займаєшся?».',
+        body: [
+          ['Чому важлива одна фраза', ['Люди за кілька секунд вирішують, для них ви чи ні. Зрозуміла фраза на сайті, у профілі соцмережі та в розмові допомагає потрібним клієнтам сказати «це саме те, що мені треба» — і дозволяє іншим легко вас порекомендувати.']],
+          ['Проста формула', ['Ми допомагаємо [кому] отримати [результат] за допомогою [що ви робите] — без [звичної проблеми]. Приклад: «Ми допомагаємо зайнятим родинам нормально харчуватися в будні: готова їжа з доставкою двічі на тиждень — без готування щовечора».']],
+          ['1. Назвіть, для кого це', ['Не «для всіх». Виберіть тих, хто купує найчастіше або найбільше задоволений вашою роботою: «власники собак у нашому районі», «невеликі інтернет-магазини», «батьки школярів». Ви й далі працюєте з іншими — фраза просто допомагає головній групі впізнати себе.']],
+          ['2. Говоріть про результат, а не про процес', ['Клієнти купують те, що змінюється для них: більше вільного часу, менше клопоту, затишний дім, більше замовлень. «Чисті вікна, і не треба лізти на драбину» каже більше, ніж «професійні послуги з миття вікон».']],
+          ['3. Приберіть складні слова', ['Прочитайте фразу людині не з вашої сфери. Якщо вона питає «а це що означає?» — замініть слово. «Рішення», «інноваційний», «повний спектр послуг» звучать гарно, але нічого не кажуть.']],
+          ['4. Перевірте на трьох людях', ['Розкажіть фразу трьом клієнтам або знайомим і попросіть за день повторити її своїми словами. Те, що вони запам’ятали, — і є ваша справжня фраза. Якщо їхні слова простіші, беріть їх.']],
+          ['5. Поставте її всюди', ['Та сама фраза — вгорі сайту, в описі профілю в соцмережах, у картці на картах, у підписі листа й першим рядком, коли ви представляєтеся. Повторення робить вас впізнаваними.']],
+          ['Часті помилки', ['Перелічувати всі послуги в одному рядку, брати слоган, який ніхто не розуміє, говорити про себе («ми — провідна компанія») замість клієнта й змінювати фразу щомісяця. Виберіть одну, використовуйте її хоча б три місяці, потім покращуйте за тим, що кажуть клієнти.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Допоможи описати мою пекарню однією фразою» і розкажіть Vax, хто ваші клієнти, — він запропонує кілька варіантів, пояснить різницю й підлаштує найкращий для сайту, профілю та картки на картах. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'negotiate-better-terms-with-suppliers',
     date: '2026-12-09',
     t: {
