@@ -14,6 +14,57 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'calm-upset-customer-simple-steps',
+    date: '2026-12-09',
+    t: {
+      en: {
+        title: 'How to calm an upset customer and keep them', seo: 'How to handle an upset customer: 6 simple steps',
+        desc: 'An angry message or a complaint at the counter is not the end. Six simple steps to calm an upset customer, fix the problem and often turn them into a loyal one.',
+        body: [
+          ['Why it is worth the effort', ['A customer who complains still wants to deal with you — the ones who leave quietly are the real loss. When a problem is solved quickly and kindly, many people trust you more than before and tell others about it.']],
+          ['1. Let them finish', ['Do not interrupt, argue or explain while the person is speaking or typing. Listen to the end. Often half the anger goes away once someone feels heard.']],
+          ['2. Show you understand', ['Say what you heard in your own words: “So the order came two days late and the gift was for today — that is really frustrating.” You are not admitting guilt, you are showing you understand the situation.']],
+          ['3. Apologise simply', ['A short, sincere “I am sorry this happened” works better than long excuses. Avoid “but”, “our policy says” and blaming the courier, the supplier or the customer.']],
+          ['4. Offer a concrete fix', ['Give one or two clear options: replace, redo, refund part of the price, deliver today. Say exactly what will happen and when: “I will send a new one today, it will arrive by 6 pm.” If you need to check something, name the time you will reply — and reply earlier.']],
+          ['5. Do a little more', ['A small extra — free delivery next time, a discount, a handwritten note — shows you care. It does not have to be expensive; it has to be personal.']],
+          ['6. Follow up and learn', ['A day or two later, ask if everything is fine now. Then write down what went wrong and change one thing so it does not happen again: a reminder, a checklist, a clearer message on the website.']],
+          ['When to say no', ['If someone is rude or threatening, stay calm, set a polite boundary and stop the conversation if needed. You can be kind and still refuse unfair demands — offer what is reasonable and stick to it.']],
+          ['How Vaxo helps', ['In Workspace paste the customer’s message and write, for example, “Help me reply calmly and offer a fix” — Vax will suggest a short, friendly answer in your tone, and can turn the lesson into a checklist or a saved reply for next time. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Как успокоить недовольного клиента и сохранить его', seo: 'Что делать с недовольным клиентом: 6 простых шагов',
+        desc: 'Гневное сообщение или жалоба у кассы — это ещё не конец. Шесть простых шагов, чтобы успокоить клиента, решить проблему и часто сделать его постоянным.',
+        body: [
+          ['Почему стоит постараться', ['Клиент, который жалуется, всё ещё хочет иметь с вами дело — настоящая потеря те, кто уходит молча. Когда проблему решают быстро и по-доброму, многие доверяют вам больше, чем раньше, и рассказывают об этом другим.']],
+          ['1. Дайте договорить', ['Не перебивайте, не спорьте и не объясняйтесь, пока человек говорит или пишет. Дослушайте до конца. Часто половина злости уходит, когда человек чувствует, что его услышали.']],
+          ['2. Покажите, что понимаете', ['Повторите своими словами, что услышали: «То есть заказ пришёл на два дня позже, а подарок был нужен сегодня — это правда обидно». Вы не признаёте вину, вы показываете, что понимаете ситуацию.']],
+          ['3. Извинитесь просто', ['Короткое искреннее «Мне жаль, что так вышло» работает лучше длинных оправданий. Избегайте «но», «по нашим правилам» и обвинений курьера, поставщика или самого клиента.']],
+          ['4. Предложите конкретное решение', ['Дайте один-два понятных варианта: заменить, переделать, вернуть часть денег, привезти сегодня. Скажите точно, что и когда будет: «Отправлю новый сегодня, он приедет до 18:00». Если нужно что-то проверить — назовите время ответа и ответьте раньше.']],
+          ['5. Сделайте чуть больше', ['Небольшой бонус — бесплатная доставка в следующий раз, скидка, записка от руки — показывает, что вам не всё равно. Это не обязательно дорого, главное — лично.']],
+          ['6. Уточните и сделайте вывод', ['Через день-два спросите, всё ли теперь хорошо. Потом запишите, что пошло не так, и измените одну вещь, чтобы это не повторилось: напоминание, чек-лист, понятнее текст на сайте.']],
+          ['Когда можно сказать «нет»', ['Если человек грубит или угрожает, сохраняйте спокойствие, вежливо обозначьте границу и при необходимости завершите разговор. Можно быть доброжелательным и всё равно отказать в несправедливых требованиях — предложите разумное и держитесь этого.']],
+          ['Как помогает Vaxo', ['В Workspace вставьте сообщение клиента и напишите, например, «Помоги спокойно ответить и предложить решение» — Vax предложит короткий дружелюбный ответ в вашем тоне, а вывод может превратить в чек-лист или готовый ответ на будущее. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Як заспокоїти незадоволеного клієнта й зберегти його', seo: 'Що робити з незадоволеним клієнтом: 6 простих кроків',
+        desc: 'Гнівне повідомлення чи скарга біля каси — це ще не кінець. Шість простих кроків, щоб заспокоїти клієнта, розв’язати проблему й часто зробити його постійним.',
+        body: [
+          ['Чому варто постаратися', ['Клієнт, який скаржиться, усе ще хоче мати з вами справу — справжня втрата ті, хто йде мовчки. Коли проблему розв’язують швидко й по-доброму, багато хто довіряє вам більше, ніж раніше, і розповідає про це іншим.']],
+          ['1. Дайте договорити', ['Не перебивайте, не сперечайтеся й не пояснюйтеся, поки людина говорить чи пише. Дослухайте до кінця. Часто половина злості минає, коли людина відчуває, що її почули.']],
+          ['2. Покажіть, що розумієте', ['Повторіть своїми словами, що почули: «Тобто замовлення прийшло на два дні пізніше, а подарунок був потрібен сьогодні — це справді прикро». Ви не визнаєте провину, ви показуєте, що розумієте ситуацію.']],
+          ['3. Перепросіть просто', ['Коротке щире «Мені шкода, що так сталося» працює краще за довгі виправдання. Уникайте «але», «за нашими правилами» й звинувачень кур’єра, постачальника чи самого клієнта.']],
+          ['4. Запропонуйте конкретне рішення', ['Дайте один-два зрозумілі варіанти: замінити, переробити, повернути частину грошей, привезти сьогодні. Скажіть точно, що й коли буде: «Надішлю новий сьогодні, він приїде до 18:00». Якщо треба щось перевірити — назвіть час відповіді й відповідайте раніше.']],
+          ['5. Зробіть трохи більше', ['Невеликий бонус — безкоштовна доставка наступного разу, знижка, записка від руки — показує, що вам не байдуже. Це не обов’язково дорого, головне — особисто.']],
+          ['6. Уточніть і зробіть висновок', ['За день-два спитайте, чи все тепер добре. Потім запишіть, що пішло не так, і змініть одну річ, щоб це не повторилося: нагадування, чек-лист, зрозуміліший текст на сайті.']],
+          ['Коли можна сказати «ні»', ['Якщо людина грубить чи погрожує, зберігайте спокій, ввічливо позначте межу й за потреби завершіть розмову. Можна бути доброзичливим і все одно відмовити в несправедливих вимогах — запропонуйте розумне й тримайтеся цього.']],
+          ['Як допомагає Vaxo', ['У Workspace вставте повідомлення клієнта й напишіть, наприклад, «Допоможи спокійно відповісти й запропонувати рішення» — Vax запропонує коротку дружню відповідь у вашому тоні, а висновок може перетворити на чек-лист чи готову відповідь на майбутнє. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'explain-your-business-in-one-sentence',
     date: '2026-12-09',
     t: {
