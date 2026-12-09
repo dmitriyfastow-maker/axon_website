@@ -14,6 +14,57 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'take-a-vacation-business-runs-without-you',
+    date: '2026-12-09',
+    t: {
+      en: {
+        title: 'How to take a real holiday while your business keeps running', seo: 'Small business owner vacation: a simple plan so the business runs without you for a week',
+        desc: 'Many owners have not had a week off in years because everything depends on them. A simple plan: what to write down, who decides what, how customers get answers and how to check in for five minutes a day.',
+        body: [
+          ['Why it feels impossible', ['When every question goes to you, a week away looks like a week of lost customers. In most small businesses, though, the same questions come up again and again. Write down the answers once, and most of the work can go on without you.']],
+          ['1. List what only you do (20 minutes)', ['For one normal week, note every task that came to you: orders, payments, supplier calls, customer questions, social posts. Mark each one: can wait a week, someone else can do it with a short note, or truly only you.']],
+          ['2. Write short notes for the rest (1 evening)', ['For each task someone else will take over, write five to seven steps on one page: what to do, where things are, what a good result looks like. Add the ten most common customer questions with ready answers.']],
+          ['3. Agree who decides what', ['Give a clear limit: for example, your stand-in can give refunds up to a set amount and move bookings, while anything bigger waits for you. Clear limits stop panicked calls on day two.']],
+          ['4. Tell customers in advance', ['A week before, update your opening hours on your website and maps profile if they change, and set an auto-reply that says who answers now and when. Finish or move big orders that fall in the holiday week.']],
+          ['5. Prepare payments and posts', ['Pay bills that are due while you are away, schedule social posts ahead of time and check that bookings and online orders work without you.']],
+          ['6. Check in for five minutes, not five hours', ['Agree on one short daily message from your stand-in: what happened, what is waiting for you. Read it once a day and answer only what is on your list of “only you” tasks.']],
+          ['After you come back', ['Ask what was hard and add the answers to your notes. Each holiday makes the next one easier — and the same notes help when you hire or grow.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Help me prepare my coffee shop for a week without me” — Vax will make the task list, step-by-step notes, answers to common questions and an auto-reply text. Its assistant can answer customers on your website while you are away. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Как уйти в настоящий отпуск, пока бизнес работает', seo: 'Отпуск владельца малого бизнеса: простой план, чтобы бизнес неделю работал без вас',
+        desc: 'Многие владельцы годами не отдыхали целую неделю, потому что всё держится на них. Простой план: что записать, кто что решает, как клиенты получат ответы и как проверять дела за пять минут в день.',
+        body: [
+          ['Почему это кажется невозможным', ['Когда каждый вопрос идёт к вам, неделя отдыха выглядит как неделя потерянных клиентов. Но в большинстве малых бизнесов одни и те же вопросы повторяются снова и снова. Запишите ответы один раз — и большая часть работы пойдёт без вас.']],
+          ['1. Выпишите, что делаете только вы (20 минут)', ['В течение обычной недели записывайте всё, что приходило к вам: заказы, оплаты, звонки поставщикам, вопросы клиентов, посты в соцсетях. Отметьте у каждого: может подождать неделю, может сделать другой по короткой записке или правда только вы.']],
+          ['2. Напишите короткие записки для остального (1 вечер)', ['Для каждой задачи, которую возьмёт другой человек, напишите пять–семь шагов на одной странице: что делать, где что лежит, как выглядит хороший результат. Добавьте десять самых частых вопросов клиентов с готовыми ответами.']],
+          ['3. Договоритесь, кто что решает', ['Дайте понятную границу: например, заместитель может вернуть деньги до определённой суммы и перенести запись, а всё крупнее ждёт вас. Понятные границы избавляют от панических звонков на второй день.']],
+          ['4. Предупредите клиентов заранее', ['За неделю обновите часы работы на сайте и в профиле на картах, если они меняются, и включите автоответ: кто сейчас отвечает и когда. Крупные заказы на неделю отпуска закройте или перенесите.']],
+          ['5. Подготовьте оплаты и посты', ['Оплатите счета, срок которых выпадает на отпуск, заранее запланируйте посты в соцсетях и проверьте, что запись и онлайн-заказы работают без вас.']],
+          ['6. Проверяйте дела пять минут, а не пять часов', ['Договоритесь об одном коротком сообщении в день от заместителя: что произошло и что ждёт вас. Читайте его раз в день и отвечайте только на то, что есть в списке «только я».']],
+          ['Когда вернётесь', ['Спросите, что было трудно, и допишите ответы в записки. Каждый отпуск делает следующий проще — а эти же записки пригодятся, когда будете нанимать людей и расти.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Помоги подготовить мою кофейню к неделе без меня» — Vax составит список задач, пошаговые записки, ответы на частые вопросы и текст автоответа. Его помощник может отвечать клиентам на вашем сайте, пока вас нет. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Як піти у справжню відпустку, поки бізнес працює', seo: 'Відпустка власника малого бізнесу: простий план, щоб бізнес тиждень працював без вас',
+        desc: 'Багато власників роками не відпочивали цілий тиждень, бо все тримається на них. Простий план: що записати, хто що вирішує, як клієнти отримають відповіді та як перевіряти справи за п’ять хвилин на день.',
+        body: [
+          ['Чому це здається неможливим', ['Коли кожне запитання йде до вас, тиждень відпочинку виглядає як тиждень утрачених клієнтів. Але в більшості малих бізнесів ті самі запитання повторюються знову й знову. Запишіть відповіді один раз — і більша частина роботи піде без вас.']],
+          ['1. Випишіть, що робите тільки ви (20 хвилин)', ['Протягом звичайного тижня записуйте все, що надходило до вас: замовлення, оплати, дзвінки постачальникам, запитання клієнтів, дописи в соцмережах. Позначте біля кожного: може почекати тиждень, може зробити інший за короткою запискою або справді тільки ви.']],
+          ['2. Напишіть короткі записки для решти (1 вечір)', ['Для кожного завдання, яке візьме інша людина, напишіть п’ять–сім кроків на одній сторінці: що робити, де що лежить, який вигляд має добрий результат. Додайте десять найчастіших запитань клієнтів із готовими відповідями.']],
+          ['3. Домовтеся, хто що вирішує', ['Дайте зрозумілу межу: наприклад, заступник може повернути гроші до певної суми й перенести запис, а все більше чекає на вас. Зрозумілі межі позбавляють панічних дзвінків на другий день.']],
+          ['4. Попередьте клієнтів заздалегідь', ['За тиждень оновіть години роботи на сайті та в профілі на картах, якщо вони змінюються, і ввімкніть автовідповідь: хто зараз відповідає і коли. Великі замовлення на тиждень відпустки закрийте або перенесіть.']],
+          ['5. Підготуйте оплати й дописи', ['Сплатіть рахунки, строк яких припадає на відпустку, заздалегідь заплануйте дописи в соцмережах і перевірте, що запис та онлайн-замовлення працюють без вас.']],
+          ['6. Перевіряйте справи п’ять хвилин, а не п’ять годин', ['Домовтеся про одне коротке повідомлення на день від заступника: що сталося і що чекає на вас. Читайте його раз на день і відповідайте лише на те, що є в списку «тільки я».']],
+          ['Коли повернетеся', ['Запитайте, що було складно, і допишіть відповіді в записки. Кожна відпустка робить наступну простішою — а ці самі записки знадобляться, коли наймати людей і зростати.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Допоможи підготувати мою кав’ярню до тижня без мене» — Vax складе список завдань, покрокові записки, відповіді на часті запитання й текст автовідповіді. Його помічник може відповідати клієнтам на вашому сайті, поки вас немає. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'short-video-for-business-phone-30-minutes',
     date: '2026-12-08',
     t: {
