@@ -167,7 +167,16 @@ async function csv(db: DB, year: number, full: boolean): Promise<Response> {
 export async function handleFinancePublic(db: DB, request: Request, ai?: AiBinding, notify?: Notify, secret?: string): Promise<Response> {
   const st = await settings(db);
   const code = request.headers.get('X-Fin-Code') || '';
-  if (!st.fin_code || !code || (await sha(code.trim())) !== st.fin_code) return json(401, { ok: false });
+  // 09.12 security audit (A3): the code had unlimited guesses. 10 wrong in 15 minutes from one network → wait; 30 wrong
+  // in 15 minutes from anywhere → wait too (login_fails, keys «fin:ip:<hash>» and «fin:all»).
+  const ipRaw = request.headers.get('CF-Connecting-IP') || '';
+  const ipKey = 'fin:ip:' + (await sha('vx-fin|' + ipRaw)).slice(0, 16);
+  const recent = async (k: string) => (await db.prepare(`SELECT COUNT(*) AS n FROM login_fails WHERE email = ? AND at > datetime('now', '-15 minutes')`).bind(k).first<{ n: number }>().catch(() => null))?.n ?? 0;
+  if ((await recent(ipKey)) >= 10 || (await recent('fin:all')) >= 30) return json(429, { ok: false, error: 'too_many' });
+  if (!st.fin_code || !code || (await sha(code.trim())) !== st.fin_code) {
+    if (code) await db.prepare("INSERT INTO login_fails (email) VALUES (?), ('fin:all')").bind(ipKey).run().catch(() => {});
+    return json(401, { ok: false });
+  }
   const url = new URL(request.url);
   // Paddle (international subscriptions): the FOP holder pastes the API key here once; we check it with Paddle and
   // keep it encrypted. It is never shown back, only "connected".

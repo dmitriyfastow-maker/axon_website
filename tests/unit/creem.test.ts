@@ -4,8 +4,8 @@ import { creemWebhook, handleCreemEvent, money, reconcile, signatureOk, type Cre
 
 function mk() {
   const raw = new DatabaseSync(':memory:');
-  raw.exec(`CREATE TABLE invoices (id INTEGER PRIMARY KEY, token TEXT, lead_id INTEGER); CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT);
-    INSERT INTO invoices VALUES (1, 'tok-abc', 10);`);
+  raw.exec(`CREATE TABLE invoices (id INTEGER PRIMARY KEY, token TEXT, lead_id INTEGER, amount REAL, currency TEXT); CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT);
+    INSERT INTO invoices VALUES (1, 'tok-abc', 10, 299, 'USD');`);
   const stmt = (sql: string, a: unknown[] = []): any => ({ bind: (...x: unknown[]) => stmt(sql, x), first: async () => raw.prepare(sql).get(...(a as never[])) ?? null, all: async () => ({ results: raw.prepare(sql).all(...(a as never[])) }), run: async () => { const r = raw.prepare(sql).run(...(a as never[])); return { meta: { changes: Number(r.changes) } }; } });
   const calls: string[] = [];
   const deps: CreemDeps = { settle: async (id) => { calls.push('settle:' + id); }, renewal: async (l, u) => { calls.push(`renewal:${l}:${u}`); }, clawback: async (l, r) => { calls.push(`clawback:${l}:${r}`); }, notify: async () => {} };
@@ -55,5 +55,15 @@ describe('Creem adapter (sandbox-ready, no real money)', () => {
     const r = await reconcile(db, new Date().toISOString().slice(0, 7));
     expect(r.orphanEvents).toHaveLength(1);
     expect((r.events as any[]).find((e) => e.type === 'checkout.completed').n).toBe(2);
+  });
+});
+
+import { amountMatches } from '../../worker/creem';
+describe('09.12 security audit: Creem amount check', () => {
+  it('settles only the invoiced amount and currency', () => {
+    expect(amountMatches({ amount: 299, currency: 'USD' }, { currency: 'USD', gross: 361.79, tax: 62.79 })).toBe(true);
+    expect(amountMatches({ amount: 299, currency: 'USD' }, { currency: 'USD', gross: 1, tax: 0 })).toBe(false);
+    expect(amountMatches({ amount: 299, currency: 'USD' }, { currency: 'EUR', gross: 299, tax: 0 })).toBe(false);
+    expect(amountMatches({ amount: null, currency: 'USD' }, { currency: 'USD', gross: 299, tax: 0 })).toBe(false);
   });
 });

@@ -156,6 +156,11 @@ export async function handleLive(env: Env, request: Request, wait: (p: Promise<u
   // Charging and the transcript of this call (saved into the open chat, so the conversation is not lost).
   let spentUsd = 0, pendingUnits = 0, closed = false;
   const t0 = Date.now();
+  // 09.12 security audit (B4): the volume left was checked only at connect, so several calls at once multiplied it. One
+  // live call per account: a new call takes over, and the older one ends at its next charge (settings live_on_<id>).
+  const liveKey = 'live_on_' + me.id, liveTok = crypto.randomUUID();
+  await db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value').bind(liveKey, liveTok).run().catch(() => {});
+  const stillMine = async () => (await db.prepare('SELECT value FROM settings WHERE key = ?').bind(liveKey).first<{ value: string }>().catch(() => null))?.value === liveTok;
   let heard = '', said = '';
   let owns = chat ? !!(await db.prepare('SELECT 1 AS x FROM ws_chats WHERE id = ? AND client_id = ?').bind(chat, me.id).first().catch(() => null)) : false;
   const flushTurn = async () => {
@@ -171,7 +176,10 @@ export async function handleLive(env: Env, request: Request, wait: (p: Promise<u
     spentUsd += usd;
     if (plan === 'start' || tester) return;
     pendingUnits += usd * 100;
-    if (pendingUnits >= 1) { const u = Math.round(pendingUnits * 10) / 10; pendingUnits = 0; left -= u; await spendWork(db, me.id, u).catch(() => {}); }
+    if (pendingUnits >= 1) {
+      const u = Math.round(pendingUnits * 10) / 10; pendingUnits = 0; left -= u; await spendWork(db, me.id, u).catch(() => {});
+      if (!(await stillMine())) { try { server.send(JSON.stringify({ vaxo: { error: 'replaced' } })); } catch { /* gone */ } await end('replaced'); }
+    }
   };
   const end = async (why: string) => {
     if (closed) return; closed = true;

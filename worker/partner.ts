@@ -167,7 +167,16 @@ export async function handlePartnerApi(db: DB, request: Request, path: string, n
       .prepare('SELECT id, pass_hash, salt FROM partners WHERE email = ?')
       .bind(email)
       .first<{ id: number; pass_hash: string; salt: string }>();
-    if (!p || !sameString(await hashPassword(password, p.salt), p.pass_hash)) return json(401, { ok: false });
+    // 09.12 security audit (A2): no limit on guesses before. Same rule as the client cabinet: 8 wrong in 15 minutes per
+    // e-mail (key «partner:<email>» in login_fails) → wait; the counter clears on success.
+    const key = 'partner:' + email;
+    const fails = await db.prepare(`SELECT COUNT(*) AS n FROM login_fails WHERE email = ? AND at > datetime('now', '-15 minutes')`).bind(key).first<{ n: number }>().catch(() => null);
+    if ((fails?.n ?? 0) >= 8) return json(429, { ok: false, error: 'too_many' });
+    if (!p || !sameString(await hashPassword(password, p.salt), p.pass_hash)) {
+      await db.prepare('INSERT INTO login_fails (email) VALUES (?)').bind(key).run().catch(() => {});
+      return json(401, { ok: false });
+    }
+    await db.prepare('DELETE FROM login_fails WHERE email = ?').bind(key).run().catch(() => {});
     return startSession(db, p.id);
   }
 

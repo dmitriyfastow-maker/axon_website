@@ -130,12 +130,14 @@ export async function handleTts(db: DB, request: Request, adminToken: string | u
   }
   // 20.11: guests on the home page get a few live phrases a day (the «wow» before sign-up); after that the browser speaks.
   const quota = async () => {
-    if (signedIn || (ck && OPEN_SET.has(text.toLowerCase()))) return true;
+    if (ck && OPEN_SET.has(text.toLowerCase())) return true;
     const ip = request.headers.get('CF-Connecting-IP') || 'local';
     const h = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('vaxo-tts:' + ip)))).slice(0, 8).map((x) => x.toString(16).padStart(2, '0')).join('');
-    const k = `tts_g_${new Date().toISOString().slice(0, 10)}_${h}`;
+    // 09.12 security audit (B3): signed-in accounts had no ceiling at all (a free account could loop paid Gemini voice).
+    // Now 300 phrases a day per network for signed-in people (a long voice conversation is ~100 an hour), 12 for guests.
+    const k = `tts_${signedIn ? 's' : 'g'}_${new Date().toISOString().slice(0, 10)}_${h}`;
     const n = Number((await db.prepare('SELECT value FROM settings WHERE key = ?').bind(k).first<{ value: string }>().catch(() => null))?.value || 0);
-    if (n >= 12) return false;
+    if (n >= (signedIn ? 300 : 12)) return false;
     await db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(k, String(n + 1)).run().catch(() => {});
     return true;
   };

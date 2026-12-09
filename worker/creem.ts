@@ -46,6 +46,13 @@ export function money(o: Record<string, any> = {}) {
   return { currency: String(ord.currency || o.currency || 'USD').toUpperCase(), gross, tax, fee, net: Math.round((gross - tax - fee) * 100) / 100 };
 }
 
+/** The paid money (without tax) matches our invoice: same currency, within 1% or $0.02. */
+export function amountMatches(inv: { amount: number | null; currency: string | null }, m: { currency: string; gross: number; tax: number }) {
+  if (inv.amount == null) return false;
+  if ((inv.currency || 'USD').toUpperCase() !== m.currency) return false;
+  return Math.abs(m.gross - m.tax - inv.amount) <= Math.max(0.02, inv.amount * 0.01);
+}
+
 export async function handleCreemEvent(db: DB, evt: CreemEvent, deps: CreemDeps): Promise<{ ok: boolean; duplicate?: boolean; action: string }> {
   await ensure(db);
   if (!evt?.id || !evt.eventType) return { ok: false, action: 'bad_event' };
@@ -55,7 +62,7 @@ export async function handleCreemEvent(db: DB, evt: CreemEvent, deps: CreemDeps)
   const m = money(o);
   const token = String(o.request_id || o.metadata?.invoice_token || o.checkout?.request_id || '');
   const subId = String(o.subscription?.id || (o.object === 'subscription' ? o.id : '') || '');
-  const inv = token ? await db.prepare('SELECT id, lead_id FROM invoices WHERE token = ?').bind(token).first<{ id: number; lead_id: number | null }>().catch(() => null) : null;
+  const inv = token ? await db.prepare('SELECT id, lead_id, amount, currency FROM invoices WHERE token = ?').bind(token).first<{ id: number; lead_id: number | null; amount: number | null; currency: string | null }>().catch(() => null) : null;
   let leadId = inv?.lead_id ?? null;
   if (!leadId && subId) leadId = Number((await db.prepare('SELECT value FROM settings WHERE key = ?').bind('creem_sub_' + subId).first<{ value: string }>().catch(() => null))?.value) || null;
   // Claim the event id first (the PRIMARY KEY makes a parallel retry fail here), then act.
@@ -65,6 +72,9 @@ export async function handleCreemEvent(db: DB, evt: CreemEvent, deps: CreemDeps)
   let action = 'logged';
   switch (evt.eventType) {
     case 'checkout.completed':
+      // 09.12 security audit: the invoice was marked paid whatever the amount. Now the money without tax must match our
+      // invoice (same currency, within 1% or 2 cents); anything else waits for the owner instead of opening a plan.
+      if (inv && !amountMatches(inv, m)) { await deps.notify(`⚠️ Creem: сумма ${m.gross - m.tax} ${m.currency} не совпадает со счётом #${inv.id} (${inv.amount} ${inv.currency || 'USD'}). Счёт НЕ отмечен оплаченным — проверить вручную.`); action = 'amount_mismatch'; break; }
       if (inv) { await deps.settle(inv.id); action = 'settled'; }
       if (subId && leadId) await db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind('creem_sub_' + subId, String(leadId)).run();
       if (!inv) { await deps.notify(`⚠️ Creem: оплата ${m.gross} ${m.currency} без нашего счёта (${token || 'нет токена'}). Проверить вручную.`); action = 'unmatched'; }
