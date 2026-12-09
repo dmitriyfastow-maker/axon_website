@@ -40,7 +40,8 @@ if(!d.name&&/name|имя|ім/.test(n))d.name=v;else if(!d.contact&&(el.type==='
 if(!d.contact&&!m.length)return;d.t='lead';d.m=m.join('\\n').slice(0,2000);send(d)},true);${chatName ? chatWidget(chatName) : ''}})();`;
 }
 
-/** AI consultant on the client's site (Decision 47): a visible avatar with "AI consultant · online", a greeting bubble a
+/** 10.12: the greeting bubble hides itself after 12 s and as soon as a visitor starts filling a form (it covered «Book» on phones).
+ *  AI consultant on the client's site (Decision 47): a visible avatar with "AI consultant · online", a greeting bubble a
  *  few seconds after the page opens (once per visit), quick questions in one tap, the page's accent colour. Shadow DOM
  *  keeps the site's styles apart. */
 function chatWidget(name: string) {
@@ -74,7 +75,7 @@ function open(){t.hidden=true;p.hidden=false;r.querySelector('.w').style.display
 function close(){p.hidden=true;r.querySelector('.w').style.display=''}
 r.querySelector('.b').onclick=open;r.querySelector('.hd button').onclick=close;t.onclick=function(e){if(e.target.tagName==='I'){t.hidden=true;try{sessionStorage.setItem('vx_tz','1')}catch(_){}return}open()};
 f.onsubmit=function(e){e.preventDefault();var x=i.value.trim();i.value='';send(x)};
-var seen;try{seen=sessionStorage.getItem('vx_tz')}catch(_){}if(!seen)setTimeout(function(){if(p.hidden){t.hidden=false;try{sessionStorage.setItem('vx_tz','1')}catch(_){}}},3500)}
+var seen;try{seen=sessionStorage.getItem('vx_tz')}catch(_){}if(!seen)setTimeout(function(){if(p.hidden){t.hidden=false;try{sessionStorage.setItem('vx_tz','1')}catch(_){}setTimeout(function(){t.hidden=true},12000)}},3500);document.addEventListener('focusin',function(){t.hidden=true})}
 if(document.body)chat();else addEventListener('DOMContentLoaded',chat);`;
 }
 

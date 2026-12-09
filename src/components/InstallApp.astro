@@ -60,6 +60,8 @@ const T = {
   /* 05.12: on a computer that spot covered «New chat» and Search in the sidebar — there it waits in the free lower-right corner */
   @media (min-width: 761px) { :global(body:has([data-ws])) .vx-install { top: auto; bottom: 96px; left: auto; right: 16px; } }
   .vx-install[hidden] { display: none; }
+  /* 10.12: on a phone the Canvas covers the screen and the banner sat on its buttons — wait until the Canvas is closed */
+  @media (max-width: 760px) { :global(body:has([data-canvas]:not([hidden]))) .vx-install { display: none; } }
   .vx-i-btn { background: var(--acc); color: var(--dark-ink, #111); border: 0; border-radius: 12px; font-weight: 700; padding: 10px 14px; cursor: pointer; min-height: 40px; }
   .vx-i-ios { font-size: 14px; line-height: 1.3; }
   .vx-i-x { background: transparent; border: 0; color: var(--mut); font-size: 22px; line-height: 1; cursor: pointer; width: 36px; height: 36px; }

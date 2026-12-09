@@ -719,7 +719,8 @@ export function openVoiceMode(lang: string, ask: Ask, vaxImg = '/mascot/vax-happ
       talkPeak = talkPeak ? talkPeak * 0.7 + peak * 0.3 : peak;
       handle(said);
     };
-    r.start(250);
+    // 10.12: a microphone that gives no usable sound (blocked device, busy by another app) — say so instead of an uncaught error
+    try { r.start(250); } catch { rec = null; set('paused'); tip.textContent = t.mic; }
   }
 
   cv.onclick = () => {

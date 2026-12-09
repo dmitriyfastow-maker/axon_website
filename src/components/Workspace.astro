@@ -1418,7 +1418,14 @@ const ico = {
   } as Record<string, any>)[lang];
   const saveBlob = (blob: Blob, name: string) => { const a = el('a') as HTMLAnchorElement; a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
   const fileName = (t: string) => (t || 'Vaxo').replace(/[^\p{L}\p{N} -]+/gu, '').trim().slice(0, 60) || 'Vaxo';
-  const loadJs = (src: string, g: string) => ((window as any)[g] ? Promise.resolve(true) : new Promise<boolean>((ok) => { const sc = document.createElement('script'); sc.src = src; sc.onload = () => ok(true); sc.onerror = () => ok(false); document.head.append(sc); }));
+  // 10.12: outside libraries are pinned by hash (SRI) — a changed file on the CDN is refused instead of running in the workspace.
+  const SRI: Record<string, string> = {
+    'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js': 'sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw',
+    'https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js': 'sha384-4xaIisuLEy2lo2HkB2C4rEf7v8jbTb2kuogX6TkuEt9feTWKBSFSOzsqNNbV+sKh',
+    'https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js': 'sha384-Cck14aA9cifjYolcnjebXRfWGkz5ltHMBiG4px/j8GS+xQcb7OhNQWZYyWjQ+UwQ',
+  };
+  const pin = (sc: HTMLScriptElement, src: string) => { sc.src = src; if (SRI[src]) { sc.integrity = SRI[src]; sc.crossOrigin = 'anonymous'; } };
+  const loadJs = (src: string, g: string) => ((window as any)[g] ? Promise.resolve(true) : new Promise<boolean>((ok) => { const sc = document.createElement('script'); pin(sc, src); sc.onload = () => ok(true); sc.onerror = () => ok(false); document.head.append(sc); }));
   // Undo (18.11): every change to a site or a document keeps the previous version; one click brings any of them back.
   const VT = ({ ru: { h: 'История', t: 'Вернуть версию', none: 'Пока нет прошлых версий — они появятся после первого изменения.', back: '↶ Вернуть', ok: 'Версия возвращена', fail: 'Не получилось вернуть' }, ua: { h: 'Історія', t: 'Повернути версію', none: 'Поки немає минулих версій — вони з’являться після першої зміни.', back: '↶ Повернути', ok: 'Версію повернуто', fail: 'Не вдалося повернути' }, en: { h: 'History', t: 'Bring back a version', none: 'No earlier versions yet — they appear after the first change.', back: '↶ Restore', ok: 'Version restored', fail: 'Could not restore' } } as Record<string, Record<string, string>>)[lang] || {};
   async function histMenu(anchor: HTMLElement, kind: 'doc' | 'site', ref: string, apply: (data: string) => void) {
@@ -1645,7 +1652,7 @@ const ico = {
     const pdf = btn('sec', 'PDF', () => { const w = window.open('', '_blank'); if (!w) return; w.document.write(docHtml()); w.document.close(); w.focus(); setTimeout(() => w.print(), 400); });
     const deck = btn('sec', ({ ru: 'Презентация', ua: 'Презентація' } as R)[lang] || 'Slides', async () => {
       const w = window as any;
-      if (!w.PptxGenJS) await new Promise<void>((ok, bad) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js'; sc.onload = () => ok(); sc.onerror = () => bad(); document.head.append(sc); }).catch(() => null);
+      if (!w.PptxGenJS) await new Promise<void>((ok, bad) => { const sc = document.createElement('script'); pin(sc, 'https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js'); sc.onload = () => ok(); sc.onerror = () => bad(); document.head.append(sc); }).catch(() => null);
       if (!w.PptxGenJS) return;
       const p = new w.PptxGenJS(); p.layout = 'LAYOUT_WIDE';
       const t0 = p.addSlide(); t0.background = { color: '16161A' };

@@ -45,7 +45,7 @@ button,input{font:inherit;color:inherit}
 .lab{position:absolute;left:50%;top:32px;transform:translateX(-50%);white-space:nowrap;background:#fff;color:#1d1d1f;font:600 11.5px Inter,sans-serif;padding:2px 7px;border-radius:7px;box-shadow:0 1px 4px #0003;pointer-events:none;max-width:180px;overflow:hidden;text-overflow:ellipsis}
 .alab{background:#ffffffe6;color:#1d1d1f;font:600 12px Inter,sans-serif;padding:3px 8px;border-radius:8px;box-shadow:0 1px 4px #0003;pointer-events:none}
 .maplibregl-ctrl-attrib.maplibregl-compact{font-size:10px}
-@media (max-width:760px){#w{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}#side{order:2;border-right:0;border-top:1px solid #e7e5df;max-height:46%}
+@media (max-width:760px){#w{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}#side{order:2;border-right:0;border-top:1px solid #e7e5df;max-height:44vh;overflow-y:auto}#m{min-height:50vh}
  #list{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:8px 10px 12px;flex:none}.card{flex:0 0 78%;background:#fff;border-color:#ecebe6}.leg{display:none}#hd{display:none}}
 /* inside a chat message: the map fills the frame, the places float over its bottom like a carousel */
 body.inline #w{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
