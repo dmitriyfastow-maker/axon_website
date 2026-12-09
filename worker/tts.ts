@@ -149,6 +149,8 @@ export async function handleTts(db: DB, request: Request, adminToken: string | u
   const [qok, key, gm] = await Promise.all([quota(), geminiKey(db, adminToken, envKey), mode()]);
   if (!qok) return new Response(null, { status: 429 });
   if (!key) return new Response(null, { status: 501 });
+  // 10.12: platform day cap reached → no paid voice today; the browser voice takes over (same as no key)
+  if (!(await (await import('./gate.js')).dayRoom(db).catch(() => true))) return new Response(null, { status: 501 });
   // Owner rule 01.12.2026: client texts never go to the Gemini FREE tier (Google may use free-tier data). Until the daily
   // reading shows a paid tier (ai_balance.mode = prepaid/postpaid), the browser speaks (501 = the client's own fallback).
   if (gm !== 'prepaid' && gm !== 'postpaid') return new Response(null, { status: 501 });

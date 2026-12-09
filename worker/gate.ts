@@ -107,14 +107,38 @@ export async function reserve(db: DB, a: Ask): Promise<Hold | null> {
   const pb = await num(db, 'ai_month_budget_usd', 1e9);
   const r = await db.prepare(`WITH me AS (SELECT COALESCE(SUM(CASE WHEN status = 'held' THEN est ELSE usd END), 0) AS u FROM ledger WHERE client_id = ?1 AND COALESCE(per, month) = ?8 AND payer = 'user' AND status IN ('held', 'charged')),
       plat AS (SELECT COALESCE(SUM(CASE WHEN status = 'held' THEN est ELSE usd END), 0) AS u FROM ledger WHERE month = ?2 AND status IN ('held', 'charged')),
-      cap AS (SELECT COALESCE(SUM(g), 0) AS c FROM allot WHERE COALESCE(end, '9999') > strftime('%Y-%m-%dT%H:%M:%fZ', 'now') AND (month = ?2 OR month LIKE 'P%'))
+      cap AS (SELECT COALESCE(SUM(g), 0) AS c FROM allot WHERE COALESCE(end, '9999') > strftime('%Y-%m-%dT%H:%M:%fZ', 'now') AND (month = ?2 OR month LIKE 'P%')),
+      day AS (SELECT COALESCE(SUM(CASE WHEN status = 'held' THEN est ELSE usd END), 0) AS u FROM ledger WHERE at >= date('now') AND status IN ('held', 'charged'))
     INSERT INTO ledger (month, client_id, provider, op, grp, est, status, payer, per)
-    SELECT ?2, ?1, ?3, ?4, ?5, ?6, 'held', ?7, ?8 FROM me, plat, cap
+    SELECT ?2, ?1, ?3, ?4, ?5, ?6, 'held', ?7, ?8 FROM me, plat, cap, day
     WHERE plat.u + ?6 <= ?10
+      AND day.u + ?6 <= ?12
       AND ((?7 = 'platform' AND plat.u + ?6 <= cap.c + ?11)
         OR (?7 != 'platform' AND me.u + ?6 <= ?9))
-    RETURNING id`).bind(a.client, m, a.provider, a.op.slice(0, 60), a.grp ?? null, a.est, payer, per, Math.min(a.abs, a.g), pb, await num(db, 'ai_platform_reserve_usd', 5)).first<{ id: number }>();
+    RETURNING id`).bind(a.client, m, a.provider, a.op.slice(0, 60), a.grp ?? null, a.est, payer, per, Math.min(a.abs, a.g), pb, await num(db, 'ai_platform_reserve_usd', 5), await dayCap(db)).first<{ id: number }>();
+  if (!r) await capCheck(db, a.est).catch(() => false);
   return r ? { id: r.id, est: a.est } : null;
+}
+
+// -- Platform day cap (10.12.2026, owner directive) --
+/** All paid AI of the whole platform in one UTC day (every provider, every payer, holds included) stays within
+ *  `ai_day_cap_usd`. Pre-launch default $5. It is checked inside the same atomic INSERT as the personal limits, so parallel
+ *  requests and background jobs cannot pass it together. Nothing raises it automatically: only the owner, in HQ. */
+export const DAY_CAP_DEFAULT = 5;
+export const dayCap = (db: DB) => num(db, 'ai_day_cap_usd', DAY_CAP_DEFAULT);
+export async function daySpent(db: DB) {
+  await ensure(db);
+  return (await db.prepare(`SELECT COALESCE(SUM(CASE WHEN status = 'held' THEN est ELSE usd END), 0) AS u FROM ledger WHERE at >= date('now') AND status IN ('held', 'charged')`).first<{ u: number }>())?.u ?? 0;
+}
+/** True while one more call of `est` USD still fits under today's cap (for paths that are charged after the fact). */
+export async function dayRoom(db: DB, est = 0) { return (await daySpent(db)) + est <= (await dayCap(db)); }
+/** A refused reservation: if the day cap is the reason, open one HQ problem (the hourly monitor sends it to Telegram). */
+export async function capCheck(db: DB, est = 0) {
+  const u = await daySpent(db), c = await dayCap(db);
+  if (u + est <= c) return false;
+  const { raise } = await import('./monitor.js');
+  await raise(db, 'ai_day_cap', 'critical', `Дневной потолок ИИ $${c} достигнут ($${u.toFixed(2)} за сегодня, UTC). Платные модели остановлены до 00:00 UTC, клиенты получают ответы бесплатных моделей.`, 'Если это реальные клиенты, а не ошибка: поднять ai_day_cap_usd в Штабе, только по финрасчёту.', 'platform').catch(() => {});
+  return true;
 }
 
 /** A cost that is already known and was not gated in advance (e.g. a platform voice phrase): written as charged. */

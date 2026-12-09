@@ -102,6 +102,8 @@ export async function handleLive(env: Env, request: Request, wait: (p: Promise<u
   // 09.12 security audit (B1): an unpaid plan (trial) is the Free plan here too, as in the workspace chat.
   const plan = alw && !alw.trial ? alw.plan : 'start';
   const tester = /^test-[a-z]+@vaxogroup\.com$/.test(String(me.email || ''));
+  // 10.12: platform day cap — no new paid live call once today's AI budget is used up (testers included)
+  if (!(await (await import('./gate.js')).dayRoom(db).catch(() => true))) { await (await import('./gate.js')).capCheck(db).catch(() => false); return fail('day_cap', {}); }
   const month = new Date().toISOString().slice(0, 7), freeKey = `live_free_${me.id}_${month}`;
   // the network and the device the free minutes are shared with (hashed, never stored as an address)
   const hash8 = async (v: string) => v ? Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('vx-live|' + v)))).slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('') : '';
@@ -174,6 +176,12 @@ export async function handleLive(env: Env, request: Request, wait: (p: Promise<u
   };
   const charge = async (usd: number) => {
     spentUsd += usd;
+    // 10.12: every live-voice cost goes to the ledger (it was invisible to reconciliation and to the day cap)
+    if (usd > 0) {
+      const g = await import('./gate.js');
+      await g.record(db, { client: me.id, provider: 'gemini', op: 'live voice', usd, payer: plan === 'start' || tester ? 'platform' : 'user' }).catch(() => {});
+      if (!(await g.dayRoom(db).catch(() => true))) { await g.capCheck(db).catch(() => false); try { server.send(JSON.stringify({ vaxo: { error: 'day_cap' } })); } catch { /* gone */ } await end('day_cap'); return; }
+    }
     if (plan === 'start' || tester) return;
     pendingUnits += usd * 100;
     if (pendingUnits >= 1) {

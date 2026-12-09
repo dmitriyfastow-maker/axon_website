@@ -129,6 +129,8 @@ export async function monitor(db: DB, notify: (t: string) => Promise<void>, now 
 
   // 1. lost reservations of dead workers → charged to the platform (safe, automatic repair)
   await sweepHolds(db).catch(() => {});
+  // 10.12: a new UTC day reopens paid AI — close the day-cap problem once today is back under the cap
+  if (await (await import('./gate.js')).dayRoom(db).catch(() => false)) await resolve(db, 'ai_day_cap').catch(() => {});
 
   // 2. spending spikes (whole platform and single clients)
   const today = await num(`SELECT COALESCE(SUM(usd), 0) AS v FROM ledger WHERE status = 'charged' AND at >= date('now')`);

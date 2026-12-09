@@ -1,7 +1,7 @@
 // The money gate against a real SQLite engine (node:sqlite) behind a tiny D1-shaped adapter: the same SQL that runs on D1.
 import { describe, expect, it, beforeEach } from 'vitest';
 import { DatabaseSync } from 'node:sqlite';
-import { allotFor, claudeCeiling, econMax, fluxUsd, poolState, release, reserve, settle, sweepHolds, toPlatform } from '../../worker/gate';
+import { capCheck, dayCap, dayRoom, allotFor, claudeCeiling, econMax, fluxUsd, poolState, release, reserve, settle, sweepHolds, toPlatform } from '../../worker/gate';
 
 function d1() {
   const db = new DatabaseSync(':memory:');
@@ -32,7 +32,8 @@ describe('econMax: what one subscription can really pay for', () => {
 
 describe('reserve / settle / release', () => {
   let db: ReturnType<typeof d1>;
-  beforeEach(() => { db = d1(); });
+  // personal limits are tested here; the platform day cap (10.12) is a separate layer, tested below
+  beforeEach(() => { db = d1(); db.raw.exec(`INSERT INTO settings (key, value) VALUES ('ai_day_cap_usd', '1000000')`); });
   const ask = (client: number, est: number, abs: number, g: number, payer?: 'platform') => ({ client, provider: 'anthropic', op: 'test', est, abs, g, payer, grp: 'g' + client });
 
   it('never lets one person past the absolute limit, even with many parallel calls', async () => {
@@ -125,5 +126,38 @@ describe('record: a known platform cost goes to the ledger', () => {
     await record(db as never, { provider: 'gemini', op: 'tts', usd: 0.0012 });
     const st = await poolState(db as never);
     expect(st.spentPlatform).toBeCloseTo(0.0012, 6); expect(st.spentUser).toBe(0);
+  });
+});
+
+describe('platform day cap ai_day_cap_usd (10.12)', () => {
+  const ask = (client: number, est: number, payer?: 'platform') => ({ client, provider: 'anthropic', op: 'test', est, abs: 1000, g: 1000, payer, grp: 'g' + client });
+  it('defaults to $5 when not set', async () => { const db = d1(); expect(await dayCap(db as never)).toBe(5); });
+  it('20 parallel $1 calls from different people and the platform: exactly 5 pass', async () => {
+    const db = d1();
+    const holds = await Promise.all(Array.from({ length: 20 }, (_, i) => reserve(db as never, ask(i + 1, 1, i % 3 === 0 ? 'platform' : undefined))));
+    expect(holds.filter(Boolean).length).toBe(5);
+    expect(await dayRoom(db as never, 0.01)).toBe(false);
+  });
+  it('a refused call opens one critical HQ event (Telegram via the monitor), not one per call', async () => {
+    const db = d1();
+    for (let i = 0; i < 8; i++) await reserve(db as never, ask(1, 1));
+    const ev = db.raw.prepare(`SELECT COUNT(*) AS n, MAX(sev) AS sev FROM fin_events WHERE key = 'ai_day_cap' AND resolved IS NULL`).get() as { n: number; sev: string };
+    expect(ev.n).toBe(1); expect(ev.sev).toBe('critical');
+  });
+  it('costs written after the fact (voice, probes) count too', async () => {
+    const db = d1();
+    const { record } = await import('../../worker/gate');
+    await record(db as never, { provider: 'gemini', op: 'live voice', usd: 4.5 });
+    expect(await reserve(db as never, ask(1, 1))).toBeNull();
+    expect(await reserve(db as never, ask(1, 0.4))).not.toBeNull();
+  });
+  it('yesterday does not count; the owner can change the cap', async () => {
+    const db = d1();
+    await reserve(db as never, ask(1, 4));
+    db.raw.exec(`UPDATE ledger SET at = datetime('now', '-1 day')`);
+    expect(await reserve(db as never, ask(1, 4))).not.toBeNull();
+    db.raw.exec(`INSERT INTO settings (key, value) VALUES ('ai_day_cap_usd', '20') ON CONFLICT(key) DO UPDATE SET value = excluded.value`);
+    expect(await reserve(db as never, ask(2, 10))).not.toBeNull();
+    expect(await capCheck(db as never, 0)).toBe(false);
   });
 });

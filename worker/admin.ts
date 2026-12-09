@@ -235,6 +235,15 @@ export async function handleAdminApi(db: DB, request: Request, token: string | u
     const bc = (await request.clone().json().catch(() => ({}))) as Record<string, unknown>;
     if (typeof bc.vax_lessons === 'string') await db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value').bind('vax_lessons', bc.vax_lessons.slice(0, 3000)).run();
     if (typeof bc.friend_codes === 'string') await db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value').bind('friend_codes', bc.friend_codes.toUpperCase().replace(/[^A-Z0-9_,-]/g, '').slice(0, 200)).run();
+    if (bc.ai_day_cap_usd !== undefined) {
+      // 10.12: the owner changes the platform day cap by hand; every change is logged as an HQ event
+      const v = Number(bc.ai_day_cap_usd);
+      if (!(v > 0 && v <= 1000)) return json(400, { ok: false, error: 'ai_day_cap_usd: 0 < x <= 1000' });
+      await db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value').bind('ai_day_cap_usd', String(v)).run();
+      const mon = await import('./monitor.js');
+      await mon.raise(db, 'ai_day_cap_set_' + Date.now(), 'info', `Дневной потолок ИИ изменён вручную: $${v}`, undefined, 'platform').catch(() => {});
+      await mon.resolve(db, 'ai_day_cap').catch(() => {});
+    }
     const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     for (const k of ['auto_publish', 'auto_approve', 'auto_qc', 'digest', 'ai_manager', 'email_replies', 'price_owner', 'vax_learn']) {
       if (b[k] !== undefined) await db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value').bind(k, b[k] ? '1' : '0').run();

@@ -57,15 +57,39 @@ async function aes(secret: string) {
   const raw = await crypto.subtle.digest('SHA-256', enc.encode('vaxo-sitepay:' + secret));
   return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
 }
-export async function seal(secret: string, text: string) {
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aes(secret), enc.encode(text)));
-  return btoa(String.fromCharCode(...iv, ...c));
-}
-export async function open(secret: string, blob: string) {
+/** 10.12.2026 (security X10): stored provider keys are sealed with a separate Cloudflare secret SEAL_KEY, not with the
+ *  owner's sign-in token, so a leaked ADMIN_TOKEN no longer decrypts them. The worker entry calls setSealKey(env.SEAL_KEY).
+ *  Old blobs sealed with ADMIN_TOKEN still open (fallback) and the hourly monitor re-seals them (resealAll). Without
+ *  SEAL_KEY everything works exactly as before. Never delete SEAL_KEY: blobs sealed with it would have to be re-entered. */
+let SEAL_KEY: string | undefined;
+export const setSealKey = (k?: string) => { SEAL_KEY = k && k.length >= 32 ? k : undefined; };
+export const hasSealKey = () => !!SEAL_KEY;
+async function openWith(secret: string, blob: string) {
   const all = Uint8Array.from(atob(blob), (c) => c.charCodeAt(0));
   const p = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.slice(0, 12) }, await aes(secret), all.slice(12));
   return new TextDecoder().decode(p);
+}
+export async function seal(secret: string, text: string) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aes(SEAL_KEY ?? secret), enc.encode(text)));
+  return btoa(String.fromCharCode(...iv, ...c));
+}
+export async function open(secret: string, blob: string) {
+  if (SEAL_KEY) { try { return await openWith(SEAL_KEY, blob); } catch { /* an old blob: sealed with the sign-in token */ } }
+  return openWith(secret, blob);
+}
+/** Re-seals blobs that still open only with the old secret. Returns how many were moved to SEAL_KEY. */
+export async function resealAll(db: DB, oldSecret: string | undefined): Promise<number> {
+  if (!SEAL_KEY || !oldSecret) return 0;
+  const rows = ((await db.prepare(`SELECT key, value FROM settings WHERE key IN ('anthropic_key', 'anthropic_key_test', 'gemini_key') OR key LIKE 'sitepay_%'`).all<{ key: string; value: string }>().catch(() => ({ results: [] }))).results || []);
+  let n = 0;
+  for (const r of rows) {
+    try { await openWith(SEAL_KEY, r.value); continue; } catch { /* not yet */ }
+    let text: string; try { text = await openWith(oldSecret, r.value); } catch { continue; }
+    await db.prepare('UPDATE settings SET value = ? WHERE key = ? AND value = ?').bind(await seal(SEAL_KEY, text), r.key, r.value).run();
+    n++;
+  }
+  return n;
 }
 
 /* ---------- storage (settings table: no migration needed) ---------- */

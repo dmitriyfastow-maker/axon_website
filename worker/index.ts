@@ -18,7 +18,7 @@ import { configureTelegram, ensureWebhook, handleTelegram } from './telegram.js'
 import { handleCollab } from './collab.js';
 import { claudeHealth, configureRouter } from './router.js';
 import { autopaySweep, autopayToggle } from './autopay.js';
-import { open as openSealed } from './sitepay.js';
+import { open as openSealed, resealAll, setSealKey } from './sitepay.js';
 // The Claude key: a Worker secret, or the one the FOP holder pasted in /fin/ (stored encrypted), read once per isolate.
 let pastedKey: string | null | undefined;
 async function routerKey(env: { ANTHROPIC_API_KEY?: string; ADMIN_TOKEN?: string; LEADS?: unknown }) {
@@ -73,6 +73,7 @@ interface Env extends LeadEnv, CabinetEnv {
   ASSETS: { fetch(request: Request): Promise<Response> };
   LEADS?: DB;
   ADMIN_TOKEN?: string;
+  SEAL_KEY?: string;
   AI?: AiBinding;
   FILES?: KV;
   MONO_ACQ_TOKEN?: string;
@@ -88,6 +89,7 @@ const json = (status: number, body: unknown) =>
 const JOB_NAME = /=>\s*([a-zA-Z]+)\(/;
 export default {
   async fetch(request: Request, env: Env, ctx?: { waitUntil(p: Promise<unknown>): void }): Promise<Response> {
+    setSealKey(env.SEAL_KEY);
     const url = new URL(request.url);
     // Decision 42: the zone-wide route also brings clients' own domains and any other name on the zone. Our two names
     // go on as usual; a client's domain gets its page; anything else passes straight through to where it pointed before.
@@ -244,6 +246,7 @@ export default {
     // Live mode (07.12): real-time voice + camera through Gemini Live, proxied so the key stays here (worker/live.ts).
     // Maps (08.12): addresses for map pages — cached in geo_cache, Photon → Nominatim on the server; open to the sandboxed
     // map frames (origin «null»), at most 40 addresses a call.
+    if (url.pathname === '/api/csp' && env.LEADS) return (await import('./csp.js')).handleCsp(env.LEADS, request);
     if (url.pathname === '/api/geo' && env.LEADS) {
       const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
       if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
@@ -488,6 +491,8 @@ export default {
   },
   // Hourly: overdue leads go back to the pool even when nobody opens the cabinet.
   async scheduled(_event: unknown, env: Env): Promise<void> {
+    setSealKey(env.SEAL_KEY);
+    if (env.LEADS) await resealAll(env.LEADS, env.ADMIN_TOKEN).catch(() => 0); // 10.12: move stored keys to SEAL_KEY
     if (!env.LEADS) return;
     const tok = env.TELEGRAM_BOT_TOKEN?.trim();
     const chat = env.TELEGRAM_CHAT_ID?.trim();
