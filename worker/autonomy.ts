@@ -45,6 +45,21 @@ export function allowed(mode: Mode, kind: Kind, said: string): boolean {
   return !!ASKED[kind]?.test(said || '');
 }
 
+/** Did the person's own message ask for this kind of change? */
+export function askedFor(kind: Kind, said: string): boolean { return !!ASKED[kind]?.test(said || ''); }
+
+/** 09.12 security audit (X7): a marker in the model's answer may come from text the model READ (a public review, a
+ *  fetched page, an uploaded file) and not from the owner. Review changes are only ever done when the owner's own
+ *  message speaks about reviews (in every mode), and a partner reward above 30% needs the owner's own words too. */
+const OWNER_ONLY: Kind[] = ['review.show', 'review.hide', 'review.delete', 'trust.on'];
+export function mayAct(mode: Mode, kind: Kind, said: string): boolean {
+  return allowed(mode, kind, said) && (!OWNER_ONLY.includes(kind) || askedFor(kind, said));
+}
+
+/** Text the model only reads (reviews by visitors, files, pages) must not carry our action markers: «[[» and «]]» are
+ *  broken up so «[[TRUST:on]]» in a review stays plain words and can never be copied through as an action. */
+export const defang = (t: string) => String(t ?? '').replace(/\[\s*\[/g, '[ ').replace(/\]\s*\]/g, ' ]');
+
 /** The table as plain rows for the cabinet: what VAX does itself, what only on request, what never. */
 export function policyRows(mode: Mode, lang: string) {
   const l = (['ru', 'ua', 'en'].includes(lang) ? lang : 'en') as 'ru' | 'ua' | 'en';

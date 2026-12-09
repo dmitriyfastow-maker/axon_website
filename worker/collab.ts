@@ -1,5 +1,6 @@
 // /api/collab: proposals from creators, UGC, agencies, brands, tech partners and job seekers.
 // Each one becomes a lead with mode 'collab' and its own private chat; Vax negotiates there, the owner sees everything.
+import { ipTag, overLimit } from './ratelimit.js';
 import type { DB } from './partner.js';
 import { logEvent, type Notify } from './deals.js';
 import { newRoom } from './rooms.js';
@@ -18,6 +19,8 @@ export async function handleCollab(db: DB, request: Request, notify: Notify, onN
   const name = s(b.name, 80), contact = s(b.contact, 120), message = s(b.message, 2000);
   const bad = [name.length < 1 && 'name', contact.length < 3 && 'contact', message.length < 2 && 'message'].filter(Boolean);
   if (bad.length) return json(400, { ok: false, fields: bad });
+  // 09.12 security audit (X3): each one pings the team and starts an AI reply — 5 an hour per network.
+  if (await overLimit(db, `collab:${await ipTag(request)}`, 5, 60)) return json(429, { ok: false, error: 'wait' });
   const lang = ['en', 'ru', 'ua'].includes(String(b.lang)) ? String(b.lang) : 'en';
   const link = s(b.link, 300), audience = s(b.audience, 40);
   const full = [message, link && `Link: ${link}`, audience && `Audience: ${audience}`].filter(Boolean).join('\n');

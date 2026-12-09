@@ -1,6 +1,7 @@
 // Chat instead of forms (Decision 16): the first message a visitor types into the page chat starts a lead with its
 // own project chat right away. No name or contact needed to begin — Vax asks for them naturally once the talk has
 // substance ("to save our conversation and send you the preview") and stores them (see aimanager: "contact").
+import { ipTag, overLimit } from './ratelimit.js';
 import type { DB } from './partner.js';
 import { logEvent, type Notify } from './deals.js';
 import { addMessage, newRoom } from './rooms.js';
@@ -18,6 +19,8 @@ export async function handleIntake(db: DB, request: Request, notify: Notify, onN
   if (b.website || Date.now() - Number(b.startedAt) < 2000) return json(200, { ok: true });
   const text = s(b.text, 4000);
   if (text.length < 2) return json(400, { ok: false });
+  // 09.12 security audit (X3): each one pings the team and starts an AI reply — 5 an hour per network.
+  if (await overLimit(db, `intake:${await ipTag(request)}`, 5, 60)) return json(429, { ok: false, error: 'wait' });
   // Flood guard: at most 40 new chats an hour for the whole site.
   const n = await db.prepare(`SELECT COUNT(*) AS n FROM leads WHERE page LIKE 'chat:%' AND created_at > datetime('now', '-1 hour')`).first<{ n: number }>();
   if ((n?.n ?? 0) >= 40) return json(429, { ok: false });

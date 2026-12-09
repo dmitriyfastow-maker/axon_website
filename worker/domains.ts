@@ -66,6 +66,15 @@ async function bizOf(db: DB, clientId: number, bizId?: number | null) {
   return db.prepare('SELECT b.id FROM biz b JOIN biz_pages p ON p.biz_id = b.id WHERE b.owner_id = ? ORDER BY b.id LIMIT 1').bind(clientId).first<{ id: number }>();
 }
 
+/** X9: another site's claim on `host` that is not active and older than 72 hours is dropped (with its Cloudflare name). */
+export async function releaseStale(db: DB, cf: Cf, host: string, bizId: number): Promise<boolean> {
+  const old = await db.prepare(`SELECT id, cf_id FROM biz_domains WHERE host = ? AND biz_id != ? AND status != 'active' AND created_at <= datetime('now', '-72 hours')`).bind(host, bizId).first<{ id: number; cf_id: string | null }>().catch(() => null);
+  if (!old) return false;
+  if (old.cf_id && cf.token) await api(cf, `/custom_hostnames/${old.cf_id}`, { method: 'DELETE' }).catch(() => null);
+  await db.prepare('DELETE FROM biz_domains WHERE id = ?').bind(old.id).run();
+  return true;
+}
+
 /** GET/POST /api/ws/domain[/delete] for the signed-in client. */
 export async function handleDomain(db: DB, cf: Cf, clientId: number, method: string, sub: string, b: Record<string, unknown>, notify: Notify, bizId?: number | null) {
   const ready = !!cf.token;
@@ -86,6 +95,9 @@ export async function handleDomain(db: DB, cf: Cf, clientId: number, method: str
   const host = cleanHost(b.host);
   if (!host) return { status: 400, body: { ok: false, error: 'bad' } };
   if (row?.host === host) return { status: 200, body: { ok: true, ready, site: true, domain: state(await refresh(db, cf, row)) } };
+  // 09.12 security audit (X9): a name is reserved before its DNS is proven, so a squatter could block the real owner
+  // for ever with «taken». A name that never went live within 72 hours is released to the next person who asks.
+  await releaseStale(db, cf, host, biz.id);
   if (await db.prepare('SELECT 1 FROM biz_domains WHERE host = ? AND biz_id != ?').bind(host, biz.id).first()) return { status: 409, body: { ok: false, error: 'taken' } };
   // The fallback origin is where every custom name lands; set it once.
   const fb = await api(cf, '/custom_hostnames/fallback_origin');

@@ -9,6 +9,7 @@ import type { DB } from './partner.js';
 import type { Notify } from './deals.js';
 import { mailReady, sendMail } from './mail.js';
 import { clientInvite } from './referrals.js';
+import { ipTag, overAny, overLimit } from './ratelimit.js';
 
 export interface CabinetEnv { GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string }
 
@@ -32,6 +33,9 @@ const COOKIE = 'vaxo_me';
 const cookie = (req: Request, name: string) => (req.headers.get('Cookie') || '').match(new RegExp(`(?:^|;\\s*)${name}=([^;]+)`))?.[1] || '';
 const setCookie = (name: string, value: string, maxAge: number) => `${name}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
 
+/** X8: absolute lifetime of a client session, in days (server check + cookie). */
+export const SESSION_DAYS = 90;
+
 export const LEVELS = [{ id: 'start', from: 0 }, { id: 'pro', from: 1000 }, { id: 'vip', from: 5000 }];
 export const BONUS = { cashback: 0.05, profile: 5, review: 10, maxShare: 0.2, months: 12 };
 
@@ -40,7 +44,9 @@ const DISPOSABLE = /^(mailinator\.com|guerrillamail\.(com|net|org|biz|de)|sharkl
 export async function sessionClient(db: DB, req: Request): Promise<{ id: number; email: string | null; name: string | null; profile: string | null; marketing: number; email_verified_at: string | null } | null> {
   const t = cookie(req, COOKIE);
   if (!/^[a-f0-9]{64}$/.test(t)) return null;
-  return db.prepare('SELECT c.id, c.email, c.name, c.profile, c.marketing, c.email_verified_at FROM client_sessions s JOIN clients c ON c.id = s.client_id WHERE s.token = ?').bind(t).first();
+  // 09.12 security audit (X8): a session lives at most SESSION_DAYS from sign-in on the server too (a stolen cookie
+  // no longer works forever). client_sessions.created_at exists since migration 0021.
+  return db.prepare(`SELECT c.id, c.email, c.name, c.profile, c.marketing, c.email_verified_at FROM client_sessions s JOIN clients c ON c.id = s.client_id WHERE s.token = ? AND s.created_at > datetime('now', '-${SESSION_DAYS} days')`).bind(t).first();
 }
 
 /** Bonus balance in USD: everything earned in the last 12 months minus everything spent. */
@@ -126,7 +132,9 @@ export async function dropUnprovenPassword(db: DB, email: string, request?: Requ
 async function startSession(db: DB, clientId: number) {
   const token = hex(32);
   await db.prepare('INSERT INTO client_sessions (token, client_id) VALUES (?, ?)').bind(token, clientId).run();
-  return setCookie(COOKIE, token, 60 * 60 * 24 * 365);
+  // X8: old sessions of this person are cleaned up now and then (expired ones only).
+  await db.prepare(`DELETE FROM client_sessions WHERE client_id = ? AND created_at <= datetime('now', '-${SESSION_DAYS} days')`).bind(clientId).run().catch(() => {});
+  return setCookie(COOKIE, token, 60 * 60 * 24 * SESSION_DAYS);
 }
 
 const CODE_MAIL: Record<string, [string, string]> = {
@@ -198,11 +206,16 @@ export async function handleCabinet(db: DB, env: CabinetEnv, request: Request, p
     // Decision 50: throwaway mailboxes are how one person makes many free accounts.
     if (DISPOSABLE.test(email.split('@')[1] || '')) return json(400, { ok: false, error: 'email' });
     if (!mailReady()) return json(503, { ok: false, error: 'mail_off' });
-    const last = await db.prepare(`SELECT sent_at > datetime('now', '-1 minute') AS recent FROM client_codes WHERE email = ?`).bind(email).first<{ recent: number }>();
-    if (last?.recent) return json(429, { ok: false, error: 'wait' });
+    const last = await db.prepare(`SELECT sent_at > datetime('now', '-1 minute') AS recent, tries >= 5 AND expires_at > datetime('now') AS locked FROM client_codes WHERE email = ?`).bind(email).first<{ recent: number; locked: number }>();
+    if (last?.recent || last?.locked) return json(429, { ok: false, error: 'wait' });
+    // 09.12 security audit (X2/X3): at most 5 code letters per address an hour and 10 per network in 10 minutes —
+    // the mail quota and sign-in mail for everyone else stay safe, and re-sending cannot buy more guesses.
+    if (await overAny(db, [[`code:em:${email}`, 5, 60], [`code:ip:${await ipTag(request)}`, 10, 10]])) return json(429, { ok: false, error: 'wait' });
     const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+    // A new code keeps the wrong tries of a code that is still fresh (X2): only an expired code starts again from zero.
     await db.prepare(`INSERT INTO client_codes (email, code_hash, expires_at, tries, sent_at) VALUES (?, ?, datetime('now', '+15 minutes'), 0, datetime('now'))
-                      ON CONFLICT (email) DO UPDATE SET code_hash = excluded.code_hash, expires_at = excluded.expires_at, tries = 0, sent_at = excluded.sent_at`)
+                      ON CONFLICT (email) DO UPDATE SET code_hash = excluded.code_hash, expires_at = excluded.expires_at, sent_at = excluded.sent_at,
+                        tries = CASE WHEN client_codes.expires_at > datetime('now') THEN client_codes.tries ELSE 0 END`)
       .bind(email, await sha(`vaxo-me:${email}:${code}`)).run();
     const [subj, body] = CODE_MAIL[str('lang', 2)] || CODE_MAIL.en;
     // Magic link: everything after # stays in the browser, and only the page's script signs in, so mail scanners
@@ -214,12 +227,12 @@ export async function handleCabinet(db: DB, env: CabinetEnv, request: Request, p
 
   if (path === 'verify' && request.method === 'POST') {
     const email = str('email', 254).toLowerCase(), code = str('code', 10).replace(/\D/g, '');
-    const row = await db.prepare(`SELECT code_hash, tries, expires_at > datetime('now') AS fresh FROM client_codes WHERE email = ?`).bind(email).first<{ code_hash: string; tries: number; fresh: number }>();
-    if (!row || !row.fresh || row.tries >= 5) return json(400, { ok: false, error: 'expired' });
-    if ((await sha(`vaxo-me:${email}:${code}`)) !== row.code_hash) {
-      await db.prepare('UPDATE client_codes SET tries = tries + 1 WHERE email = ?').bind(email).run();
-      return json(400, { ok: false, error: 'code' });
-    }
+    // 09.12 security audit (X2): the try is taken in the same statement that checks the limit, so parallel guesses
+    // cannot all read «tries < 5» — at most 5 comparisons per code, however many requests arrive at once.
+    if (await overLimit(db, `verify:ip:${await ipTag(request)}`, 30, 15)) return json(429, { ok: false, error: 'wait' });
+    const row = await db.prepare(`UPDATE client_codes SET tries = tries + 1 WHERE email = ? AND tries < 5 AND expires_at > datetime('now') RETURNING code_hash`).bind(email).first<{ code_hash: string }>();
+    if (!row) return json(400, { ok: false, error: 'expired' });
+    if ((await sha(`vaxo-me:${email}:${code}`)) !== row.code_hash) return json(400, { ok: false, error: 'code' });
     await db.prepare('DELETE FROM client_codes WHERE email = ?').bind(email).run();
     await dropUnprovenPassword(db, email, request);
     const fresh = !(await db.prepare('SELECT 1 FROM clients WHERE email = ?').bind(email).first());
@@ -340,8 +353,14 @@ export async function handleCabinet(db: DB, env: CabinetEnv, request: Request, p
   const me = await sessionClient(db, request);
   if (!me) return json(401, { ok: false });
 
-  if (path === 'logout' && request.method === 'POST') {
+  if (path === 'logout' && b.all !== true && request.method === 'POST') {
     await db.prepare('DELETE FROM client_sessions WHERE token = ?').bind(cookie(request, COOKIE)).run();
+    return json(200, { ok: true }, { 'Set-Cookie': setCookie(COOKIE, '', 0) });
+  }
+  // X8: «sign out everywhere» — every session of this account ends (other browsers, phones, a stolen cookie).
+  // POST /api/me/logout-all, or /api/me/logout with {"all": true}.
+  if ((path === 'logout-all' || (path === 'logout' && b.all === true)) && request.method === 'POST') {
+    await db.prepare('DELETE FROM client_sessions WHERE client_id = ?').bind(me.id).run();
     return json(200, { ok: true }, { 'Set-Cookie': setCookie(COOKIE, '', 0) });
   }
 
@@ -424,6 +443,8 @@ export async function handleCabinet(db: DB, env: CabinetEnv, request: Request, p
     if (pass.length < 8 || pass.length > 200) return json(400, { ok: false, error: 'password' });
     const salt = hex(16);
     await db.prepare('UPDATE clients SET pass_hash = ?, pass_salt = ? WHERE id = ?').bind(await pbkdf2(pass, salt), salt, me.id).run();
+    // X8: a new password ends every other session of the account (this browser stays signed in).
+    await db.prepare('DELETE FROM client_sessions WHERE client_id = ? AND token != ?').bind(me.id, cookie(request, COOKIE)).run();
     return json(200, { ok: true });
   }
 

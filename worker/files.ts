@@ -1,5 +1,6 @@
 // Files in every chat: a photo, a PDF, a voice note, a brief. The file goes to KV (free, up to 25 MB each) and the chat
 // gets a link (/f/<id>/<name>), so Vax, the HQ, Telegram and email all see it without special handling.
+import { defang } from './autonomy.js';
 import type { DB } from './partner.js';
 import type { AiBinding } from './chat.js';
 
@@ -121,8 +122,10 @@ export async function filesForAi(db: DB, text: string, chars = 600): Promise<str
   const { results } = await db.prepare(`SELECT id, name, type, descr FROM files WHERE id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all<{ id: string; name: string; type: string; descr: string | null }>();
   const by = new Map(results.map((f) => [f.id, f]));
   return text.replace(/📎 \S+ https?:\/\/\S+\/f\/([a-f0-9]{20})\/\S+/g, (m, id) => {
-    const f = by.get(id);
-    if (!f) return m;
+    const f0 = by.get(id);
+    if (!f0) return m;
+    // 09.12 security audit (X7): a file's name and text are data — our action markers inside them are broken up.
+    const f = { ...f0, name: defang(f0.name), descr: f0.descr == null ? null : defang(f0.descr) };
     if (!f.descr) return `[client attached file "${f.name}" (${f.type})]`;
     if (f.type.startsWith('image/')) return `[client attached file "${f.name}" (${f.type}): ${f.descr}]`;
     const more = f.descr.length > chars ? '\n(the file goes on, this is only its beginning)' : '';

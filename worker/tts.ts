@@ -176,9 +176,11 @@ export async function handleTts(db: DB, request: Request, adminToken: string | u
   const sp = await speakText(key, text, voice);
   if (!sp) {
     await import('./monitor.js').then((m) => m.raise(db, 'gemini_tts_down', 'warn', 'Gemini voice did not answer — the browser voice is used instead', 'Checked again on every phrase; key in HQ settings', 'gemini')).catch(() => {});
-    return new Response(b.probe ? `${streamErr} || ${lastErr}` : null, { status: 502 });
+    // 09.12 security audit (X9): raw provider errors are no longer sent to anyone who asks («probe»); they stay in the logs.
+    if (b.probe) console.error('[tts probe]', streamErr, '||', lastErr);
+    return new Response(null, { status: 502 });
   }
   await import('./monitor.js').then((m) => m.resolve(db, 'gemini_tts_down')).catch(() => {});
   await book(sp.model, text.length, sp.wav.length - 44, sp.inTok, sp.outTok);
-  return new Response(sp.wav as unknown as BodyInit, { headers: { 'Content-Type': 'audio/wav', 'Cache-Control': 'private, max-age=600', 'X-Tts': sp.model + (b.probe && streamErr ? ' · ' + streamErr.replace(/[^\x20-\x7e]/g, '').slice(0, 300) : '') } });
+  return new Response(sp.wav as unknown as BodyInit, { headers: { 'Content-Type': 'audio/wav', 'Cache-Control': 'private, max-age=600', 'X-Tts': sp.model } });
 }

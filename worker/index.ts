@@ -43,6 +43,7 @@ async function routerKey(env: { ANTHROPIC_API_KEY?: string; ADMIN_TOKEN?: string
 }
 import { configureMail, handleEmail, sendMail, type IncomingEmail } from './mail.js';
 import { handleStt } from './stt.js';
+import { geoLimits, ipTag, overAny, overLimit, tooMany } from './ratelimit.js';
 import { handleFileUpload, servePreview, serveFile, type KV } from './files.js';
 import { handleCabinet, type CabinetEnv } from './cabinet.js';
 import { handleInvoicePublic } from './invoices.js';
@@ -54,7 +55,7 @@ import { handleDemoAi } from './demoai.js';
 import { monoCheck, monoPay, monoReceiptSweep, monoWebhook } from './mono.js';
 import { handleFinancePublic } from './finance.js';
 import { handleIntake } from './intake.js';
-import { attributeLead, clientRedirect, matureReferrals, SLUG_C } from './referrals.js';
+import { attributeLead, clientRedirect, friendPromo, matureReferrals, SLUG_C } from './referrals.js';
 import { monthlyBilling } from './billing.js';
 import { handleLab, handleLabManage, labSweep } from './lab.js';
 import { handleShopBuy, handleShopDownload } from './shop.js';
@@ -203,7 +204,7 @@ export default {
     if (room) return env.LEADS ? handleRoomApi(env.LEADS, request, room[1], notify, (id) => waitUntil(aiReply(env.LEADS!, env.AI, id, notify).catch((e) => console.error('[ai reply]', e)))) : json(503, { ok: false });
     if (url.pathname === '/api/intake') return env.LEADS ? handleIntake(env.LEADS, request, notify, (id) => waitUntil(aiReply(env.LEADS!, env.AI, id, notify).catch((e) => console.error('[ai intake]', e)))) : json(503, { ok: false });
     if (url.pathname === '/api/fin') return env.LEADS ? handleFinancePublic(env.LEADS, request, env.AI, notify, env.ADMIN_TOKEN) : json(503, { ok: false });
-    if (url.pathname === '/api/demo/ai') return handleDemoAi(env.AI, request);
+    if (url.pathname === '/api/demo/ai') return handleDemoAi(env.AI, request, env.LEADS);
     if (url.pathname === '/api/staff/code' || url.pathname === '/api/staff/login') return env.LEADS ? handleStaffLogin(env.LEADS, request, url.pathname.slice('/api/staff/'.length), notify) : json(503, { ok: false });
     // Owner app (Decision 29): one line of code on the client's site + their business in /me/.
     if (url.pathname === '/w.js') {
@@ -246,6 +247,9 @@ export default {
     if (url.pathname === '/api/geo' && env.LEADS) {
       const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
       if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
+      // 09.12 security audit (X4): every call may reach Photon/Nominatim 40 times and write the cache — 30 calls a minute
+      // and 600 a day per network (a map page asks once when it opens).
+      if (await overAny(env.LEADS, geoLimits(await ipTag(request), 'geo'))) return tooMany(cors);
       const b = (await request.json().catch(() => null)) as { qs?: unknown } | null;
       const qs = Array.isArray(b?.qs) ? (b!.qs as unknown[]).filter((x): x is string => typeof x === 'string' && x.length < 300).slice(0, 40) : [];
       const got = qs.length ? await (await import('./mapgeo.js')).geocodeAll(env.LEADS as never, qs) : new Map();
@@ -254,8 +258,9 @@ export default {
     if (url.pathname === '/api/geo/info' && env.LEADS) {
       const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
       if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
+      if (await overAny(env.LEADS, geoLimits(await ipTag(request), 'geoinfo'))) return tooMany(cors); // X4, as above
       const b = (await request.json().catch(() => null)) as { items?: unknown; lang?: unknown } | null;
-      const items = Array.isArray(b?.items) ? (b!.items as { name: string; lat: number; lng: number }[]) : [];
+      const items = Array.isArray(b?.items) ? (b!.items as { name: string; lat: number; lng: number }[]).slice(0, 40) : [];
       const info = items.length ? await (await import('./mapgeo.js')).placeInfo(env.LEADS as never, items, typeof b?.lang === 'string' ? b.lang : 'en') : [];
       return new Response(JSON.stringify({ ok: true, info }), { headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
     }
@@ -372,7 +377,19 @@ export default {
     if (file) return serveFile(env.FILES, file[1]);
     const prev = url.pathname.match(/^\/p\/([a-f0-9]{20})\/?$/);
     if (prev) return servePreview(env.FILES, prev[1]);
-    if (url.pathname === '/api/stt') return handleStt(env.AI, request, url.searchParams.get('lang') || '', url.searchParams.get('hint') || '', url.searchParams.get('partial') === '1');
+    if (url.pathname === '/api/stt') {
+      // 09.12 security audit (X5): Whisper runs (up to two per call) were open without any limit. Now per account when
+      // signed in, else per network: final clips 300/h (account) or 60/h (guest); live partial previews (every 1.5 s while
+      // speaking) 2400/h or 600/h — over it a partial just returns no text, and the final pass still works.
+      const partial = url.searchParams.get('partial') === '1';
+      if (env.LEADS && request.method === 'POST') {
+        const { sessionClient } = await import('./cabinet.js');
+        const who = await sessionClient(env.LEADS, request).catch(() => null);
+        const key = `stt${partial ? 'p' : ''}:${who ? 'c' + who.id : await ipTag(request)}`;
+        if (await overLimit(env.LEADS, key, partial ? (who ? 2400 : 600) : (who ? 300 : 60), 60)) return partial ? json(200, { ok: true, text: '' }) : json(429, { ok: false, error: 'limit' });
+      }
+      return handleStt(env.AI, request, url.searchParams.get('lang') || '', url.searchParams.get('hint') || '', partial);
+    }
     if (url.pathname === '/api/chat') return handleChat(env, request, ctx ? (p) => ctx.waitUntil(p) : undefined);
     if (url.pathname === '/api/lead') {
       if (request.method !== 'POST') return json(405, { ok: false });
@@ -384,11 +401,17 @@ export default {
       }
       const leadEnv: LeadEnv = Object.fromEntries(ENV_KEYS.map((k) => [k, env[k]?.trim() || undefined]));
       const db = env.LEADS;
+      // 09.12 security audit (X3): each request sends a Telegram ping, an e-mail and starts AI replies — 10 an hour and
+      // 30 a day per network.
+      if (db && await overAny(db, [[`lead:h:${await ipTag(request)}`, 10, 60], [`lead:d:${await ipTag(request)}`, 30, 24 * 60]])) return json(429, { ok: false, error: 'wait' });
       const country = (request as { cf?: { country?: string } }).cf?.country ?? null;
       const page = request.headers.get('Referer');
       const roomToken = newRoom();
       const save = db
         ? async (l: LeadInput) => {
+            // 09.12 security audit (X9): «promo» comes from the browser. Only a real friend code is kept; the «FRIEND»
+            // mode itself is set below by the server, from a friend link, and can no longer be sent by hand.
+            if (l.promo) l.promo = (await friendPromo(db, l.promo)) ?? undefined;
             const res = (await db
               .prepare('INSERT INTO leads (mode, name, contact, interest, message, lang, ref, country, page, room, promo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
               .bind(l.mode, l.name, l.contact, l.interest, l.message, l.lang, l.ref ?? null, country, page, roomToken, l.promo ?? null)

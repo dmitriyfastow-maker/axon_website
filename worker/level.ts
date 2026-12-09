@@ -5,6 +5,7 @@ import type { DB } from './partner.js';
 import { mailReady, sendMail } from './mail.js';
 import { askAi, json as parse } from './autopilot.js';
 import type { AiBinding } from './chat.js';
+import { ipTag, overAny, overLimit } from './ratelimit.js';
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -43,6 +44,8 @@ export async function handleLevel(db: DB, request: Request, ai?: AiBinding): Pro
 
   // AI checks a quest: the person says what they did, the AI accepts it or says what is missing. No account needed.
   if (b.action === 'check') {
+    // 09.12 security audit (X5): the free AI check is public — 40 checks an hour per network.
+    if (await overLimit(db, `level:check:${await ipTag(request)}`, 40, 60)) return json(429, { ok: false, error: 'wait' });
     const quest = String(b.quest || '').slice(0, 200), proof = String(b.proof || '').trim().slice(0, 800);
     const lang = ({ ru: 'Russian', ua: 'Ukrainian' } as Record<string, string>)[String(b.lang)] || 'English';
     if (!quest || proof.length < 8) return json(400, { ok: false, error: 'short' });
@@ -60,22 +63,25 @@ Reply ONLY with JSON in ${lang}: {"pass": true|false, "text": "1-2 short sentenc
     if (!EMAIL.test(email)) return json(400, { ok: false, error: 'email' });
     if (!mailReady()) return json(503, { ok: false, error: 'mail_off' });
     await db.prepare(`INSERT OR IGNORE INTO level_users (email) VALUES (?)`).bind(email).run();
-    const u = await db.prepare(`SELECT code_at FROM level_users WHERE email = ?`).bind(email).first<{ code_at: string | null }>();
-    if (u?.code_at && Date.now() - Date.parse(u.code_at.replace(' ', 'T') + 'Z') < 55_000) return json(429, { ok: false, error: 'wait' });
+    const u = await db.prepare(`SELECT code_at, tries, code_hash FROM level_users WHERE email = ?`).bind(email).first<{ code_at: string | null; tries: number; code_hash: string | null }>();
+    const age = u?.code_at ? Date.now() - Date.parse(u.code_at.replace(' ', 'T') + 'Z') : Infinity;
+    if (age < 55_000 || (u?.code_hash && (u.tries ?? 0) >= 5 && age < 15 * 60_000)) return json(429, { ok: false, error: 'wait' });
+    // 09.12 security audit (X2/X3): 5 code letters an hour per address, 10 per network in 10 minutes; a new code keeps the
+    // wrong tries of a code that is still fresh, so re-sending does not buy more guesses.
+    if (await overAny(db, [[`level:em:${email}`, 5, 60], [`level:ip:${await ipTag(request)}`, 10, 10]])) return json(429, { ok: false, error: 'wait' });
     const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
-    await db.prepare(`UPDATE level_users SET code_hash = ?, code_at = datetime('now'), tries = 0 WHERE email = ?`).bind(await sha(email + code), email).run();
+    await db.prepare(`UPDATE level_users SET code_hash = ?, code_at = datetime('now'), tries = CASE WHEN code_hash IS NOT NULL AND code_at > datetime('now', '-15 minutes') THEN tries ELSE 0 END WHERE email = ?`).bind(await sha(email + code), email).run();
     const ok = await sendMail(email, 'INSIDERS Level — your code', `Your code: ${code}\n\nIt works for 15 minutes. If you did not ask for it, just ignore this email.\n\n— Vaxo`);
     return ok ? json(200, { ok: true }) : json(502, { ok: false, error: 'mail' });
   }
 
   if (b.action === 'verify') {
     const code = String(b.code || '').replace(/\D/g, '');
-    const u = await db.prepare(`SELECT code_hash, code_at, tries, state FROM level_users WHERE email = ?`).bind(email).first<{ code_hash: string | null; code_at: string | null; tries: number; state: string }>();
-    if (!u?.code_hash || !u.code_at || u.tries >= 5 || Date.now() - Date.parse(u.code_at.replace(' ', 'T') + 'Z') > 15 * 60_000) return json(401, { ok: false, error: 'expired' });
-    if ((await sha(email + code)) !== u.code_hash) {
-      await db.prepare(`UPDATE level_users SET tries = tries + 1 WHERE email = ?`).bind(email).run();
-      return json(401, { ok: false, error: 'code' });
-    }
+    // X2: the try is taken atomically with the «fewer than 5, still fresh» check (parallel guesses cannot pass 5).
+    if (await overLimit(db, `levelverify:ip:${await ipTag(request)}`, 30, 15)) return json(429, { ok: false, error: 'wait' });
+    const u = await db.prepare(`UPDATE level_users SET tries = tries + 1 WHERE email = ? AND code_hash IS NOT NULL AND tries < 5 AND code_at > datetime('now', '-15 minutes') RETURNING code_hash, state`).bind(email).first<{ code_hash: string; state: string }>();
+    if (!u) return json(401, { ok: false, error: 'expired' });
+    if ((await sha(email + code)) !== u.code_hash) return json(401, { ok: false, error: 'code' });
     const local = clean(b.state);
     let server: State | null = null;
     try { server = clean(JSON.parse(u.state || '{}')); } catch {}

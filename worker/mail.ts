@@ -37,6 +37,41 @@ export function freshText(body: string): string {
 
 const AUTO = /^(mailer-daemon|postmaster|no-?reply|do-?not-?reply|bounce)/i;
 
+/** 09.12 security audit (X6): before, any «spf=pass» or «dkim=pass» anywhere in the headers made a letter trusted — and
+ *  a sender can write such a header into their own letter, or DKIM-sign it with their own domain. Now only the TOP
+ *  result block counts (Headers.get joins repeated headers in order; our receiving server, Cloudflare, adds its block on
+ *  top, so a block written by the sender is always below it), only when that block was written by Cloudflare, and only a
+ *  pass that is tied to the sender's own domain: dmarc=pass with header.from, dkim=pass with header.d/header.i, or
+ *  spf=pass with smtp.mailfrom of that domain (or its parent / sub-domain). */
+export function senderVerified(from: string, ...results: string[]): boolean {
+  const dom = (from.split('@')[1] || '').trim().toLowerCase();
+  if (!dom) return false;
+  const same = (v: string) => {
+    const d = v.trim().toLowerCase().replace(/^.*@/, '').replace(/[>;,\s].*$/, '');
+    return !!d && (d === dom || dom.endsWith('.' + d) || d.endsWith('.' + dom));
+  };
+  for (const all of results) {
+    if (!all) continue;
+    // Comments «(…)» may hold anything, the sender's words included — drop them first.
+    const plain = all.replace(/\([^()]*\)/g, ' ');
+    const top = plain.split(/,\s*(?=(?:i=\d+\s*;\s*)?[a-z0-9.-]+\.[a-z]{2,}\s*;)/i)[0] || '';
+    const parts = top.split(';').map((x) => x.trim()).filter(Boolean);
+    if (/^i=\d+$/i.test(parts[0] || '')) parts.shift();
+    if (!/(^|\.)cloudflare\.(net|com)$/i.test(parts[0] || '')) continue;
+    for (const r of parts.slice(1)) {
+      const m = r.match(/^(dmarc|dkim|spf)\s*=\s*pass\b(.*)$/i);
+      if (!m) continue;
+      const props = Object.fromEntries([...m[2].matchAll(/([a-z]+\.[a-z]+)\s*=\s*(\S+)/gi)].map((x) => [x[1].toLowerCase(), x[2]]));
+      const k = m[1].toLowerCase();
+      if (k === 'dmarc' && props['header.from'] && same(props['header.from'])) return true;
+      if (k === 'dkim' && ((props['header.d'] && same(props['header.d'])) || (props['header.i'] && same(props['header.i'])))) return true;
+      if (k === 'spf' && props['smtp.mailfrom'] && same(props['smtp.mailfrom'])) return true;
+    }
+    return false; // the top Cloudflare block decided: nothing tied to the sender's domain passed
+  }
+  return false;
+}
+
 /** email() handler: one incoming letter → the client's project chat. onClient(leadId, greet) asks Vax to answer. */
 export async function handleEmail(db: DB, message: IncomingEmail, notify: Notify, onClient: (leadId: number, greet: boolean) => void) {
   const h = (k: string) => message.headers.get(k) || '';
@@ -47,8 +82,9 @@ export async function handleEmail(db: DB, message: IncomingEmail, notify: Notify
   const text = freshText(mail.text || (mail.html || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ')).slice(0, 4000);
   const subject = (mail.subject || '').trim().slice(0, 200);
   const body = [subject && !/^(re|fwd?|aw):/i.test(subject) ? subject : '', text].filter(Boolean).join('\n\n');
-  // A letter is attached to an existing project only when the sender's domain vouched for it (SPF/DKIM pass).
-  const trusted = /\b(spf|dkim)=pass\b/i.test(h('Authentication-Results') + ' ' + h('ARC-Authentication-Results'));
+  // A letter is attached to an existing project only when the sender's domain vouched for it (SPF/DKIM/DMARC pass),
+  // as seen by our own receiving server — see senderVerified (09.12 security audit X6).
+  const trusted = senderVerified(from, h('ARC-Authentication-Results'), h('Authentication-Results'));
 
   type Lead = { id: number; name: string; ai: string };
   let lead = trusted

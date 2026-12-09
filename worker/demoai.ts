@@ -3,6 +3,8 @@
 // Demo only: short inputs, a per-visitor hourly cap, nothing is stored.
 import type { AiBinding } from './chat.js';
 import { json as parse } from './autopilot.js';
+import type { DB } from './partner.js';
+import { ipTag, overLimit } from './ratelimit.js';
 
 const MODELS = ['@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-3.1-8b-instruct-fp8-fast'];
 const LANGS: Record<string, string> = { en: 'English', ru: 'Russian', ua: 'Ukrainian' };
@@ -15,12 +17,18 @@ const out = (status: number, body: unknown) =>
 type Item = { id: string; t: string };
 
 /** POST /api/demo/ai {brand, role, items:[{id,t}], q, history?, lang, mode:'search'|'chat'} → {text, ids} */
-export async function handleDemoAi(ai: AiBinding | undefined, request: Request): Promise<Response> {
+export async function handleDemoAi(ai: AiBinding | undefined, request: Request, db?: DB): Promise<Response> {
   if (request.method !== 'POST' || !ai) return out(405, { ok: false });
-  const ip = request.headers.get('CF-Connecting-IP') || 'local';
-  const now = Date.now();
-  const h = hits.get(ip);
-  if (h && now - h.at < 3600_000) { if (++h.n > PER_HOUR) return out(429, { ok: false, error: 'limit' }); } else hits.set(ip, { n: 1, at: now });
+  // 09.12 security audit (X5): the per-isolate memory counter reset on every new isolate, so it barely limited anything.
+  // With the database the hourly cap per network is shared by all isolates; the memory counter stays as a fallback.
+  if (db) {
+    if (await overLimit(db, `demoai:${await ipTag(request)}`, PER_HOUR, 60)) return out(429, { ok: false, error: 'limit' });
+  } else {
+    const ip = request.headers.get('CF-Connecting-IP') || 'local';
+    const now = Date.now();
+    const h = hits.get(ip);
+    if (h && now - h.at < 3600_000) { if (++h.n > PER_HOUR) return out(429, { ok: false, error: 'limit' }); } else hits.set(ip, { n: 1, at: now });
+  }
 
   const b = (await request.json().catch(() => ({}))) as Record<string, any>;
   const q = String(b.q || '').trim().slice(0, 400);

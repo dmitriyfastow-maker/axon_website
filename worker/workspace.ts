@@ -31,7 +31,7 @@ import { scriptError } from './jscheck.js';
 import { listActions, logAction, setSetting, undoAction } from './actions.js';
 import { md } from '../src/scripts/md.js';
 import { buildMind, editMind, listMind, mindBrief, mindBuiltAt, mindView, sayMind } from './mind.js';
-import { allowed, heldNote, modeOf, policyRows, type Kind } from './autonomy.js';
+import { askedFor, defang, heldNote, mayAct, modeOf, policyRows, type Kind } from './autonomy.js';
 import { buildTool, pullChecklist, pullList, READY, tidyReply, WANTS_TOOL } from './tools.js';
 import { checkKeys, cleanCfg, listPayments, loadCfg, newPayment, publicCfg, saveCfg } from './sitepay.js';
 
@@ -574,7 +574,7 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
       // 18.11: reviews of the business, so Vax can approve, hide or delete them on request (marker [[REVIEW:...]]).
       await ensureReviews(db);
       const rv = (await listReviews(db, projRow.biz, true).catch(() => [])).slice(0, 12);
-      state += `\nREVIEWS of this business (${rv.length ? rv.map((r) => `#${r.id} ${r.name} ${r.stars}★ ${r.status === 'ok' ? 'shown' : r.status === 'hidden' ? 'hidden' : 'new, waiting'}: «${r.text.replace(/\s+/g, ' ').slice(0, 80)}»`).join('; ') : 'none yet'}). Public page: ${ms.site?.url ? ms.site.url + '/reviews' : 'after the site is made'}. When the owner asks to show (approve), hide or delete reviews, add one marker per review at the end: [[REVIEW:<id> show]], [[REVIEW:<id> hide]] or [[REVIEW:<id> delete]]; for all new ones [[REVIEW:new show]]. Delete only when they clearly say delete. Then say what changed, in one line.`;
+      state += `\nREVIEWS of this business (${rv.length ? rv.map((r) => `#${r.id} ${defang(String(r.name || '')).slice(0, 60)} ${r.stars}★ ${r.status === 'ok' ? 'shown' : r.status === 'hidden' ? 'hidden' : 'new, waiting'}: «${defang(r.text.replace(/\s+/g, ' ').slice(0, 80))}»`).join('; ') : 'none yet'}). Public page: ${ms.site?.url ? ms.site.url + '/reviews' : 'after the site is made'}. When the owner asks to show (approve), hide or delete reviews, add one marker per review at the end: [[REVIEW:<id> show]], [[REVIEW:<id> hide]] or [[REVIEW:<id> delete]]; for all new ones [[REVIEW:new show]]. Delete only when they clearly say delete. Then say what changed, in one line.`;
     }
   }
   // How much Vax does on its own (18.11): '1' full autopilot, 'manual' only on command, anything else — asks about the important.
@@ -671,7 +671,7 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
   if (/\[\[MAP:/i.test(raw) && !/name="vaxo-map"/.test(shaped.doc?.body || '')) await db.prepare("INSERT INTO events (kind, path) VALUES ('mapfail', ?)").bind(raw.slice(raw.search(/\[\[MAP:/i), raw.search(/\[\[MAP:/i) + 6000)).run().catch(() => {});
   // Markers that change real things (Decision 58): partner reward %, partner links, full trust.
   const held: Kind[] = []; // Core-5: actions the permission table held back this turn
-  const may = (k: Kind) => { const ok = allowed(modeOf(trustV), k, said); if (!ok) held.push(k); return ok; };
+  const may = (k: Kind) => { const ok = mayAct(modeOf(trustV), k, said); if (!ok) held.push(k); return ok; };
   if (me) {
     if (/\[\[TRUST:\s*on\s*\]\]/i.test(raw) && may('trust.on')) await setSetting(db, me.id, 'ws_trust_' + me.id, '1', 'Полное доверие: VAX делает улучшения сам', taskId).catch(() => {});
     if (projRow?.biz) {
@@ -692,7 +692,7 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
         }
       }
       const rr = raw.match(/\[\[REFRATE:\s*(\d{1,2})\s*\]\]/i);
-      if (rr && +rr[1] >= 1 && +rr[1] <= 50 && may('partner.rate')) await setSetting(db, me.id, 'biz_ref_rate_' + projRow.biz, rr[1], `Вознаграждение партнёрам: ${rr[1]}%`, taskId).catch(() => {});
+      if (rr && +rr[1] >= 1 && +rr[1] <= (askedFor('partner.rate', said) ? 50 : 30) && may('partner.rate')) await setSetting(db, me.id, 'biz_ref_rate_' + projRow.biz, rr[1], `Вознаграждение партнёрам: ${rr[1]}%`, taskId).catch(() => {});
       for (const pm of [...raw.matchAll(/\[\[PARTNER:\s*([^\]]{1,60})\]\]/gi)].slice(0, 6)) await addPartner(pm[1].trim());
       // The free model often writes the plan but forgets the markers: when they asked for a partner programme, take
       // the reward % and the partner groups («…» in the reply) from the text itself.

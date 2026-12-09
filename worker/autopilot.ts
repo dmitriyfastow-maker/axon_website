@@ -90,7 +90,7 @@ export async function trackUx(db: DB, request: Request) {
   // A tab hidden and shown again sends scroll/time again — keep only the newest (cumulative) row per visit and page.
   if (sess && evs.some((e) => e.k === 'scroll' || e.k === 'time'))
     stmts.unshift(db.prepare(`DELETE FROM ux WHERE sess = ? AND path = ? AND kind IN ('scroll', 'time') AND at > datetime('now', '-1 day')`).bind(sess, path));
-  if (stmts.length) await db.batch(stmts);
+  if (stmts.length) await (db as unknown as { batch(s: unknown[]): Promise<unknown> }).batch(stmts);
 }
 
 /** Behaviour summary for the CRM: per page depth/time, what people click, dead and rage clicks (last 7 days only: the site changes often, older ones point at removed text), lead sources. */

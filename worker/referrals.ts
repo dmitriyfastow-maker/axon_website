@@ -307,3 +307,12 @@ export async function decideReferral(db: DB, id: number, approve: boolean) {
     return true;
   } catch { return false; }
 }
+
+/** 09.12 security audit (X9): a promo code sent by the browser counts only when it is one of the owner's friend codes
+ *  (settings «friend_codes», default as before). «FRIEND» is set by the server from a friend link, never accepted here. */
+export async function friendPromo(db: DB, promo: string | null | undefined): Promise<string | null> {
+  const p = String(promo || '').trim().toUpperCase();
+  if (!p) return null;
+  const fc = (await db.prepare(`SELECT value FROM settings WHERE key = 'friend_codes'`).first<{ value: string }>().catch(() => null))?.value || 'DIMA';
+  return fc.split(',').map((c) => c.trim().toUpperCase()).filter(Boolean).includes(p) ? p : null;
+}

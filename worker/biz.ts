@@ -11,6 +11,7 @@ import { askAi } from './autopilot.js';
 import { sessionClient } from './cabinet.js';
 import { sendMail } from './mail.js';
 import { checkout, loadCfg, newPayment, settle } from './sitepay.js';
+import { ipTag, overLimit } from './ratelimit.js';
 
 const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers } });
@@ -123,7 +124,8 @@ export async function handleCollect(db: DB, request: Request, ai?: AiBinding, wa
     if ((today?.n ?? 0) >= 200) return json(200, { ok: true }, CORS);
     // One form, one row: the same visit sending the same text twice in a minute is a double click.
     const dup = await db.prepare("SELECT id FROM biz_leads WHERE biz_id = ? AND contact IS ? AND message IS ? AND at > datetime('now', '-1 minute')").bind(biz.id, contact || null, message || null).first();
-    if (!dup) {
+    // 09.12 security audit (X3): one network may send at most 10 requests an hour to one site (each one e-mails the team).
+    if (!dup && !(await overLimit(db, `bizlead:${biz.id}:${await ipTag(request)}`, 10, 60))) {
       await db.prepare('INSERT INTO biz_leads (biz_id, name, contact, message, source, path) VALUES (?, ?, ?, ?, ?, ?)').bind(biz.id, cut(b.name, 80) || null, contact || null, message || null, source, path).run();
       wait(tellOwner(db, biz.id, { name: cut(b.name, 80), contact, message, source }));
     }
@@ -133,6 +135,7 @@ export async function handleCollect(db: DB, request: Request, ai?: AiBinding, wa
     if (!contact) return json(400, { ok: false }, CORS);
     const today = await db.prepare("SELECT COUNT(*) AS n FROM biz_leads WHERE biz_id = ? AND at > datetime('now', '-1 day')").bind(biz.id).first<{ n: number }>();
     if ((today?.n ?? 0) >= 200) return json(429, { ok: false }, CORS);
+    if (await overLimit(db, `bizbook:${biz.id}:${await ipTag(request)}`, 10, 60)) return json(429, { ok: false }, CORS); // X3
     const r = await takeSlot(db, biz.id, key, b, path);
     if (!r.ok) return json(200, { ok: false, error: r.error }, CORS);
     const lead = await db.prepare('INSERT INTO biz_leads (biz_id, name, contact, message, source, path) VALUES (?, ?, ?, ?, ?, ?) RETURNING id').bind(biz.id, cut(b.name, 80) || null, contact, r.text, `booking · ${source}`, path).first<{ id: number }>();
@@ -171,12 +174,16 @@ export async function handleCollect(db: DB, request: Request, ai?: AiBinding, wa
     if (!lastU || (!biz.about && !pg)) return json(200, { ok: true, reply: '' }, CORS);
     const used = await db.prepare("SELECT COUNT(*) AS n FROM biz_events WHERE biz_id = ? AND sid = ? AND type = 'chat' AND at > datetime('now', '-1 day')").bind(biz.id, sid).first<{ n: number }>();
     if ((used?.n ?? 0) >= 30) return json(200, { ok: true, reply: '…' }, CORS);
+    // 09.12 security audit (X3): «sid» is chosen by the browser, so the cap above alone could be skipped with a new sid
+    // each time. The same cap now also holds per network and site: 60 chat turns a day.
+    if (await overLimit(db, `bizchat:${biz.id}:${await ipTag(request)}`, 60, 24 * 60)) return json(200, { ok: true, reply: '…' }, CORS);
     await db.prepare("INSERT INTO biz_events (biz_id, type, sid, path, source, label) VALUES (?, 'chat', ?, ?, ?, NULL)").bind(biz.id, sid, path, source).run();
     const contact = lastU.c.match(/[^\s@]+@[^\s@]+\.[a-z]{2,}|\+?\d[\d\s()-]{7,}\d/i)?.[0] || '';
     if (contact) {
       const story = msgs.filter((x) => x.r === 'Visitor').map((x) => x.c).join('\n').slice(0, 2000);
       const dup = await db.prepare("SELECT id FROM biz_leads WHERE biz_id = ? AND contact = ? AND at > datetime('now', '-1 day')").bind(biz.id, contact).first();
-      if (!dup) {
+      // X3: each new contact e-mails the owner and the team — at most 5 new contacts an hour per network and site.
+      if (!dup && !(await overLimit(db, `bizchatlead:${biz.id}:${await ipTag(request)}`, 5, 60))) {
         await db.prepare("INSERT INTO biz_leads (biz_id, contact, message, source, path) VALUES (?, ?, ?, ?, ?)").bind(biz.id, contact, story, `chat · ${source}`, path).run();
         wait(tellOwner(db, biz.id, { name: '', contact, message: story, source: `chat · ${source}` }));
       }

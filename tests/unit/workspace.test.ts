@@ -1,4 +1,5 @@
 import { filesForAi, readText } from '../../worker/files';
+import type { AiBinding } from '../../worker/chat';
 import { describe, expect, it } from 'vitest';
 import { cleanMemory, memoryBlock, ownWords, shapeReply, docCut, speaks } from '../../worker/workspace';
 import { cleanSite, slugOf } from '../../worker/modules';
@@ -93,7 +94,7 @@ describe('ownWords', () => {
 });
 
 describe('files for the AI', () => {
-  const ai = (data: unknown) => ({ run: async () => null, toMarkdown: async () => data });
+  const ai = (data: unknown) => ({ run: async () => null, toMarkdown: async () => data }) as unknown as AiBinding;
   const buf = (s: string) => new TextEncoder().encode(s).buffer as ArrayBuffer;
   const dbWith = (row: Record<string, unknown>) => ({ prepare: () => ({ bind: () => ({ all: async () => ({ results: [row] }) }) }) }) as never;
   const link = '📎 a.txt https://vaxogroup.com/f/0123456789abcdef0123/a.txt';

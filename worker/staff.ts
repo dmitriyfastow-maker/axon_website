@@ -3,6 +3,7 @@
 // the owner's master key. Every /api/admin request is checked against the person's sections.
 import type { DB } from './partner.js';
 import { mailReady, sendMail } from './mail.js';
+import { ipTag, overLimit } from './ratelimit.js';
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -75,20 +76,26 @@ export async function handleStaffLogin(db: DB, request: Request, path: string, n
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json(400, { ok: false, error: 'email' });
   const staff = await db.prepare('SELECT id, active FROM staff WHERE email = ?').bind(email).first<{ id: number; active: number }>();
   if (path === 'code') {
+    // 09.12 security audit (X3): one network may ask for at most 10 codes in 10 minutes (letters and owner pings alike).
+    // The answer stays the same «ok», so the limit tells nothing about who has access.
+    if (await overLimit(db, `staff:ip:${await ipTag(request)}`, 10, 10)) return json(200, { ok: true, mail: mailReady() });
     // Same answer whether or not the email is invited: nobody can probe who has access.
     if (staff?.active && mailReady()) {
-      const recent = await db.prepare(`SELECT 1 FROM staff_codes WHERE email = ? AND sent_at > datetime('now', '-60 seconds')`).bind(email).first();
-      if (!recent) {
+      const recent = await db.prepare(`SELECT 1 FROM staff_codes WHERE email = ? AND (sent_at > datetime('now', '-60 seconds') OR (tries >= 5 AND expires_at > datetime('now')))`).bind(email).first();
+      // X2/X3: at most 5 code letters an hour per address; a new code keeps the wrong tries of a still-fresh one.
+      if (!recent && !(await overLimit(db, `staff:em:${email}`, 5, 60))) {
         const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
         await db.prepare(`INSERT INTO staff_codes (email, code_hash, expires_at, tries, sent_at) VALUES (?, ?, datetime('now', '+15 minutes'), 0, datetime('now'))
-          ON CONFLICT (email) DO UPDATE SET code_hash = excluded.code_hash, expires_at = excluded.expires_at, tries = 0, sent_at = excluded.sent_at`).bind(email, await sha(`vaxo-hq:${email}:${code}`)).run();
+          ON CONFLICT (email) DO UPDATE SET code_hash = excluded.code_hash, expires_at = excluded.expires_at, sent_at = excluded.sent_at,
+            tries = CASE WHEN staff_codes.expires_at > datetime('now') THEN staff_codes.tries ELSE 0 END`).bind(email, await sha(`vaxo-hq:${email}:${code}`)).run();
         const sent = await sendMail(email, `Vaxo CRM: код для входа ${code}`, `Ваш код для входа в Vaxo CRM: ${code}\n\nОн действует 15 минут. Если вы не входили — просто проигнорируйте это письмо.`);
         if (!sent) { console.error('[staff] code email was not sent (Resend)'); await notify?.(`⚠️ Код входа в CRM для ${email} не отправился (Resend). Войдите ключом владельца.`); }
       }
     } else if (!staff?.active) {
       // The visitor sees the same answer; the owner learns that someone tried a not-invited address (often a typo or a second email).
       const seen = await db.prepare(`SELECT 1 FROM staff_codes WHERE email = ? AND sent_at > datetime('now', '-10 minutes')`).bind(email).first();
-      if (!seen) {
+      // X3: the owner gets at most 20 such pings an hour in total, however many addresses are tried.
+      if (!seen && !(await overLimit(db, 'staff:uninvited', 20, 60))) {
         await db.prepare(`INSERT INTO staff_codes (email, code_hash, expires_at, tries, sent_at) VALUES (?, '-', datetime('now'), 5, datetime('now'))
           ON CONFLICT (email) DO UPDATE SET sent_at = excluded.sent_at`).bind(email).run();
         await notify?.(`🔐 Попытка входа в CRM с почты ${email} — её нет в «Доступах», код не отправлен. Если это вы или ваш человек — добавьте почту в CRM → Партнёры и менеджеры → Доступы.`);
@@ -98,12 +105,12 @@ export async function handleStaffLogin(db: DB, request: Request, path: string, n
   }
   if (path === 'login') {
     const code = typeof b.code === 'string' ? b.code.replace(/\D/g, '') : '';
-    const row = await db.prepare(`SELECT code_hash, tries, expires_at > datetime('now') AS fresh FROM staff_codes WHERE email = ?`).bind(email).first<{ code_hash: string; tries: number; fresh: number }>();
-    if (!staff?.active || !row || !row.fresh || row.tries >= 5) return json(401, { ok: false });
-    if ((await sha(`vaxo-hq:${email}:${code}`)) !== row.code_hash) {
-      await db.prepare('UPDATE staff_codes SET tries = tries + 1 WHERE email = ?').bind(email).run();
-      return json(401, { ok: false });
-    }
+    // 09.12 security audit (X2): the try is taken atomically together with the «fewer than 5» check, so parallel
+    // guesses cannot exceed 5 per code; plus 30 tries per network in 15 minutes.
+    if (await overLimit(db, `staffverify:ip:${await ipTag(request)}`, 30, 15)) return json(429, { ok: false });
+    if (!staff?.active) return json(401, { ok: false });
+    const row = await db.prepare(`UPDATE staff_codes SET tries = tries + 1 WHERE email = ? AND tries < 5 AND expires_at > datetime('now') RETURNING code_hash`).bind(email).first<{ code_hash: string }>();
+    if (!row || (await sha(`vaxo-hq:${email}:${code}`)) !== row.code_hash) return json(401, { ok: false });
     await db.prepare('DELETE FROM staff_codes WHERE email = ?').bind(email).run();
     const token = 's_' + hex(24);
     await db.prepare('INSERT INTO staff_sessions (token, staff_id) VALUES (?, ?)').bind(await sha(token), staff.id).run();
