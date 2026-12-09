@@ -90,7 +90,7 @@ const en = {
   pay: {
     h1: 'Payouts & rules',
     payH: '💸 Payouts',
-    payP: `Every week, for money we have received and held for ${r.holdDays} days (refund protection). Ukraine: to a FOP account under the partner agreement; for other countries the payout method is agreed individually. Sales appear in your cabinet once the client has paid.`,
+    payP: `Commissions are paid by our payment service Creem itself: by bank transfer to an account in your own name or in USDC, on the 1st and 15th, from $50 / €50 (smaller sums carry over). A commission becomes payable after the ${r.holdDays}-day refund window. You enter your payout details and pass a short identity check (Sumsub) at Creem — Vaxo never asks for or stores your bank details. Sales appear here once the client has paid.`,
     clientsH: '🔒 Your clients',
     clientsP: 'The first link a client clicks is saved for good. If they come back and buy months later, it still counts for you.',
     rulesH: 'Partner rules',
@@ -223,7 +223,7 @@ const ua: CabinetText = {
   pay: {
     h1: 'Виплати і правила',
     payH: '💸 Виплати',
-    payP: `Щотижня, за гроші, які ми отримали і тримали ${r.holdDays} днів (захист від повернень). Україна — на рахунок ФОП за партнерським договором; для інших країн спосіб виплати погоджуємо індивідуально. Продажі з’являються в кабінеті після оплати клієнта.`,
+    payP: `Комісію виплачує сам наш платіжний сервіс Creem: банківським переказом на рахунок на ваше ім'я або в USDC, 1-го та 15-го числа, від $50 / €50 (менші суми накопичуються). Комісія стає доступною після ${r.holdDays} днів на повернення. Дані для виплат і коротку перевірку особи (Sumsub) ви проходите в Creem — Vaxo ваші банківські дані не запитує й не зберігає. Продажі з'являються тут після оплати клієнта.`,
     clientsH: '🔒 Ваші клієнти',
     clientsP: 'Перше посилання, за яким прийшов клієнт, зберігається назавжди. Повернеться і купить через місяці — все одно ваш.',
     rulesH: 'Правила партнерів',
@@ -372,7 +372,7 @@ const ru: CabinetText = {
   pay: {
     h1: 'Выплаты и правила',
     payH: '💸 Выплаты',
-    payP: `Каждую неделю, за деньги, которые мы получили и держали ${r.holdDays} дней (защита от возвратов). Украина — на счёт ФОП по партнёрскому договору; для других стран способ выплаты согласуем индивидуально. Продажи появляются в кабинете после оплаты клиента.`,
+    payP: `Комиссию выплачивает сам наш платёжный сервис Creem: банковским переводом на счёт на ваше имя или в USDC, 1-го и 15-го числа, от $50 / €50 (меньшие суммы копятся). Комиссия становится доступной после ${r.holdDays} дней на возврат. Данные для выплат и короткую проверку личности (Sumsub) вы проходите в Creem — Vaxo ваши банковские данные не запрашивает и не хранит. Продажи появляются здесь после оплаты клиента.`,
     clientsH: '🔒 Ваши клиенты',
     clientsP: 'Первая ссылка, по которой пришёл клиент, сохраняется навсегда. Вернётся и купит через месяцы — всё равно ваш.',
     rulesH: 'Правила партнёров',
