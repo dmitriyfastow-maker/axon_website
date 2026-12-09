@@ -196,7 +196,11 @@ export async function monitor(db: DB, notify: (t: string) => Promise<void>, now 
 
   // 5. reconciliation with official numbers (older than the provider's lag)
   const recon = (await db.prepare(`SELECT provider, metric, value, day, source FROM ai_recon WHERE day >= date('now', '-35 days')`).all<{ provider: string; metric: string; value: number; day: string; source: string }>().catch(() => ({ results: [] }))).results || [];
-  for (const r of recon.filter((x) => x.metric === 'usd_30d')) {
+  // 10.12: only the newest reading per provider decides — older days used to raise and the next row resolve the same
+  // alarm every hour (flapping «provider says $5.00» in the log).
+  const latest = new Map<string, (typeof recon)[number]>();
+  for (const x of recon) if (x.metric === 'usd_30d' && (!latest.has(x.provider) || x.day > latest.get(x.provider)!.day)) latest.set(x.provider, x);
+  for (const r of latest.values()) {
     const ours = await num(`SELECT COALESCE(SUM(usd), 0) AS v FROM ledger WHERE provider = ? AND status = 'charged' AND at >= date(?, '-30 days') AND at < date(?, '+1 day')`, r.provider, r.day, r.day);
     // before 28.11.2026 Claude costs were only in api_usage (monthly): an upper bound for the window, never added to the ledger
     const legacy = r.provider === 'anthropic' ? await num(`SELECT COALESCE(SUM(usd), 0) AS v FROM api_usage WHERE month >= ?`, month(new Date(Date.parse(r.day) - 30 * 864e5))) : 0;
