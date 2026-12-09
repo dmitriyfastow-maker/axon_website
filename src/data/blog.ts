@@ -14,6 +14,57 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'negotiate-better-terms-with-suppliers',
+    date: '2026-12-09',
+    t: {
+      en: {
+        title: 'How to get better terms from your suppliers without a fight', seo: 'How to negotiate with suppliers: a simple plan for small business owners',
+        desc: 'Small businesses often pay list price simply because they never asked. A calm plan: know what you buy, compare offers, ask for the right things and keep a good relationship.',
+        body: [
+          ['Why it is worth one evening', ['Most owners spend more time chasing customers than looking at what they pay suppliers. Yet a better price, longer payment time or free delivery goes straight to your profit — and often all it takes is a polite, prepared conversation.']],
+          ['1. See what you really buy (30 minutes)', ['Take your invoices for the last three to six months. For each supplier write down: what you buy, how often, the total amount and the payment terms. Sort by total — start with the two or three biggest.']],
+          ['2. Find out what others charge', ['Ask one or two other suppliers for a quote on the same items and volumes. Even if you do not want to switch, a real comparison makes the conversation calm and concrete instead of a guess.']],
+          ['3. Decide what to ask for', ['Price is only one option. You can also ask for longer payment time, a discount for paying early, free or cheaper delivery, a smaller minimum order, a fixed price for the next months or samples of new products. Pick the two that matter most to you.']],
+          ['4. Offer something in return', ['Suppliers also want something: a larger order, a longer agreement, paying on time, a review or a recommendation. A fair trade — “we can order every two weeks instead of every week if the price per box goes down” — works better than just asking for less.']],
+          ['5. Have the conversation', ['Call or meet, do not just email. Thank them for the work so far, say what you value, then make one clear request with numbers. If the answer is no, ask what would make it possible. Write down what was agreed and send a short message to confirm it.']],
+          ['6. Check every quarter', ['Put a 15-minute reminder in your calendar every three months: look at prices on new invoices, see whether the agreed terms are kept and note anything to discuss next time.']],
+          ['What not to do', ['Do not bluff about offers you do not have, do not squeeze a small supplier until it hurts them, and do not switch only for price if quality or reliability falls. A supplier who trusts you will help you when something goes wrong.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Help me prepare a talk with my flour supplier” and add your invoice totals — Vax will make the comparison table, a list of requests and a short conversation plan with the follow-up message. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Как получить лучшие условия у поставщиков без ссор', seo: 'Как договориться с поставщиком: простой план для владельца малого бизнеса',
+        desc: 'Малый бизнес часто платит полную цену просто потому, что никогда не просил другую. Спокойный план: понять, что вы покупаете, сравнить предложения, попросить нужное и сохранить хорошие отношения.',
+        body: [
+          ['Почему стоит потратить один вечер', ['Большинство владельцев тратят больше времени на поиск клиентов, чем на то, что они платят поставщикам. А лучшая цена, отсрочка оплаты или бесплатная доставка сразу идут в вашу прибыль — и часто для этого нужен лишь вежливый, подготовленный разговор.']],
+          ['1. Посмотрите, что вы покупаете на самом деле (30 минут)', ['Возьмите счета за последние три–шесть месяцев. Для каждого поставщика запишите: что покупаете, как часто, общую сумму и условия оплаты. Отсортируйте по сумме — начните с двух-трёх самых крупных.']],
+          ['2. Узнайте, сколько берут другие', ['Попросите одного-двух других поставщиков посчитать цену на те же товары и объёмы. Даже если вы не хотите менять поставщика, настоящее сравнение делает разговор спокойным и конкретным, а не догадкой.']],
+          ['3. Решите, что просить', ['Цена — только один вариант. Можно попросить отсрочку оплаты, скидку за раннюю оплату, бесплатную или более дешёвую доставку, меньший минимальный заказ, фиксированную цену на ближайшие месяцы или образцы новых товаров. Выберите два самых важных для вас пункта.']],
+          ['4. Предложите что-то взамен', ['Поставщику тоже что-то нужно: заказ побольше, договор подольше, оплата вовремя, отзыв или рекомендация. Честный обмен — «можем заказывать раз в две недели вместо раза в неделю, если цена за коробку снизится» — работает лучше, чем просто просьба о скидке.']],
+          ['5. Поговорите', ['Позвоните или встретьтесь, а не только напишите. Поблагодарите за работу, скажите, что вы цените, и сделайте одну понятную просьбу с цифрами. Если ответ «нет» — спросите, при каких условиях это возможно. Запишите, о чём договорились, и отправьте короткое сообщение-подтверждение.']],
+          ['6. Проверяйте раз в квартал', ['Поставьте в календарь напоминание на 15 минут раз в три месяца: сверьте цены в новых счетах, посмотрите, соблюдаются ли условия, и запишите, что обсудить в следующий раз.']],
+          ['Чего не делать', ['Не блефуйте предложениями, которых нет, не дожимайте маленького поставщика до убытка и не меняйте его только ради цены, если падает качество или надёжность. Поставщик, который вам доверяет, поможет, когда что-то пойдёт не так.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Помоги подготовить разговор с поставщиком муки» и добавьте суммы из счетов — Vax составит таблицу сравнения, список просьб и короткий план разговора с сообщением-подтверждением. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Як отримати кращі умови в постачальників без сварок', seo: 'Як домовитися з постачальником: простий план для власника малого бізнесу',
+        desc: 'Малий бізнес часто платить повну ціну просто тому, що ніколи не просив іншу. Спокійний план: зрозуміти, що ви купуєте, порівняти пропозиції, попросити потрібне й зберегти добрі стосунки.',
+        body: [
+          ['Чому варто витратити один вечір', ['Більшість власників витрачають більше часу на пошук клієнтів, ніж на те, що вони платять постачальникам. А краща ціна, відстрочка оплати чи безкоштовна доставка одразу йдуть у ваш прибуток — і часто для цього потрібна лише ввічлива, підготовлена розмова.']],
+          ['1. Подивіться, що ви купуєте насправді (30 хвилин)', ['Візьміть рахунки за останні три–шість місяців. Для кожного постачальника запишіть: що купуєте, як часто, загальну суму та умови оплати. Відсортуйте за сумою — почніть із двох-трьох найбільших.']],
+          ['2. Дізнайтеся, скільки беруть інші', ['Попросіть одного-двох інших постачальників порахувати ціну на ті самі товари й обсяги. Навіть якщо ви не хочете змінювати постачальника, справжнє порівняння робить розмову спокійною та конкретною, а не здогадкою.']],
+          ['3. Вирішіть, що просити', ['Ціна — лише один варіант. Можна попросити відстрочку оплати, знижку за ранню оплату, безкоштовну чи дешевшу доставку, менше мінімальне замовлення, фіксовану ціну на найближчі місяці або зразки нових товарів. Виберіть два найважливіші для вас пункти.']],
+          ['4. Запропонуйте щось натомість', ['Постачальнику теж дещо потрібно: більше замовлення, довший договір, оплата вчасно, відгук чи рекомендація. Чесний обмін — «можемо замовляти раз на два тижні замість щотижня, якщо ціна за коробку знизиться» — працює краще, ніж просто прохання про знижку.']],
+          ['5. Поговоріть', ['Зателефонуйте або зустріньтеся, а не лише напишіть. Подякуйте за роботу, скажіть, що ви цінуєте, і зробіть одне зрозуміле прохання з цифрами. Якщо відповідь «ні» — запитайте, за яких умов це можливо. Запишіть, про що домовилися, і надішліть коротке повідомлення-підтвердження.']],
+          ['6. Перевіряйте раз на квартал', ['Поставте в календар нагадування на 15 хвилин раз на три місяці: звірте ціни в нових рахунках, подивіться, чи дотримуються умов, і запишіть, що обговорити наступного разу.']],
+          ['Чого не робити', ['Не блефуйте пропозиціями, яких немає, не дотискайте маленького постачальника до збитку й не змінюйте його лише заради ціни, якщо падає якість чи надійність. Постачальник, який вам довіряє, допоможе, коли щось піде не так.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Допоможи підготувати розмову з постачальником борошна» і додайте суми з рахунків — Vax складе таблицю порівняння, список прохань і короткий план розмови з повідомленням-підтвердженням. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'take-a-vacation-business-runs-without-you',
     date: '2026-12-09',
     t: {
