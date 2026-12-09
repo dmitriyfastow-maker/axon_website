@@ -100,6 +100,8 @@ export const RAMP_SHARE = 0.5;
 /** 40% ceiling (units = AI cents): plan + bonuses never above 40% of the month's payment; paid top-ups stay on top. */
 export const ceilingCap = (cap: number, price: number, share: number, paidTopup: number) =>
   price > 0 ? Math.min(cap, Math.round(price * share * 40) + paidTopup) : cap;
+/** 09.12: plan volume + coupons/bonuses, never above the 40% ceiling (the plan's own volume is already inside it). */
+export const within40 = (own: number, bonus: number, ceil40: number) => Math.min(own + Math.max(0, bonus), Math.max(own, ceil40));
 /** Share of the monthly plan volume a prepaid month gets: what was really paid per month ÷ the monthly price. */
 export const prepaidShare = (months: number) => 1 - (PERIODS[months] ?? 0);
 export type Limits = { day: { pct: number; reset: string }; week: { pct: number; reset: string }; month: { pct: number; reset: string }; blocked: 'month' | null; packs: number[]; gift?: { pct: number; until: string }; ramp?: { share: number; until: string }; invited?: boolean; friends?: number; cap?: number; base?: number; bonus?: number; window?: { start: string; end: string; expired: boolean }; coupon?: number; used?: number };
@@ -218,7 +220,13 @@ export async function wsLimits(db: DB, clientId: number, plan: string): Promise<
   }
   if (win?.expired) ownCap = 0; // paid period over, no renewal yet: no new AI money, so no new limit (top-ups still count)
   const coupon = plan !== 'start' && win && !win.expired ? await (await import('./coupons.js')).couponUnits(db, clientId, win.start).catch(() => 0) : 0;
-  let cap = ownCap + coupon + legacyInvites + extra * TOPUP_RATE;
+  // 09.12.2026 (owner directive): coupons and bonuses never lift AI above 40% of the money really paid for the period.
+  // The 07.12 «coupons on top of the ceiling» was Claude's design, not an owner exception (owner 08.12: a coupon only when
+  // the company earns). A coupon now fills only the gap between the plan volume and the 40% ceiling; paid top-ups stay on top.
+  let ceil40 = plan === 'start' ? Infinity : Math.round((PLAN_PRICES[plan] ?? 0) * paidShare * 40);
+  if (plan !== 'start' && win?.usd != null && win.usd >= 0) ceil40 = Math.min(ceil40, Math.round((win.usd / months) * 40));
+  if (plan !== 'start' && win && win.usd === 0 && ownCap > 0) ceil40 = Math.max(ceil40, ownCap); // owner's internal test accounts
+  let cap = within40(ownCap, coupon + legacyInvites, ceil40) + extra * TOPUP_RATE;
   if (!(cap > 0)) cap = win || plan !== 'start' ? 0 : 1; // a paid period with no AI money (expired or $0) opens nothing
   const used = (await db.prepare('SELECT COALESCE(SUM(work), 0) AS n FROM ws_work WHERE client_id = ? AND at >= ?').bind(clientId, start.toISOString().slice(0, 19).replace('T', ' ')).first<{ n: number }>().catch(() => null))?.n ?? 0;
   const m = { pct: cap > 0 ? Math.min(100, Math.round((used / cap) * 100)) : 100, reset: next.toISOString() };
