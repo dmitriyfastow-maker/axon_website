@@ -18,12 +18,14 @@ const OUT_PER_M: Record<string, number> = { [FAST]: 6, 'gemini-2.5-flash-preview
 let cached: { key: string; at: number } | null = null;
 
 export async function geminiKey(db: DB, adminToken?: string, envKey?: string): Promise<string | null> {
-  if (envKey) return envKey;
-  if (cached && Date.now() - cached.at < 300_000) return cached.key || null;
-  const v = (await db.prepare("SELECT value FROM settings WHERE key = 'gemini_key'").first<{ value: string }>().catch(() => null))?.value;
-  const key = v && adminToken ? await openSealed(adminToken, v).catch(() => '') : '';
-  cached = { key: key || '', at: Date.now() };
-  return key || null;
+  // 10.12: a key pasted in the HQ wins over the Cloudflare secret, so the owner can replace a key without a deploy
+  // (the old one keeps working until the new one is checked and saved; then it can be revoked at Google).
+  if (!(cached && Date.now() - cached.at < 300_000)) {
+    const v = (await db.prepare("SELECT value FROM settings WHERE key = 'gemini_key'").first<{ value: string }>().catch(() => null))?.value;
+    const key = v && adminToken ? await openSealed(adminToken, v).catch(() => '') : '';
+    cached = { key: key || '', at: Date.now() };
+  }
+  return cached.key || envKey || null;
 }
 export function forgetGeminiKey() { cached = null; modeCache = null; }
 /** Gemini 2.5 Flash TTS (ai.google.dev pricing, checked 30.11.2026): $0.50 per 1M text tokens in, $10 per 1M audio tokens

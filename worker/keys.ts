@@ -17,9 +17,10 @@ export interface KeyRow {
 const has = (v: unknown) => typeof v === 'string' ? v.trim().length > 0 : !!v;
 
 export function keyStatus(st: Record<string, string>, env: Record<string, unknown>): KeyRow[] {
+  // 10.12: a key pasted in the HQ is used before the server secret (runtime order in tts.geminiKey / index test key).
   const pick = (secret: string | null, setting: string | null, atKey: string | null): { connected: boolean; source: KeySource; at: string | null } =>
-    secret && has(env[secret]) ? { connected: true, source: 'secret', at: null }
-      : setting && has(st[setting]) ? { connected: true, source: 'hq', at: (atKey && st[atKey]) || null }
+    setting && has(st[setting]) ? { connected: true, source: 'hq', at: (atKey && st[atKey]) || null }
+      : secret && has(env[secret]) ? { connected: true, source: 'secret', at: null }
         : { connected: false, source: null, at: null };
   const rows: KeyRow[] = [];
   const add = (r: Omit<KeyRow, 'connected' | 'source' | 'at'>, s: ReturnType<typeof pick>) => rows.push({ ...r, ...s, needed: r.needed && !s.connected });

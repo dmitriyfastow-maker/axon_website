@@ -38,7 +38,7 @@ async function routerKey(env: { ANTHROPIC_API_KEY?: string; ADMIN_TOKEN?: string
     const db = env.LEADS as { prepare: (q: string) => { bind: (...a: unknown[]) => { first: <T>() => Promise<T | null> } } } | undefined;
     const tv = db ? await db.prepare('SELECT value FROM settings WHERE key = ?').bind('anthropic_key_test').first<{ value: string }>() : null;
     const ic = db ? await db.prepare('SELECT value FROM settings WHERE key = ?').bind('internal_client_ids').first<{ value: string }>() : null;
-    test = { key: (env as { ANTHROPIC_KEY_TEST?: string }).ANTHROPIC_KEY_TEST || (tv?.value && env.ADMIN_TOKEN ? await openSealed(env.ADMIN_TOKEN, tv.value).catch(() => null) : null), clients: String(ic?.value || '').split(',').map((x) => Number(x.trim())).filter((n) => n > 0) };
+    test = { key: (tv?.value && env.ADMIN_TOKEN ? await openSealed(env.ADMIN_TOKEN, tv.value).catch(() => null) : null) || (env as { ANTHROPIC_KEY_TEST?: string }).ANTHROPIC_KEY_TEST, clients: String(ic?.value || '').split(',').map((x) => Number(x.trim())).filter((n) => n > 0) };
   } catch { /* no test key */ }
   configureRouter(pastedKey || undefined, test);
 }
