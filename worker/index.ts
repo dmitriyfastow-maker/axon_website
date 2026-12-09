@@ -97,6 +97,11 @@ export default {
       if (page === null) return fetch(request);
       if (page !== 'pass') return page;
     }
+    // 09.12 audit: plain http:// on our own names answered 200 (no redirect) — always move to https.
+    if (url.protocol === 'http:' && (url.hostname === 'vaxogroup.com' || url.hostname === 'www.vaxogroup.com')) {
+      url.protocol = 'https:';
+      return Response.redirect(url.toString(), 301);
+    }
     if (url.hostname === 'www.vaxogroup.com') {
       url.hostname = 'vaxogroup.com';
       return Response.redirect(url.toString(), 301);
@@ -116,6 +121,10 @@ export default {
     // 07.12.2026: /gifts/ and /gift/ were removed — clips are made in the workspace inside the plans.
     const gifts = url.pathname.match(/^\/(ru\/|ua\/)?gifts?\/?$/);
     if (gifts && request.method === 'GET') return Response.redirect(`${url.origin}/${gifts[1] ?? ''}app/`, 301);
+    // 09.12 audit: /start/ still showed the old Pro/Max/Ultra packages and a contact form (Decision 50 / workspace-first
+    // replaced both). «Start free» now opens the workspace itself, where the Free plan begins at once.
+    const start = url.pathname.match(/^\/(ru\/|ua\/)?start\/?$/);
+    if (start && request.method === 'GET') return Response.redirect(`${url.origin}/${start[1] ?? ''}app/${url.search}`, 301);
     // More habit addresses: /faq, /contact, /help open the matching part of the home page; /sitemap.xml and /manifest.json point to the real files.
     const part = url.pathname.match(/^\/(ru\/|ua\/)?(faq|contact|contacts|help|support)\/?$/);
     if (part && request.method === 'GET') return Response.redirect(`${url.origin}/${part[1] ?? ''}${url.search}#${part[2] === 'faq' ? 'faq' : 'contact'}`, 301);
