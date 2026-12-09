@@ -135,5 +135,5 @@ export async function servePreview(kv: KV | undefined, id: string): Promise<Resp
   if (!kv || !/^[a-f0-9]{20}$/.test(id)) return new Response('Not found', { status: 404 });
   const { value, metadata } = await kv.getWithMetadata<{ name: string; type: string }>(id, 'stream');
   if (!value || !/html/.test(metadata?.type || '')) return new Response('Not found', { status: 404 });
-  return new Response(value, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'private, max-age=300', 'Content-Security-Policy': "sandbox allow-scripts allow-popups allow-forms; frame-ancestors 'self'" } });
+  return new Response(value, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'private, max-age=300', 'Content-Security-Policy': "sandbox allow-scripts allow-popups; form-action 'none'; connect-src 'none'; frame-ancestors 'self'" } });
 }
