@@ -299,21 +299,22 @@ export async function handleAdminApi(db: DB, request: Request, token: string | u
       const key = env('GEMINI_API_KEY') || await sealed('gemini_key');
       if (!key) return json(200, { ok: false, error: 'no-key' });
       const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', { headers: { 'x-goog-api-key': key } }).catch(() => null);
-      return json(200, { ok: !!r?.ok, status: r?.status ?? 0, text: r?.ok ? 'Google принял ключ.' : 'Google не принял ключ.' });
+      // 10.12: which key is live — its last 4 characters (AI Studio shows the same) and where it comes from. Never more.
+      return json(200, { ok: !!r?.ok, status: r?.status ?? 0, hint: '…' + key.slice(-4), src: env('GEMINI_API_KEY') ? 'secret' : 'hq', text: r?.ok ? 'Google принял ключ.' : 'Google не принял ключ.' });
     }
     if (check === 'claude' || check === 'claude-test') {
       const key = check === 'claude' ? env('ANTHROPIC_API_KEY') || await sealed('anthropic_key') : env('ANTHROPIC_KEY_TEST') || await sealed('anthropic_key_test');
       if (!key) return json(200, { ok: false, error: 'no-key' });
       if (check === 'claude-test') {
         const r = await fetch('https://api.anthropic.com/v1/models', { headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' } }).catch(() => null);
-        return json(200, { ok: !!r?.ok, status: r?.status ?? 0, text: r?.ok ? 'Anthropic принял ключ.' : 'Anthropic не принял ключ.' });
+        return json(200, { ok: !!r?.ok, status: r?.status ?? 0, hint: '…' + key.slice(-4), src: env('ANTHROPIC_KEY_TEST') ? 'secret' : 'hq', text: r?.ok ? 'Anthropic принял ключ.' : 'Anthropic не принял ключ.' });
       }
       // the main key: one tiny real answer proves both the key and the balance
       const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 5, messages: [{ role: 'user', content: 'Ответь одним словом: работает?' }] }) }).catch(() => null);
       await recordClaude(db, 'claude-haiku-5-5', r, 'admin');
       const d = r ? await r.json().catch(() => null) as { error?: { message?: string } } | null : null;
       const low = /credit|balance/i.test(d?.error?.message || '');
-      return json(200, { ok: !!r?.ok, status: r?.status ?? 0, text: r?.ok ? 'Ключ работает, на счёте есть деньги.' : low ? 'Ключ верный, но на счёте Anthropic нет денег — пополните console.anthropic.com → Billing.' : 'Anthropic не принял ключ.' });
+      return json(200, { ok: !!r?.ok, status: r?.status ?? 0, hint: '…' + key.slice(-4), src: env('ANTHROPIC_API_KEY') ? 'secret' : 'hq', text: r?.ok ? 'Ключ работает, на счёте есть деньги.' : low ? 'Ключ верный, но на счёте Anthropic нет денег — пополните console.anthropic.com → Billing.' : 'Anthropic не принял ключ.' });
     }
     return json(400, { ok: false, error: 'check' });
   }

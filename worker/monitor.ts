@@ -85,6 +85,8 @@ export async function probeAnthropic(db: DB, getKey: () => Promise<string | null
   await ensureMon(db);
   const key = await getKey().catch(() => null);
   if (!key) return 'no_key';
+  // The probe is paid (~$0.00001): it too stays inside the one platform day cap.
+  if (!(await (await import('./gate.js')).dayRoom(db, 0.001).catch(() => false))) return 'error';
   const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
     body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 1, messages: [{ role: 'user', content: 'ping' }] }) }).catch(() => null);
   const d = r ? ((await r.json().catch(() => null)) as { usage?: Record<string, number>; error?: { message?: string } } | null) : null;

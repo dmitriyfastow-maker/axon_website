@@ -28,7 +28,7 @@ export const HOLD_MIN = 15;
 
 export const month = (d = new Date()) => d.toISOString().slice(0, 7);
 const ready = new WeakSet<object>();
-async function ensure(db: DB) {
+export async function ensure(db: DB) {
   if (ready.has(db as object)) return;
   await db.prepare(`CREATE TABLE IF NOT EXISTS ledger (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL DEFAULT (datetime('now')), month TEXT NOT NULL,
     client_id INTEGER NOT NULL, provider TEXT NOT NULL, op TEXT NOT NULL, grp TEXT, est REAL NOT NULL, usd REAL NOT NULL DEFAULT 0,
@@ -46,7 +46,7 @@ async function ensure(db: DB) {
   ready.add(db as object);
 }
 
-const num = async (db: DB, key: string, d: number) => {
+export const num = async (db: DB, key: string, d: number) => {
   const v = (await db.prepare('SELECT value FROM settings WHERE key = ?').bind(key).first<{ value: string }>().catch(() => null))?.value;
   return v === undefined || v === null || v === '' || !Number.isFinite(Number(v)) ? d : Number(v);
 };
@@ -108,7 +108,7 @@ export async function reserve(db: DB, a: Ask): Promise<Hold | null> {
   const r = await db.prepare(`WITH me AS (SELECT COALESCE(SUM(CASE WHEN status = 'held' THEN est ELSE usd END), 0) AS u FROM ledger WHERE client_id = ?1 AND COALESCE(per, month) = ?8 AND payer = 'user' AND status IN ('held', 'charged')),
       plat AS (SELECT COALESCE(SUM(CASE WHEN status = 'held' THEN est ELSE usd END), 0) AS u FROM ledger WHERE month = ?2 AND status IN ('held', 'charged')),
       cap AS (SELECT COALESCE(SUM(g), 0) AS c FROM allot WHERE COALESCE(end, '9999') > strftime('%Y-%m-%dT%H:%M:%fZ', 'now') AND (month = ?2 OR month LIKE 'P%')),
-      day AS (SELECT COALESCE(SUM(CASE WHEN status = 'held' THEN est ELSE usd END), 0) AS u FROM ledger WHERE at >= date('now') AND status IN ('held', 'charged'))
+      day AS (SELECT COALESCE(SUM(CASE WHEN status = 'held' THEN est ELSE usd END), 0) AS u FROM ledger WHERE at >= date('now') AND status IN ('held', 'charged') AND COALESCE(note, '') != 'free_quota')
     INSERT INTO ledger (month, client_id, provider, op, grp, est, status, payer, per)
     SELECT ?2, ?1, ?3, ?4, ?5, ?6, 'held', ?7, ?8 FROM me, plat, cap, day
     WHERE plat.u + ?6 <= ?10
@@ -122,13 +122,15 @@ export async function reserve(db: DB, a: Ask): Promise<Hold | null> {
 
 // -- Platform day cap (10.12.2026, owner directive) --
 /** All paid AI of the whole platform in one UTC day (every provider, every payer, holds included) stays within
+ *  ONE cap — Workers AI included (10.12 evening: it is no longer a separate $1 on top). Only Workers AI calls inside
+ *  Cloudflare's free daily allocation (ledger note 'free_quota', see meter.ts) are outside it, because they cost nothing.
  *  `ai_day_cap_usd`. Pre-launch default $5. It is checked inside the same atomic INSERT as the personal limits, so parallel
  *  requests and background jobs cannot pass it together. Nothing raises it automatically: only the owner, in HQ. */
 export const DAY_CAP_DEFAULT = 5;
 export const dayCap = (db: DB) => num(db, 'ai_day_cap_usd', DAY_CAP_DEFAULT);
 export async function daySpent(db: DB) {
   await ensure(db);
-  return (await db.prepare(`SELECT COALESCE(SUM(CASE WHEN status = 'held' THEN est ELSE usd END), 0) AS u FROM ledger WHERE at >= date('now') AND status IN ('held', 'charged')`).first<{ u: number }>())?.u ?? 0;
+  return (await db.prepare(`SELECT COALESCE(SUM(CASE WHEN status = 'held' THEN est ELSE usd END), 0) AS u FROM ledger WHERE at >= date('now') AND status IN ('held', 'charged') AND COALESCE(note, '') != 'free_quota'`).first<{ u: number }>())?.u ?? 0;
 }
 /** True while one more call of `est` USD still fits under today's cap (for paths that are charged after the fact). */
 export async function dayRoom(db: DB, est = 0) { return (await daySpent(db)) + est <= (await dayCap(db)); }
