@@ -14,6 +14,57 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'simple-referral-program-customers-bring-friends',
+    date: '2026-12-09',
+    t: {
+      en: {
+        title: 'A simple referral program: how customers bring their friends', seo: 'Simple referral program for a small business: 6 steps',
+        desc: 'Happy customers are your best advertising. Six simple steps to set up a referral program that people actually use — without complicated rules or big costs.',
+        body: [
+          ['Why referrals work', ['People trust a friend’s advice more than any ad. A customer who comes by recommendation already knows what to expect, decides faster and often stays longer. Most happy customers are willing to recommend you — they just need a reason and an easy way to do it.']],
+          ['1. Choose a reward for both sides', ['The best programs reward both people: the one who recommends and the friend who comes. For example: “Bring a friend — you both get 15% off the next visit.” Pick something that costs you little but feels generous: a discount, a free extra service, a small gift.']],
+          ['2. Make the rule one sentence', ['If the rules need a paragraph, nobody will use them. One sentence is enough: who gets what and when. Avoid long lists of conditions, minimum amounts and expiry dates in small print.']],
+          ['3. Make it easy to share', ['Give people something ready to send: a short message they can forward, a card to hand over, a personal code or link. The fewer steps, the more people will actually share it.']],
+          ['4. Ask at the right moment', ['The best time to ask is right after a good experience: when the customer says thank you, leaves a good review or picks up a finished order. A simple “If you know someone who would like this too, here is a little gift for you both” works well.']],
+          ['5. Keep track and thank people', ['Note who brought whom — a simple table is enough. Give the reward on time and say thank you personally. A quick “Thank you for recommending us to Anna!” makes people want to do it again.']],
+          ['6. Check what works', ['After a month, look at the numbers: how many people came by recommendation and how much it cost you. If almost nobody uses it, make the reward clearer or the sharing easier — not the rules longer.']],
+          ['Mistakes to avoid', ['Do not promise what you cannot keep, do not make the reward hard to get and do not pressure people. Recommendations should feel like a favour to a friend, not like a sales scheme.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Help me set up a simple referral program for my café” — Vax will suggest the reward, a one-sentence rule, a message customers can forward and a simple table to track who brought whom. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Простая программа «приведи друга»: как клиенты приводят знакомых', seo: 'Программа «приведи друга» для малого бизнеса: 6 шагов',
+        desc: 'Довольные клиенты — лучшая реклама. Шесть шагов, чтобы запустить программу «приведи друга», которой реально пользуются, — без сложных правил и затрат.',
+        body: [
+          ['Почему это работает', ['Совету друга верят больше, чем любой рекламе. Клиент по рекомендации уже знает, чего ждать, решает быстрее и часто остаётся дольше. Большинство довольных клиентов готовы вас советовать — им нужен только повод и простой способ это сделать.']],
+          ['1. Выберите подарок для обоих', ['Лучше всего работают программы, где выигрывают оба: тот, кто советует, и друг, который приходит. Например: «Приведите друга — вы оба получите −15% на следующий визит». Выберите то, что вам стоит недорого, но выглядит щедро: скидку, бесплатную доп. услугу, небольшой подарок.']],
+          ['2. Правило — одной фразой', ['Если правила занимают абзац, ими никто не воспользуется. Хватит одной фразы: кто, что и когда получает. Без длинных условий, минимальных сумм и сроков мелким шрифтом.']],
+          ['3. Сделайте так, чтобы было легко поделиться', ['Дайте людям готовое: короткое сообщение, которое можно переслать, карточку, чтобы передать из рук в руки, личный код или ссылку. Чем меньше шагов, тем больше людей реально поделятся.']],
+          ['4. Попросите в правильный момент', ['Лучшее время — сразу после хорошего опыта: когда клиент благодарит, оставляет хороший отзыв или забирает готовый заказ. Простое «Если знаете кого-то, кому это тоже понравится, — вот небольшой подарок вам обоим» работает хорошо.']],
+          ['5. Записывайте и благодарите', ['Отмечайте, кто кого привёл, — хватит простой таблицы. Отдавайте подарок вовремя и благодарите лично. Короткое «Спасибо, что посоветовали нас Анне!» вызывает желание сделать это снова.']],
+          ['6. Проверьте, что работает', ['Через месяц посмотрите на цифры: сколько людей пришло по рекомендации и во сколько это обошлось. Если почти никто не пользуется — сделайте подарок понятнее или делиться проще, а не правила длиннее.']],
+          ['Каких ошибок избегать', ['Не обещайте того, что не сможете выполнить, не делайте подарок труднодоступным и не давите на людей. Рекомендация должна ощущаться как услуга другу, а не как схема продаж.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Помоги запустить простую программу „приведи друга“ для моей кофейни» — Vax предложит подарок, правило в одну фразу, сообщение для пересылки и простую таблицу, кто кого привёл. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Проста програма «приведи друга»: як клієнти приводять знайомих', seo: 'Програма «приведи друга» для малого бізнесу: 6 кроків',
+        desc: 'Задоволені клієнти — найкраща реклама. Шість кроків, щоб запустити програму «приведи друга», якою справді користуються, — без складних правил і витрат.',
+        body: [
+          ['Чому це працює', ['Пораді друга вірять більше, ніж будь-якій рекламі. Клієнт за рекомендацією вже знає, чого чекати, вирішує швидше й часто залишається довше. Більшість задоволених клієнтів готові вас радити — їм потрібен лише привід і простий спосіб це зробити.']],
+          ['1. Оберіть подарунок для обох', ['Найкраще працюють програми, де виграють обидва: той, хто радить, і друг, який приходить. Наприклад: «Приведіть друга — ви обидва отримаєте −15% на наступний візит». Оберіть те, що коштує вам недорого, але виглядає щедро: знижку, безкоштовну дод. послугу, невеликий подарунок.']],
+          ['2. Правило — однією фразою', ['Якщо правила займають абзац, ними ніхто не скористається. Досить однієї фрази: хто, що й коли отримує. Без довгих умов, мінімальних сум і строків дрібним шрифтом.']],
+          ['3. Зробіть так, щоб було легко поділитися', ['Дайте людям готове: коротке повідомлення, яке можна переслати, картку, щоб передати з рук у руки, особистий код чи посилання. Що менше кроків, то більше людей справді поділяться.']],
+          ['4. Попросіть у правильний момент', ['Найкращий час — одразу після гарного досвіду: коли клієнт дякує, залишає гарний відгук чи забирає готове замовлення. Просте «Якщо знаєте когось, кому це теж сподобається, — ось невеликий подарунок вам обом» працює добре.']],
+          ['5. Записуйте й дякуйте', ['Позначайте, хто кого привів, — досить простої таблиці. Віддавайте подарунок вчасно й дякуйте особисто. Коротке «Дякуємо, що порадили нас Анні!» викликає бажання зробити це знову.']],
+          ['6. Перевірте, що працює', ['За місяць подивіться на цифри: скільки людей прийшло за рекомендацією і скільки це коштувало. Якщо майже ніхто не користується — зробіть подарунок зрозумілішим або ділитися простіше, а не правила довшими.']],
+          ['Яких помилок уникати', ['Не обіцяйте того, чого не зможете виконати, не робіть подарунок важкодоступним і не тисніть на людей. Рекомендація має відчуватися як послуга другові, а не як схема продажів.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Допоможи запустити просту програму „приведи друга“ для моєї кав’ярні» — Vax запропонує подарунок, правило в одну фразу, повідомлення для пересилання й просту таблицю, хто кого привів. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'calm-upset-customer-simple-steps',
     date: '2026-12-09',
     t: {
