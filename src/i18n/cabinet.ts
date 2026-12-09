@@ -1,6 +1,6 @@
 // Partner cabinet interface texts (EN/UA/RU). Lessons are in data/academy*.ts; prompt texts stay in English.
 import type { Lang } from './index';
-import { RATES } from '../data/partners';
+import { RATES, payoutLine } from '../data/partners';
 
 const r = RATES;
 
@@ -9,8 +9,8 @@ const en = {
   logout: 'Log out',
   auth: {
     h1: 'Earn with Vaxo',
-    p: 'Recommend Vax plans and templates — for anyone, from personal tasks to companies. We do the work, you get the commission — every week.',
-    ticks: [`${r.agencyOwn}% of a client’s first payment, ${r.agencyRenewal}% of every renewal, ${r.products}% on templates`, 'Free academy and ready AI prompts — no experience needed', 'Clients stay yours for life, weekly payouts'],
+    p: 'Recommend Vax plans and templates — for anyone, from personal tasks to companies. We do the work, you get the commission.',
+    ticks: [`${r.agencyOwn}% of a client’s first payment, ${r.agencyRenewal}% of every renewal, ${r.products}% on templates`, 'Free academy and ready AI prompts — no experience needed', 'Clients stay yours for life, paid by our payment provider'],
     how: 'How the program works →',
     create: 'Create account',
     login: 'Log in',
@@ -90,7 +90,7 @@ const en = {
   pay: {
     h1: 'Payouts & rules',
     payH: '💸 Payouts',
-    payP: `Commissions are paid by our payment service Creem itself: by bank transfer to an account in your own name or in USDC, on the 1st and 15th, from $50 / €50 (smaller sums carry over). A commission becomes payable after the ${r.holdDays}-day refund window. You enter your payout details and pass a short identity check (Sumsub) at Creem — Vaxo never asks for or stores your bank details. Sales appear here once the client has paid.`,
+    payP: payoutLine('en'),
     clientsH: '🔒 Your clients',
     clientsP: 'The first link a client clicks is saved for good. If they come back and buy months later, it still counts for you.',
     rulesH: 'Partner rules',
@@ -99,7 +99,7 @@ const en = {
       'Honest promotion: no spam, no mass emails to strangers, no fake income promises, no fake reviews, no bots or paid clicks.',
       "Follow each offer's own rules, shown next to its link.",
       "Don't take our clients or advertisers around us.",
-      `Weekly payouts for money we have received and held for ${r.holdDays} days (refund protection).`,
+      `Payouts come from our payment provider after the ${r.holdDays}-day refund window, on its schedule.`,
       'Breaking the rules means the account is switched off and those sales are not paid.',
     ],
   },
@@ -142,8 +142,8 @@ const ua: CabinetText = {
   logout: 'Вийти',
   auth: {
     h1: 'Заробляйте з Vaxo',
-    p: 'Рекомендуйте підписки Vax і шаблони — для будь-кого, від особистих справ до компаній. Роботу робимо ми, комісію отримуєте ви — щотижня.',
-    ticks: [`${r.agencyOwn}% першої оплати клієнта, ${r.agencyRenewal}% кожного продовження, ${r.products}% з шаблонів`, 'Безкоштовне навчання і готові ШІ-промпти — досвід не потрібен', 'Клієнти ваші назавжди, виплати щотижня'],
+    p: 'Рекомендуйте підписки Vax і шаблони — для будь-кого, від особистих справ до компаній. Роботу робимо ми, комісію отримуєте ви.',
+    ticks: [`${r.agencyOwn}% першої оплати клієнта, ${r.agencyRenewal}% кожного продовження, ${r.products}% з шаблонів`, 'Безкоштовне навчання і готові ШІ-промпти — досвід не потрібен', 'Клієнти ваші назавжди, виплачує платіжний сервіс'],
     how: 'Як працює програма →',
     create: 'Створити акаунт',
     login: 'Увійти',
@@ -223,7 +223,7 @@ const ua: CabinetText = {
   pay: {
     h1: 'Виплати і правила',
     payH: '💸 Виплати',
-    payP: `Комісію виплачує сам наш платіжний сервіс Creem: банківським переказом на рахунок на ваше ім'я або в USDC, 1-го та 15-го числа, від $50 / €50 (менші суми накопичуються). Комісія стає доступною після ${r.holdDays} днів на повернення. Дані для виплат і коротку перевірку особи (Sumsub) ви проходите в Creem — Vaxo ваші банківські дані не запитує й не зберігає. Продажі з'являються тут після оплати клієнта.`,
+    payP: payoutLine('ua'),
     clientsH: '🔒 Ваші клієнти',
     clientsP: 'Перше посилання, за яким прийшов клієнт, зберігається назавжди. Повернеться і купить через місяці — все одно ваш.',
     rulesH: 'Правила партнерів',
@@ -232,7 +232,7 @@ const ua: CabinetText = {
       'Чесна реклама: без спаму, масових листів незнайомцям, обіцянок доходу, фейкових відгуків, ботів і купленого трафіку.',
       'Дотримуйтеся правил кожного офера — вони поруч із його посиланням.',
       'Не виводьте наших клієнтів і рекламодавців в обхід нас.',
-      `Виплати щотижня за гроші, які ми отримали і тримали ${r.holdDays} днів (захист від повернень).`,
+      `Виплати надходять від платіжного сервісу після ${r.holdDays} днів на повернення, за його графіком.`,
       'Порушення правил — акаунт вимикається, ці продажі не оплачуються.',
     ],
   },
@@ -291,8 +291,8 @@ const ru: CabinetText = {
   logout: 'Выйти',
   auth: {
     h1: 'Зарабатывайте с Vaxo',
-    p: 'Рекомендуйте подписки Vax и шаблоны — для любого, от личных дел до компаний. Работу делаем мы, комиссию получаете вы — каждую неделю.',
-    ticks: [`${r.agencyOwn}% первой оплаты клиента, ${r.agencyRenewal}% каждого продления, ${r.products}% с шаблонов`, 'Бесплатное обучение и готовые ИИ-промпты — опыт не нужен', 'Клиенты ваши навсегда, выплаты каждую неделю'],
+    p: 'Рекомендуйте подписки Vax и шаблоны — для любого, от личных дел до компаний. Работу делаем мы, комиссию получаете вы.',
+    ticks: [`${r.agencyOwn}% первой оплаты клиента, ${r.agencyRenewal}% каждого продления, ${r.products}% с шаблонов`, 'Бесплатное обучение и готовые ИИ-промпты — опыт не нужен', 'Клиенты ваши навсегда, выплачивает платёжный сервис'],
     how: 'Как работает программа →',
     create: 'Создать аккаунт',
     login: 'Войти',
@@ -372,7 +372,7 @@ const ru: CabinetText = {
   pay: {
     h1: 'Выплаты и правила',
     payH: '💸 Выплаты',
-    payP: `Комиссию выплачивает сам наш платёжный сервис Creem: банковским переводом на счёт на ваше имя или в USDC, 1-го и 15-го числа, от $50 / €50 (меньшие суммы копятся). Комиссия становится доступной после ${r.holdDays} дней на возврат. Данные для выплат и короткую проверку личности (Sumsub) вы проходите в Creem — Vaxo ваши банковские данные не запрашивает и не хранит. Продажи появляются здесь после оплаты клиента.`,
+    payP: payoutLine('ru'),
     clientsH: '🔒 Ваши клиенты',
     clientsP: 'Первая ссылка, по которой пришёл клиент, сохраняется навсегда. Вернётся и купит через месяцы — всё равно ваш.',
     rulesH: 'Правила партнёров',
@@ -381,7 +381,7 @@ const ru: CabinetText = {
       'Честная реклама: без спама, массовых писем незнакомым, обещаний дохода, фейковых отзывов, ботов и купленного трафика.',
       'Соблюдайте правила каждого оффера — они рядом с его ссылкой.',
       'Не уводите наших клиентов и рекламодателей в обход нас.',
-      `Выплаты каждую неделю за деньги, которые мы получили и держали ${r.holdDays} дней (защита от возвратов).`,
+      `Выплаты приходят от платёжного сервиса после ${r.holdDays} дней на возврат, по его графику.`,
       'Нарушение правил — аккаунт отключается, эти продажи не оплачиваются.',
     ],
   },

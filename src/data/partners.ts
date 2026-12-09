@@ -24,6 +24,27 @@ export const RATES = {
   holdDays: 14, // commission becomes payable after the refund window
 };
 
+/** Who actually pays partners (09.12.2026). The payment provider (Merchant of Record) is not chosen yet (Creem / PayPro
+ *  Global under review), so every partner-facing payout text is built from this one object: set `provider`, `min` and
+ *  `schedule` when the contract is signed and all pages follow. While `provider` is null nothing promises a date,
+ *  a minimum or a method, and Vaxo never takes payout requests or bank details (the provider pays directly after KYC). */
+export const PAYOUT: { provider: string | null; min: string | null; schedule: Record<'en' | 'ru' | 'ua', string> | null } = {
+  provider: null,
+  min: null,
+  schedule: null,
+};
+export function payoutLine(lang: 'en' | 'ru' | 'ua'): string {
+  const p = PAYOUT, hold = RATES.holdDays;
+  const who = { en: p.provider ? `our payment provider ${p.provider}` : 'our payment provider (Merchant of Record)', ru: p.provider ? `наш платёжный сервис ${p.provider}` : 'наш платёжный сервис (Merchant of Record)', ua: p.provider ? `наш платіжний сервіс ${p.provider}` : 'наш платіжний сервіс (Merchant of Record)' }[lang];
+  const when = p.schedule ? p.schedule[lang] : { en: 'The payout schedule, methods and minimum will be shown here once the provider is connected.', ru: 'График, способы и минимум выплат появятся здесь, когда сервис будет подключён.', ua: 'Графік, способи й мінімум виплат з’являться тут, коли сервіс буде підключено.' }[lang];
+  const min = p.min ? { en: ` Minimum payout: ${p.min}; smaller sums carry over.`, ru: ` Минимальная выплата: ${p.min}; меньшие суммы копятся.`, ua: ` Мінімальна виплата: ${p.min}; менші суми накопичуються.` }[lang] : '';
+  return {
+    en: `Commissions are paid to you directly by ${who}, after a short identity check on its side — Vaxo never asks for or stores your bank details and takes no payout requests. A commission becomes payable after the ${hold}-day refund window. ${when}${min}`,
+    ru: `Комиссию вам напрямую выплачивает ${who} после короткой проверки личности на его стороне — Vaxo не запрашивает и не хранит ваши банковские данные и не принимает заявки на выплату. Комиссия становится доступной после ${hold} дней на возврат. ${when}${min}`,
+    ua: `Комісію вам напряму виплачує ${who} після короткої перевірки особи на його боці — Vaxo не запитує й не зберігає ваші банківські дані та не приймає заявки на виплату. Комісія стає доступною після ${hold} днів на повернення. ${when}${min}`,
+  }[lang];
+}
+
 /** Platform prices (Decision 29, 31.10.2026): subscription a month, website build range, templates range. */
 export const PRICES = { lite: 8, personal: 19, care: 39, growth: 129, pro: 299, templates: [9, 67] };
 
@@ -158,7 +179,7 @@ const en: Text = {
     ['Sign up', 'Free, takes a minute. 18+ only.'],
     ['Follow “Start here”', 'A short checklist in your cabinet tells you exactly what to do first.'],
     ['Share honestly', 'Videos, posts, personal messages — with ready AI prompts.'],
-    ['Get paid weekly', `For real sales, ${r.holdDays} days after the client pays.`],
+    ['Paid by our payment provider', `For real sales, after the ${r.holdDays}-day refund window.`],
   ],
   teamH: 'Grow a team, earn from it',
   teamP: `Invite people with your personal link. They get the same terms. You earn only from your own clients.`,
@@ -260,7 +281,7 @@ const ua: Text = {
     ['Реєстрація', 'Безкоштовно, за хвилину. Лише 18+.'],
     ['Пройдіть «З чого почати»', 'Короткий чек-лист у кабінеті підкаже, що робити першим.'],
     ['Рекомендуйте чесно', 'Відео, пости, особисті повідомлення — з готовими ШІ-промптами.'],
-    ['Виплати щотижня', `За реальні продажі, через ${r.holdDays} днів після оплати клієнта.`],
+    ['Виплачує платіжний сервіс', `За реальні продажі, через ${r.holdDays} днів після оплати клієнта.`],
   ],
   teamH: 'Збирайте команду — заробляйте з неї',
   teamP: `Запрошуйте людей своїм посиланням. Вони отримують ті самі умови. Ви заробляєте лише з власних клієнтів.`,
@@ -362,7 +383,7 @@ const ru: Text = {
     ['Регистрация', 'Бесплатно, за минуту. Только 18+.'],
     ['Пройдите «С чего начать»', 'Короткий чек-лист в кабинете подскажет, что делать первым.'],
     ['Рекомендуйте честно', 'Видео, посты, личные сообщения — с готовыми ИИ-промптами.'],
-    ['Выплаты каждую неделю', `За реальные продажи, через ${r.holdDays} дней после оплаты клиента.`],
+    ['Выплачивает платёжный сервис', `За реальные продажи, через ${r.holdDays} дней после оплаты клиента.`],
   ],
   teamH: 'Собирайте команду — зарабатывайте с неё',
   teamP: `Приглашайте людей своей ссылкой. Они получают те же условия. Вы зарабатываете только со своих клиентов.`,
