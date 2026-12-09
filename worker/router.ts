@@ -151,7 +151,10 @@ export async function routeFor(db: DB, o: { leadId: number | null; clientId: num
 export async function claudeReply(db: DB, route: Route, system: string, messages: { role: string; content: string }[], onCost?: (usd: number) => void): Promise<string | null> {
   const { tier } = route;
   try {
-    const client = new Anthropic({ apiKey: keyFor(route.gate?.client) });
+    // 10.12: no blind SDK retries. The SDK default (2 retries) also repeats after a timeout or a broken connection, when
+    // the first request may already have been generated and billed — a second paid call the ledger never saw. We retry
+    // ourselves only on an explicit refusal (429 / 529 overloaded), where nothing was generated.
+    const client = new Anthropic({ apiKey: keyFor(route.gate?.client), maxRetries: 0 });
     const haiku = tier.model === HAIKU; // Haiku has no server-side fallback
     const app = !!(route as { app?: boolean }).app;
     const acts = (route as { acts?: 'biz' | 'me' }).acts;
@@ -194,7 +197,17 @@ export async function claudeReply(db: DB, route: Route, system: string, messages
       const h: Hold | null = await reserve(db, { client: G.client, provider: 'anthropic', op: tier.model, est, grp: G.grp, payer: G.payer, abs: G.abs, g: G.g, per: G.per });
       if (!h) { route.gateFail = true; return null; }
       let res: Resp;
-      try { res = await raw(); } catch (e) {
+      let tries = 0;
+      const once = async (): Promise<Resp> => {
+        for (;;) {
+          try { return await raw(); } catch (e) {
+            const st = (e as { status?: unknown })?.status;
+            if ((st === 429 || st === 529) && tries++ < 2) { await new Promise((r) => setTimeout(r, 1500 * tries)); continue; }
+            throw e;
+          }
+        }
+      };
+      try { res = await once(); } catch (e) {
         // a stream that broke may already have produced paid tokens: count the full reservation to the platform (unknown ≠ free)
         // an API answer with a status (no credit, bad request, overload) is refused before any generation: nothing was paid
         const refused = typeof (e as { status?: unknown })?.status === 'number';

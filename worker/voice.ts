@@ -99,7 +99,7 @@ export async function handleVoice(db: DB, ai: AiBinding | undefined, request: Re
       const h = await reserve(db, { client: G.client, provider: 'anthropic', op: HAIKU + ' voice', est, grp: G.grp, payer: G.payer, abs: G.abs, g: G.g, per: G.per }).catch(() => null);
       if (h) {
         try {
-          const client = new Anthropic({ apiKey: keyFor(G.client) });
+          const client = new Anthropic({ apiKey: keyFor(G.client), maxRetries: 0 }); // 10.12: a voice reply is never retried blindly (no second paid call)
           // 04.12 (live test): Haiku 5.5 thinks by default and spent all 220 tokens on it (stop «max_tokens», no words, ~2 s wait).
           // A short spoken reply needs no thinking: off (allowed at the default effort), so the first word comes at once.
           const s = client.messages.stream({ model: HAIKU, max_tokens: max, system, messages: turns, thinking: { type: 'disabled' } } as never);
