@@ -78,6 +78,14 @@ export async function open(secret: string, blob: string) {
   if (SEAL_KEY) { try { return await openWith(SEAL_KEY, blob); } catch { /* an old blob: sealed with the sign-in token */ } }
   return openWith(secret, blob);
 }
+/** How many stored blobs still open only with the old secret (0 = all moved to SEAL_KEY). */
+export async function sealLeft(db: DB, oldSecret: string | undefined): Promise<number> {
+  if (!SEAL_KEY) return -1;
+  const rows = ((await db.prepare(`SELECT value FROM settings WHERE key IN ('anthropic_key', 'anthropic_key_test', 'gemini_key') OR key LIKE 'sitepay_%'`).all<{ value: string }>().catch(() => ({ results: [] }))).results || []);
+  let n = 0;
+  for (const r of rows) { try { await openWith(SEAL_KEY, r.value); } catch { if (oldSecret) { try { await openWith(oldSecret, r.value); n++; } catch { /* neither: not ours */ } } } }
+  return n;
+}
 /** Re-seals blobs that still open only with the old secret. Returns how many were moved to SEAL_KEY. */
 export async function resealAll(db: DB, oldSecret: string | undefined): Promise<number> {
   if (!SEAL_KEY || !oldSecret) return 0;

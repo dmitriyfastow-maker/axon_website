@@ -18,7 +18,8 @@ import { configureTelegram, ensureWebhook, handleTelegram } from './telegram.js'
 import { handleCollab } from './collab.js';
 import { claudeHealth, configureRouter } from './router.js';
 import { autopaySweep, autopayToggle } from './autopay.js';
-import { open as openSealed, resealAll, setSealKey } from './sitepay.js';
+import { hasSealKey, open as openSealed, resealAll, sealLeft, setSealKey } from './sitepay.js';
+import { meteredAI } from './meter.js';
 // The Claude key: a Worker secret, or the one the FOP holder pasted in /fin/ (stored encrypted), read once per isolate.
 let pastedKey: string | null | undefined;
 async function routerKey(env: { ANTHROPIC_API_KEY?: string; ADMIN_TOKEN?: string; LEADS?: unknown }) {
@@ -90,6 +91,7 @@ const JOB_NAME = /=>\s*([a-zA-Z]+)\(/;
 export default {
   async fetch(request: Request, env: Env, ctx?: { waitUntil(p: Promise<unknown>): void }): Promise<Response> {
     setSealKey(env.SEAL_KEY);
+    env.AI = meteredAI(env.AI, env.LEADS); // 10.12: Workers AI under the platform day cap + ledger
     const url = new URL(request.url);
     // Decision 42: the zone-wide route also brings clients' own domains and any other name on the zone. Our two names
     // go on as usual; a client's domain gets its page; anything else passes straight through to where it pointed before.
@@ -492,7 +494,16 @@ export default {
   // Hourly: overdue leads go back to the pool even when nobody opens the cabinet.
   async scheduled(_event: unknown, env: Env): Promise<void> {
     setSealKey(env.SEAL_KEY);
-    if (env.LEADS) await resealAll(env.LEADS, env.ADMIN_TOKEN).catch(() => 0); // 10.12: move stored keys to SEAL_KEY
+    env.AI = meteredAI(env.AI, env.LEADS);
+    if (env.LEADS) {
+      // 10.12: move stored provider keys to SEAL_KEY; report the state hourly (settings seal_status) and alarm if the secret is gone
+      const moved = await resealAll(env.LEADS, env.ADMIN_TOKEN).catch(() => -1);
+      const left = await sealLeft(env.LEADS, env.ADMIN_TOKEN).catch(() => -1);
+      await env.LEADS.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value').bind('seal_status', JSON.stringify({ at: new Date().toISOString(), key: hasSealKey(), moved, oldLeft: left })).run().catch(() => {});
+      const mon = await import('./monitor.js');
+      if (!hasSealKey()) await mon.raise(env.LEADS, 'seal_key_missing', 'critical', 'Секрет SEAL_KEY отсутствует в Cloudflare: сохранённые ключи провайдеров не расшифровать.', 'Не создавать новый SEAL_KEY вслепую: см. audit/SECURITY_FINAL_STATUS — процедура восстановления.', 'platform').catch(() => {});
+      else await mon.resolve(env.LEADS, 'seal_key_missing').catch(() => {});
+    }
     if (!env.LEADS) return;
     const tok = env.TELEGRAM_BOT_TOKEN?.trim();
     const chat = env.TELEGRAM_CHAT_ID?.trim();
@@ -520,6 +531,8 @@ export default {
     }
   },  // Letters to hello@vaxogroup.com (Cloudflare Email Routing → this worker) go into the client's project chat.
   async email(message: IncomingEmail, env: Env, ctx?: { waitUntil(p: Promise<unknown>): void }): Promise<void> {
+    setSealKey(env.SEAL_KEY);
+    env.AI = meteredAI(env.AI, env.LEADS);
     if (!env.LEADS) return;
     const tok = env.TELEGRAM_BOT_TOKEN?.trim();
     const chat = env.TELEGRAM_CHAT_ID?.trim();
