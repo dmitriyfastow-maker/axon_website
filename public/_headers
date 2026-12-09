@@ -42,3 +42,8 @@
 
 /favicon*
   Cache-Control: public, max-age=604800
+
+# 10.12: self-hosted map library — loaded with SRI (crossorigin) from sandboxed map frames
+/map/vendor/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=31536000, immutable
