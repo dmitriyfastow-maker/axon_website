@@ -9,7 +9,11 @@ import { FREE_CAP } from './router.js';
 
 export const PAID_PLANS = ['lite', 'personal', 'care', 'growth', 'pro'] as const;
 // Audit Э3 (27.11): the worst case is the plan's whole AI volume (MONTH_CAPS / 100), not a guess.
-export const ECON_DEFAULT = { cost: { lite: 2.4, personal: 5.7, care: 14.25, growth: 48.45, pro: 114 } as Record<string, number>, fee: 4, churn: 5 };
+export const ECON_DEFAULT = { cost: { lite: 2.4, personal: 5.7, care: 14.25, growth: 48.45, pro: 114 } as Record<string, number>, fee: 9.9, churn: 5 };
+/** 09.12.2026 audit: Creem (MoR) takes 3.9% + $0.40 per payment, the FOP pays 5% single tax + 1% military levy → 9.9% + $0.40. */
+export const FEE_FIXED = 0.4;
+/** Prepaid year = 12 months at −20% (billing.ts), so its monthly value is 0.8 of the list price. */
+export const YEAR_SHARE = 0.8;
 const ACTIVE_DAYS = 35; // a monthly subscription counts as active this long after its last payment
 
 export async function econSettings(db: DB) {
@@ -37,7 +41,7 @@ const iso = (d: Date) => d.toISOString().slice(0, 10);
 /** Unit table per plan, worst case (every client via a partner; or via a client invite). RATES.team is 0 since 30.11 (single tier). */
 export function unitTable(st: { cost: Record<string, number>; fee: number }) {
   return PAID_PLANS.map((p) => {
-    const price = PLAN_PRICES[p], cost = st.cost[p] ?? 0, fee = (price * st.fee) / 100;
+    const price = PLAN_PRICES[p], cost = st.cost[p] ?? 0, fee = (price * st.fee) / 100 + FEE_FIXED;
     const first = (price * RATES.agencyOwn) / 100, later = (price * RATES.agencyRenewal) / 100, team = (price * RATES.team) / 100;
     const credit = price; // worst case: the inviter's free month is worth this plan
     const freeCost = cost; // the referral free month costs us only the AI cost; direct clients pay from day one (Decision 50)
@@ -86,7 +90,7 @@ export async function economics(db: DB) {
   const active = subs.filter((s) => days(s.last) <= (s.yearly ? 366 : ACTIVE_DAYS));
   const byPlan: Record<string, { n: number; mrr: number }> = Object.fromEntries(PAID_PLANS.map((p) => [p, { n: 0, mrr: 0 }]));
   for (const s of active) {
-    const m = s.yearly ? (PLAN_PRICES[s.plan] * 10) / 12 : PLAN_PRICES[s.plan];
+    const m = s.yearly ? PLAN_PRICES[s.plan] * YEAR_SHARE : PLAN_PRICES[s.plan];
     byPlan[s.plan].n += 1; byPlan[s.plan].mrr += m;
   }
   const paying = active.length;

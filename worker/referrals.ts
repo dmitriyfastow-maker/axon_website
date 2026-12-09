@@ -39,7 +39,9 @@ export function planOf(l: { plan?: string | null; service?: string | null; inter
   for (const p of ['lite', 'personal', 'growth', 'care', 'pro', 'start']) if (new RegExp(`\\b${p}\\b`).test(t)) return p;
   if (/персонал|особист/.test(t)) return 'personal';
   const v = Number(l.value_usd) || 0;
-  for (const [p, price] of Object.entries(PLAN_PRICES)) if (price > 0 && (v === price || v === price * 10)) return p;
+  // 09.12 audit: a prepaid 3/6/12 months costs price × months × (1 − 10/15/20%), rounded (billing.ts periodPrice);
+  // the old «price × 10» year never matched a real payment. Same discounts as billing.ts PERIODS (no import: billing imports us).
+  for (const [p, price] of Object.entries(PLAN_PRICES)) if (price > 0 && [[1, 0], [3, 0.1], [6, 0.15], [12, 0.2]].some(([m, d]) => v === Math.round(price * m * (1 - d)))) return p;
   return null;
 }
 
