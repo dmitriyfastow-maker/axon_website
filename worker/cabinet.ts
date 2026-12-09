@@ -12,7 +12,7 @@ import { mailReady, sendMail } from './mail.js';
 import { clientInvite } from './referrals.js';
 import { ipTag, overAny, overLimit } from './ratelimit.js';
 
-export interface CabinetEnv { GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string }
+export interface CabinetEnv { GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; FILES?: unknown }
 
 const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers } });
@@ -416,6 +416,26 @@ export async function handleCabinet(db: DB, env: CabinetEnv, request: Request, p
     return json(200, { ok: true });
   }
   if (path === 'delete' && request.method === 'POST') {
+    // 10.12: the person's uploaded files (/f/<id>, kept 2 years in KV) are deleted too — found by their links in the
+    // person's chats and requests before those are erased.
+    const kvDel = (env.FILES as { delete?: (k: string) => Promise<void> } | undefined)?.delete?.bind(env.FILES);
+    if (kvDel) {
+      const rows = [
+        ...((await db.prepare(`SELECT text || ' ' || COALESCE(image, '') AS t FROM ws_msgs WHERE chat_id IN (SELECT id FROM ws_chats WHERE client_id = ?)`).bind(me.id).all<{ t: string }>().catch(() => ({ results: [] }))).results || []),
+        ...((await db.prepare(`SELECT text AS t FROM messages WHERE lead_id IN (SELECT id FROM leads WHERE client_id = ?)`).bind(me.id).all<{ t: string }>().catch(() => ({ results: [] }))).results || []),
+      ];
+      const ids = new Set<string>();
+      for (const r of rows) for (const m of String(r.t || '').matchAll(/\/f\/([a-f0-9]{20})\b/g)) ids.add(m[1]);
+      for (const id of [...ids].slice(0, 500)) await kvDel(id).catch(() => {});
+    }
+    // 10.12 (GDPR art. 17 review): the person's requests keep only what tax records need (date, amount, status, via
+    // payments/invoices/ledger without a name); their texts, contacts and the conversation are erased, not just unlinked.
+    for (const sql of [
+      'DELETE FROM messages WHERE lead_id IN (SELECT id FROM leads WHERE client_id = ?)',
+      'DELETE FROM lead_events WHERE lead_id IN (SELECT id FROM leads WHERE client_id = ?)',
+      `UPDATE leads SET name = '[deleted]', contact = NULL, email_addr = NULL, message = NULL, interest = NULL, brief = NULL, ai_summary = NULL,
+         profile = NULL, tg_chat = NULL, plan_note = NULL, strategy_url = NULL, offer = NULL, budget = NULL, room = NULL, status = 'archived' WHERE client_id = ?`,
+    ]) await db.prepare(sql).bind(me.id).run().catch(() => {});
     await db.prepare('UPDATE leads SET client_id = NULL WHERE client_id = ?').bind(me.id).run();
     await db.prepare('UPDATE bonuses SET client_id = NULL WHERE client_id = ?').bind(me.id).run();
     await db.prepare('UPDATE reviews SET client_id = NULL WHERE client_id = ?').bind(me.id).run();
@@ -426,7 +446,14 @@ export async function handleCabinet(db: DB, env: CabinetEnv, request: Request, p
     // GDPR art. 17: the rest of the account. Payment/referral records stay (tax law) but lose the link to the person.
     for (const sql of [
       'DELETE FROM biz_leads WHERE biz_id IN (SELECT id FROM biz WHERE owner_id = ?)',
+      // 10.12: everything else of the person's businesses (bookings of their visitors, members, events, domains, reviews, Telegram link)
+      ...['biz_bookings', 'biz_members', 'biz_events', 'biz_refs', 'biz_domains', 'biz_reviews', 'biz_activity', 'biz_tg', 'biz_pages']
+        .map((t) => `DELETE FROM ${t} WHERE biz_id IN (SELECT id FROM biz WHERE owner_id = ?)`),
+      'UPDATE biz_ref_pay SET biz_id = NULL WHERE biz_id IN (SELECT id FROM biz WHERE owner_id = ?)',
       'DELETE FROM biz WHERE owner_id = ?',
+      'DELETE FROM ws_tasks WHERE client_id = ?', 'DELETE FROM ws_mind WHERE client_id = ?', 'DELETE FROM ws_mind_view WHERE client_id = ?',
+      'DELETE FROM bg_keys WHERE client_id = ?', 'DELETE FROM actions WHERE client_id = ?',
+      "UPDATE videos SET prompt = '[deleted]', image = NULL, title = NULL WHERE client_id = ?",
       'DELETE FROM ws_sites WHERE client_id = ?', 'DELETE FROM ws_pub WHERE client_id = ?', 'DELETE FROM ws_versions WHERE client_id = ?',
       'DELETE FROM ws_work WHERE client_id = ?', 'DELETE FROM ws_projects WHERE client_id = ?', 'DELETE FROM ws_share WHERE client_id = ?',
       'DELETE FROM tasks WHERE client_id = ?', 'DELETE FROM client_refs WHERE client_id = ?',
