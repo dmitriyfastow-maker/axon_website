@@ -112,6 +112,17 @@ async function linkLeads(db: DB, clientId: number, email: string | null, room: s
   await db.prepare(`UPDATE bonuses SET client_id = ? WHERE client_id IS NULL AND lead_id IN (SELECT id FROM leads WHERE client_id = ?)`).bind(clientId, clientId).run();
 }
 
+/** 09.12 security audit (A1, account pre-hijack): someone may register a password on an e-mail that is not theirs. When
+ *  the real owner first proves the e-mail (code or Google), that unproven password and every session opened with it go. */
+export async function dropUnprovenPassword(db: DB, email: string, request?: Request) {
+  const c = await db.prepare('SELECT id FROM clients WHERE email = ? AND email_verified_at IS NULL AND pass_hash IS NOT NULL').bind(email).first<{ id: number }>().catch(() => null);
+  if (!c) return false;
+  // The same person confirming from the session the password opened keeps it (the normal «register, then confirm» path).
+  if (request && (await sessionClient(db, request).catch(() => null))?.id === c.id) return false;
+  await db.prepare('UPDATE clients SET pass_hash = NULL, pass_salt = NULL WHERE id = ?').bind(c.id).run();
+  await db.prepare('DELETE FROM client_sessions WHERE client_id = ?').bind(c.id).run();
+  return true;
+}
 async function startSession(db: DB, clientId: number) {
   const token = hex(32);
   await db.prepare('INSERT INTO client_sessions (token, client_id) VALUES (?, ?)').bind(token, clientId).run();
@@ -210,6 +221,7 @@ export async function handleCabinet(db: DB, env: CabinetEnv, request: Request, p
       return json(400, { ok: false, error: 'code' });
     }
     await db.prepare('DELETE FROM client_codes WHERE email = ?').bind(email).run();
+    await dropUnprovenPassword(db, email, request);
     const fresh = !(await db.prepare('SELECT 1 FROM clients WHERE email = ?').bind(email).first());
     await db.prepare(`INSERT INTO clients (email, lang, email_verified_at) VALUES (?, ?, datetime('now')) ON CONFLICT (email) DO UPDATE SET email_verified_at = COALESCE(clients.email_verified_at, datetime('now'))`).bind(email, str('lang', 2) || null).run();
     const c = await db.prepare('SELECT id FROM clients WHERE email = ?').bind(email).first<{ id: number }>();
@@ -312,6 +324,7 @@ export async function handleCabinet(db: DB, env: CabinetEnv, request: Request, p
       h1.append('Set-Cookie', setCookie('vaxo_gst', '', 0));
       return new Response(null, { status: 302, headers: h1 });
     }
+    await dropUnprovenPassword(db, email, request);
     let c = await db.prepare('SELECT id FROM clients WHERE google_sub = ? OR email = ?').bind(p.sub, email).first<{ id: number }>();
     if (!c) {
       await db.prepare(`INSERT INTO clients (email, google_sub, name, email_verified_at) VALUES (?, ?, ?, datetime('now'))`).bind(email, p.sub, p.name || null).run();

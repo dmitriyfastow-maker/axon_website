@@ -98,7 +98,9 @@ export async function handleLive(env: Env, request: Request, wait: (p: Promise<u
   // Who pays: a paid plan spends its volume; the Free plan has FREE_LIVE_SEC a month.
   const { allowance, wsLimits, spendWork } = await import('./allowance.js');
   const leadIds = ((await db.prepare('SELECT id FROM leads WHERE client_id = ?').bind(me.id).all<{ id: number }>().catch(() => ({ results: [] as { id: number }[] }))).results || []).map((r) => r.id);
-  const plan = (await allowance(db, leadIds).catch(() => null))?.plan ?? 'start';
+  const alw = await allowance(db, leadIds).catch(() => null);
+  // 09.12 security audit (B1): an unpaid plan (trial) is the Free plan here too, as in the workspace chat.
+  const plan = alw && !alw.trial ? alw.plan : 'start';
   const tester = /^test-[a-z]+@vaxogroup\.com$/.test(String(me.email || ''));
   const month = new Date().toISOString().slice(0, 7), freeKey = `live_free_${me.id}_${month}`;
   // the network and the device the free minutes are shared with (hashed, never stored as an address)

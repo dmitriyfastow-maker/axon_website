@@ -17,7 +17,9 @@ export async function allowance(db: DB, leadIds: number[]): Promise<Allowance> {
   try {
     const rows = (await db.prepare(`SELECT plan FROM leads WHERE id IN (${q}) AND plan IS NOT NULL`).bind(...ids).all<{ plan: string }>()).results;
     plan = rows.map((r) => r.plan).filter((p) => ORDER.includes(p)).sort((a, b) => ORDER.indexOf(b) - ORDER.indexOf(a))[0] || 'start';
-    if (plan !== 'start') trial = !(await db.prepare(`SELECT 1 FROM invoices WHERE lead_id IN (${q}) AND status = 'paid' LIMIT 1`).bind(...ids).first());
+    // 09.12 security audit (B2): only a paid SUBSCRIPTION invoice ends the trial. Before, any paid invoice did (a $9
+    // template), and a plan typed into a form ([PLAN pro]) then opened the full Claude budget of that plan every month.
+    if (plan !== 'start') trial = !(await db.prepare(`SELECT 1 FROM invoices WHERE lead_id IN (${q}) AND status = 'paid' AND description LIKE 'Vaxo %subscription%' LIMIT 1`).bind(...ids).first());
   } catch { /* before migration 0034 */ }
   // A free Pro month for paying friends (Decision 67): on the Free plan (or a trial) the person works on Pro for 30 days.
   try {
@@ -208,10 +210,16 @@ export async function wsLimits(db: DB, clientId: number, plan: string): Promise<
     const until = first ? Date.parse(first.replace(' ', 'T') + 'Z') + 14 * 864e5 : 0;
     if (until > Date.now()) { ownCap = Math.round(ownCap * RAMP_SHARE); ramp = { share: RAMP_SHARE, until: new Date(until).toISOString() }; }
   }
+  // 09.12 security audit (B1): a plan with no paid subscription at all (a plan typed into a form, /api/ws/trial) opened
+  // the full list-price volume for Live voice and video. No money in → no AI money, except the owner's internal accounts.
+  if (plan !== 'start' && !win) {
+    const internal = String((await db.prepare(`SELECT value FROM settings WHERE key = 'internal_client_ids'`).first<{ value: string }>().catch(() => null))?.value || '').split(',').map((x) => x.trim()).includes(String(clientId));
+    if (!internal) ownCap = 0;
+  }
   if (win?.expired) ownCap = 0; // paid period over, no renewal yet: no new AI money, so no new limit (top-ups still count)
   const coupon = plan !== 'start' && win && !win.expired ? await (await import('./coupons.js')).couponUnits(db, clientId, win.start).catch(() => 0) : 0;
   let cap = ownCap + coupon + legacyInvites + extra * TOPUP_RATE;
-  if (!(cap > 0)) cap = win ? 0 : 1; // a paid period with no AI money (expired or $0) opens nothing
+  if (!(cap > 0)) cap = win || plan !== 'start' ? 0 : 1; // a paid period with no AI money (expired or $0) opens nothing
   const used = (await db.prepare('SELECT COALESCE(SUM(work), 0) AS n FROM ws_work WHERE client_id = ? AND at >= ?').bind(clientId, start.toISOString().slice(0, 19).replace('T', ' ')).first<{ n: number }>().catch(() => null))?.n ?? 0;
   const m = { pct: cap > 0 ? Math.min(100, Math.round((used / cap) * 100)) : 100, reset: next.toISOString() };
   // P1: the person sees what their volume is made of — the plan itself and the bonuses on top (in % of the plan).

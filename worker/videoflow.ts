@@ -59,7 +59,9 @@ export async function startWsVideo(c: WsVideoCtx): Promise<{ reply: string; vide
   const { allowance, wsLimits, spendWork, MONTH_CAPS } = await import('./allowance.js');
   const cp = await import('./coupons.js');
   const leadIds = ((await db.prepare('SELECT id FROM leads WHERE client_id = ?').bind(c.me.id).all<{ id: number }>().catch(() => ({ results: [] as { id: number }[] }))).results || []).map((r) => r.id);
-  const plan = (await allowance(db, leadIds).catch(() => null))?.plan ?? 'start';
+  const alw = await allowance(db, leadIds).catch(() => null);
+  // 09.12 security audit (B1): an unpaid plan (trial) is the Free plan here too, as in the workspace chat.
+  const plan = alw && !alw.trial ? alw.plan : 'start';
   const units = await clipUnits(db);
   const email = String(c.me.email || '');
   const tester = /^test-[a-z]+@vaxogroup\.com$/.test(email);
