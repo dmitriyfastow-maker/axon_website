@@ -14,6 +14,57 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'answer-how-much-does-it-cost-messages',
+    date: '2026-12-10',
+    t: {
+      en: {
+        title: 'How to answer “How much does it cost?” so people buy', seo: 'How to answer price questions from customers: 6 steps',
+        desc: '“How much?” is the most common message a small business gets — and the one where most customers are lost. Six simple steps to reply so the conversation turns into an order.',
+        body: [
+          ['Why this message matters', ['A person who asks the price is already interested. If they get only a number, they compare it with others and often disappear. If they get a clear, friendly answer that helps them choose, many of them buy.']],
+          ['1. Reply fast', ['People usually write to several places at once, and the first clear answer often wins. Try to reply within an hour during working time. If you cannot, a saved reply or an auto-reply with your prices is better than silence.']],
+          ['2. Give the price, not a riddle', ['Do not answer “Write to me in private” or “It depends”. Name a real price or a range: “A haircut is from 400, a haircut with styling is 600.” Hiding the price makes people feel the answer will be unpleasant.']],
+          ['3. Say what is included', ['Right after the price, add one line about what the person gets: time, materials, delivery, guarantee. “Includes washing and styling, takes about an hour.” This turns a number into something people can picture.']],
+          ['4. Offer two or three options', ['A simple choice helps people decide: basic, popular and full. Mark the one most people choose. Do not list ten options — too many choices make people put off the decision.']],
+          ['5. Ask one helpful question', ['Finish with a question that moves things forward: “What date would suit you?” or “Is this for home or for the office?” One question is enough — the goal is a next step, not an interview.']],
+          ['6. Make the next step easy', ['Give a direct way to book or order: a link, a free time slot, “Reply “yes” and I will reserve it.” If the person goes quiet, one polite reminder a day later is fine — then let it go.']],
+          ['Mistakes to avoid', ['Do not argue when someone says it is expensive — explain what makes the price fair or offer a simpler option. Do not promise discounts you did not plan, and do not send long price lists as photos that are hard to read on a phone.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Help me write a reply to “how much?” for my nail studio” — Vax will suggest a short answer with your prices, what is included, two or three options and a question that leads to a booking, and can save it as a ready reply. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Как отвечать на «Сколько стоит?», чтобы покупали', seo: 'Как отвечать клиентам на вопрос о цене: 6 шагов',
+        desc: '«Сколько стоит?» — самое частое сообщение малому бизнесу и место, где теряется больше всего клиентов. Шесть простых шагов, чтобы ответ превращался в заказ.',
+        body: [
+          ['Почему это сообщение так важно', ['Человек, который спрашивает цену, уже заинтересован. Если он получает только число, он сравнивает его с другими и часто пропадает. Если получает понятный, дружелюбный ответ, который помогает выбрать, — многие покупают.']],
+          ['1. Отвечайте быстро', ['Обычно люди пишут сразу в несколько мест, и часто выигрывает первый понятный ответ. Старайтесь отвечать в течение часа в рабочее время. Если не успеваете — сохранённый ответ или автоответ с ценами лучше молчания.']],
+          ['2. Называйте цену, а не загадку', ['Не отвечайте «Напишите в личку» или «Зависит от многого». Назовите реальную цену или вилку: «Стрижка — от 400, стрижка с укладкой — 600». Когда цену прячут, людям кажется, что ответ будет неприятным.']],
+          ['3. Скажите, что входит', ['Сразу после цены добавьте одну строку о том, что человек получит: время, материалы, доставку, гарантию. «Включает мытьё и укладку, около часа». Так число превращается в то, что можно себе представить.']],
+          ['4. Предложите два-три варианта', ['Простой выбор помогает решиться: базовый, популярный и полный. Отметьте тот, который выбирают чаще всего. Не перечисляйте десять вариантов — от большого выбора решение откладывают.']],
+          ['5. Задайте один полезный вопрос', ['Закончите вопросом, который двигает дело дальше: «На какую дату вам удобно?» или «Это для дома или для офиса?» Одного вопроса достаточно — цель в следующем шаге, а не в анкете.']],
+          ['6. Сделайте следующий шаг простым', ['Дайте прямой способ записаться или заказать: ссылку, свободное время, «Ответьте „да“ — и я забронирую». Если человек замолчал, одно вежливое напоминание через день — нормально, дальше не настаивайте.']],
+          ['Каких ошибок избегать', ['Не спорьте, когда говорят «дорого», — объясните, за что эта цена, или предложите вариант попроще. Не обещайте скидок, которых не планировали, и не присылайте длинные прайсы фотографиями, которые трудно читать с телефона.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Помоги написать ответ на „сколько стоит?“ для моей студии маникюра» — Vax предложит короткий ответ с вашими ценами, что входит, два-три варианта и вопрос, который ведёт к записи, и сохранит его как готовый ответ. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Як відповідати на «Скільки коштує?», щоб купували', seo: 'Як відповідати клієнтам на питання про ціну: 6 кроків',
+        desc: '«Скільки коштує?» — найчастіше повідомлення малому бізнесу й місце, де губиться найбільше клієнтів. Шість простих кроків, щоб відповідь перетворювалася на замовлення.',
+        body: [
+          ['Чому це повідомлення таке важливе', ['Людина, яка питає ціну, вже зацікавлена. Якщо вона отримує лише число, то порівнює його з іншими й часто зникає. Якщо отримує зрозумілу, привітну відповідь, яка допомагає обрати, — багато хто купує.']],
+          ['1. Відповідайте швидко', ['Зазвичай люди пишуть одразу в кілька місць, і часто виграє перша зрозуміла відповідь. Намагайтеся відповідати протягом години в робочий час. Якщо не встигаєте — збережена відповідь чи автовідповідь з цінами краща за мовчання.']],
+          ['2. Називайте ціну, а не загадку', ['Не відповідайте «Напишіть в особисті» чи «Залежить від багато чого». Назвіть реальну ціну або діапазон: «Стрижка — від 400, стрижка з укладанням — 600». Коли ціну ховають, людям здається, що відповідь буде неприємною.']],
+          ['3. Скажіть, що входить', ['Одразу після ціни додайте один рядок про те, що людина отримає: час, матеріали, доставку, гарантію. «Включає миття й укладання, близько години». Так число перетворюється на те, що можна уявити.']],
+          ['4. Запропонуйте два-три варіанти', ['Простий вибір допомагає наважитися: базовий, популярний і повний. Позначте той, який обирають найчастіше. Не перелічуйте десять варіантів — від великого вибору рішення відкладають.']],
+          ['5. Поставте одне корисне питання', ['Закінчіть питанням, яке рухає справу далі: «На яку дату вам зручно?» чи «Це для дому чи для офісу?» Одного питання досить — мета в наступному кроці, а не в анкеті.']],
+          ['6. Зробіть наступний крок простим', ['Дайте прямий спосіб записатися чи замовити: посилання, вільний час, «Відповідайте „так“ — і я забронюю». Якщо людина замовкла, одне ввічливе нагадування через день — нормально, далі не наполягайте.']],
+          ['Яких помилок уникати', ['Не сперечайтеся, коли кажуть «дорого», — поясніть, за що ця ціна, або запропонуйте простіший варіант. Не обіцяйте знижок, яких не планували, і не надсилайте довгі прайси фотографіями, які важко читати з телефона.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Допоможи написати відповідь на „скільки коштує?“ для моєї студії манікюру» — Vax запропонує коротку відповідь з вашими цінами, що входить, два-три варіанти й питання, яке веде до запису, і збереже її як готову відповідь. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'simple-referral-program-customers-bring-friends',
     date: '2026-12-09',
     t: {
