@@ -14,6 +14,57 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'say-no-to-customer-politely-keep-them',
+    date: '2026-12-10',
+    t: {
+      en: {
+        title: 'How to say “no” to a customer politely — and keep them', seo: 'How to say no to a customer politely: 6 simple steps',
+        desc: 'A big discount, an impossible deadline, a job you do not do. Six simple steps to refuse kindly, so the customer stays with you and comes back.',
+        body: [
+          ['Why a good “no” matters', ['Saying “yes” to everything leads to tired people, late orders and work at a loss. A clear, kind “no” protects your time and money — and customers usually respect it more than a promise that is later broken.']],
+          ['1. Thank them first', ['Start with something warm: “Thank you for thinking of us” or “Thanks for asking.” The person hears that you value them before they hear the refusal.']],
+          ['2. Say “no” clearly', ['Do not hide the answer in long excuses or vague words like “maybe later”. One clear sentence is kinder: “Unfortunately, we cannot do it by Friday.” A fuzzy answer makes people wait and then feel let down.']],
+          ['3. Give a short reason', ['One honest reason is enough: “We are fully booked this week” or “We do not work with this material.” You do not need to justify yourself — too many details sound like an argument.']],
+          ['4. Offer what you can do', ['This is the most important step. Suggest an alternative: another date, a simpler option, a smaller discount on a bigger order. “We cannot do 30% off, but we can add free delivery.” A “no” with an option often still ends in an order.']],
+          ['5. Recommend someone if you cannot help', ['If the job is not yours at all, name a colleague or a place that can do it. People remember who helped them find a solution — and often come back with the next request.']],
+          ['6. Keep the door open', ['End on a friendly note: “If plans change, write to me — I will be glad to help.” Write down the request, so next time you can offer it first.']],
+          ['Mistakes to avoid', ['Do not ignore the message — silence is the worst “no”. Do not blame the customer, do not promise and then cancel, and do not give a discount just to avoid an awkward moment if it means working at a loss.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Help me politely refuse a 40% discount request for my bakery” — Vax will suggest a short, warm reply with a clear answer, a reason and an alternative offer, and can save it as a ready reply. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Как вежливо сказать клиенту «нет» — и сохранить его', seo: 'Как вежливо отказать клиенту: 6 простых шагов',
+        desc: 'Большая скидка, невозможный срок, работа, которую вы не делаете. Шесть простых шагов, чтобы отказать по-доброму — и клиент остался с вами и вернулся.',
+        body: [
+          ['Почему важно уметь отказывать', ['Когда соглашаешься на всё, появляются уставшие люди, сорванные сроки и работа в минус. Понятное и доброе «нет» бережёт ваше время и деньги — а клиенты обычно уважают его больше, чем обещание, которое потом не выполнили.']],
+          ['1. Сначала поблагодарите', ['Начните с тёплых слов: «Спасибо, что обратились к нам» или «Спасибо за вопрос». Человек сначала слышит, что вы его цените, и только потом — отказ.']],
+          ['2. Скажите «нет» ясно', ['Не прячьте ответ в длинных оправданиях и размытых словах вроде «может быть, потом». Одна понятная фраза добрее: «К сожалению, к пятнице мы не успеем». Расплывчатый ответ заставляет ждать, а потом разочаровывает.']],
+          ['3. Назовите короткую причину', ['Достаточно одной честной причины: «На этой неделе всё занято» или «Мы не работаем с этим материалом». Оправдываться не нужно — слишком много подробностей звучит как спор.']],
+          ['4. Предложите то, что можете', ['Это самый важный шаг. Дайте другой вариант: другую дату, вариант попроще, скидку поменьше на заказ побольше. «Скидку 30% сделать не можем, но доставку добавим бесплатно». «Нет» с вариантом часто всё равно заканчивается заказом.']],
+          ['5. Посоветуйте кого-то, если не можете помочь', ['Если работа совсем не ваша, назовите коллегу или место, где это сделают. Люди помнят, кто помог найти решение, — и часто возвращаются со следующей просьбой.']],
+          ['6. Оставьте дверь открытой', ['Закончите дружелюбно: «Если планы изменятся — напишите, буду рад помочь». Запишите просьбу, чтобы в следующий раз предложить это первыми.']],
+          ['Каких ошибок избегать', ['Не игнорируйте сообщение — молчание хуже любого «нет». Не обвиняйте клиента, не обещайте, чтобы потом отменить, и не давайте скидку только ради того, чтобы избежать неловкости, если из-за неё работа уходит в минус.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Помоги вежливо отказать в скидке 40% для моей пекарни» — Vax предложит короткий тёплый ответ с ясным отказом, причиной и другим вариантом и сохранит его как готовый ответ. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Як ввічливо сказати клієнту «ні» — і зберегти його', seo: 'Як ввічливо відмовити клієнту: 6 простих кроків',
+        desc: 'Велика знижка, неможливий термін, робота, якою ви не займаєтеся. Шість простих кроків, щоб відмовити по-доброму — і клієнт лишився з вами та повернувся.',
+        body: [
+          ['Чому важливо вміти відмовляти', ['Коли погоджуєшся на все, з’являються втомлені люди, зірвані терміни й робота в мінус. Зрозуміле й добре «ні» береже ваш час і гроші — а клієнти зазвичай поважають його більше, ніж обіцянку, яку потім не виконали.']],
+          ['1. Спершу подякуйте', ['Почніть з теплих слів: «Дякуємо, що звернулися до нас» чи «Дякую за питання». Людина спершу чує, що ви її цінуєте, і лише потім — відмову.']],
+          ['2. Скажіть «ні» чітко', ['Не ховайте відповідь у довгих виправданнях і розмитих словах на кшталт «може, згодом». Одна зрозуміла фраза добріша: «На жаль, до п’ятниці ми не встигнемо». Розмита відповідь змушує чекати, а потім розчаровує.']],
+          ['3. Назвіть коротку причину', ['Досить однієї чесної причини: «Цього тижня все зайнято» чи «Ми не працюємо з цим матеріалом». Виправдовуватися не треба — забагато подробиць звучить як суперечка.']],
+          ['4. Запропонуйте те, що можете', ['Це найважливіший крок. Дайте інший варіант: іншу дату, простіший варіант, меншу знижку на більше замовлення. «Знижку 30% зробити не можемо, але доставку додамо безкоштовно». «Ні» з варіантом часто все одно закінчується замовленням.']],
+          ['5. Порадьте когось, якщо не можете допомогти', ['Якщо робота зовсім не ваша, назвіть колегу чи місце, де це зроблять. Люди пам’ятають, хто допоміг знайти рішення, — і часто повертаються з наступним проханням.']],
+          ['6. Залиште двері відчиненими', ['Закінчіть привітно: «Якщо плани зміняться — напишіть, буду радий допомогти». Запишіть прохання, щоб наступного разу запропонувати це першими.']],
+          ['Яких помилок уникати', ['Не ігноруйте повідомлення — мовчання гірше за будь-яке «ні». Не звинувачуйте клієнта, не обіцяйте, щоб потім скасувати, і не давайте знижку лише заради того, щоб уникнути незручності, якщо через неї робота йде в мінус.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Допоможи ввічливо відмовити у знижці 40% для моєї пекарні» — Vax запропонує коротку теплу відповідь з чіткою відмовою, причиною та іншим варіантом і збереже її як готову відповідь. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'answer-how-much-does-it-cost-messages',
     date: '2026-12-10',
     t: {
