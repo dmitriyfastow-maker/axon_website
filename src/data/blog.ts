@@ -14,6 +14,57 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'shop-sign-and-window-that-bring-people-in',
+    date: '2026-12-10',
+    t: {
+      en: {
+        title: 'Sign and shop window that bring people in: simple rules', seo: 'Shop sign and window display for small business: simple rules that turn passers-by into customers',
+        desc: 'Passers-by decide in two or three seconds whether to come in. What to put on your sign and in your window so they understand what you do and step inside.',
+        body: [
+          ['Why it matters', ['Most people walking past give your door two or three seconds. In that time they must understand what you sell and that they are welcome. A clear sign and a tidy window are free advertising every single day.']],
+          ['1. Say what you do, not only your name', ['“Anna’s” tells a stranger nothing. “Anna’s — coffee & fresh pastries” does. Put the word people search for in their head (coffee, repairs, flowers, haircut) in big letters.']],
+          ['2. Readable from across the street', ['Big, simple letters, strong contrast, one font. Check it yourself: walk to the other side of the street and look. If you squint, the letters are too small or the colours too close.']],
+          ['3. One idea in the window', ['A window with fifty things says nothing. Choose one hero: today’s offer, your best product or a seasonal display. Change it every two to four weeks so regulars notice something new.']],
+          ['4. Show prices or a starting price', ['Many people do not come in because they fear it is expensive. A small sign like “Coffee from 2.50” or “Haircut from 20” removes that fear.']],
+          ['5. Make it look open', ['Lights on, door clear, hours visible on the door. A dark window or a pile of boxes looks closed even when you are open. In the evening, a lit window works like a second sign.']],
+          ['6. A small “come in” reason', ['A chalkboard by the door with one friendly line: a daily special, a joke, “Free tasting today”. Keep it short and change it often.']],
+          ['7. Connect it to your phone', ['Add a small QR code to your menu, booking page or Google Maps profile for people who pass by when you are closed. Check it with your phone before you stick it up.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Suggest sign text and a window display for my flower shop” — Vax will offer wording, a simple layout and a QR code to your page. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Вывеска и витрина, которые приводят людей: простые правила', seo: 'Вывеска и витрина для малого бизнеса: простые правила, чтобы прохожие становились клиентами',
+        desc: 'Прохожий за две-три секунды решает, заходить или нет. Что написать на вывеске и что поставить в витрину, чтобы было понятно, чем вы заняты, и захотелось войти.',
+        body: [
+          ['Почему это важно', ['Большинство прохожих смотрят на вашу дверь две-три секунды. За это время нужно понять, что вы продаёте и что сюда можно зайти. Понятная вывеска и аккуратная витрина — бесплатная реклама каждый день.']],
+          ['1. Пишите, чем занимаетесь, а не только название', ['«У Анны» незнакомому человеку ничего не говорит. «У Анны — кофе и свежая выпечка» — говорит. Слово, которое человек держит в голове (кофе, ремонт, цветы, стрижка), — крупно.']],
+          ['2. Читается с другой стороны улицы', ['Крупные простые буквы, сильный контраст, один шрифт. Проверьте сами: перейдите через дорогу и посмотрите. Если приходится щуриться — буквы мелкие или цвета слишком похожи.']],
+          ['3. Одна идея в витрине', ['Витрина с пятьюдесятью вещами ничего не говорит. Выберите одного «героя»: предложение дня, лучший товар или сезонную композицию. Меняйте раз в две-четыре недели, чтобы постоянные клиенты замечали новое.']],
+          ['4. Покажите цену или «от»', ['Многие не заходят, потому что боятся, что дорого. Маленькая табличка «Кофе от 60 грн» или «Стрижка от 300 грн» снимает этот страх.']],
+          ['5. Пусть выглядит открытым', ['Свет включён, вход свободен, часы работы на двери. Тёмная витрина или гора коробок выглядят закрытыми, даже когда вы работаете. Вечером освещённая витрина работает как вторая вывеска.']],
+          ['6. Маленький повод зайти', ['Меловая доска у входа с одной дружелюбной фразой: блюдо дня, шутка, «Сегодня бесплатная дегустация». Коротко и меняйте почаще.']],
+          ['7. Свяжите с телефоном', ['Добавьте небольшой QR-код на меню, онлайн-запись или профиль в Google Картах — для тех, кто проходит мимо, когда вы закрыты. Проверьте его телефоном, прежде чем клеить.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Предложи текст вывески и оформление витрины для моего цветочного магазина» — Vax предложит слова, простой макет и QR-код на вашу страницу. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Вивіска й вітрина, що приводять людей: прості правила', seo: 'Вивіска й вітрина для малого бізнесу: прості правила, щоб перехожі ставали клієнтами',
+        desc: 'Перехожий за дві-три секунди вирішує, заходити чи ні. Що написати на вивісці й що поставити у вітрину, щоб було зрозуміло, чим ви займаєтеся, і захотілося зайти.',
+        body: [
+          ['Чому це важливо', ['Більшість перехожих дивляться на ваші двері дві-три секунди. За цей час треба зрозуміти, що ви продаєте і що сюди можна зайти. Зрозуміла вивіска й охайна вітрина — безкоштовна реклама щодня.']],
+          ['1. Пишіть, чим займаєтеся, а не лише назву', ['«У Анни» незнайомій людині нічого не каже. «У Анни — кава й свіжа випічка» — каже. Слово, яке людина тримає в голові (кава, ремонт, квіти, стрижка), — великими літерами.']],
+          ['2. Читається з іншого боку вулиці', ['Великі прості літери, сильний контраст, один шрифт. Перевірте самі: перейдіть дорогу й подивіться. Якщо доводиться мружитися — літери дрібні або кольори надто схожі.']],
+          ['3. Одна ідея у вітрині', ['Вітрина з п’ятдесятьма речами нічого не каже. Оберіть одного «героя»: пропозицію дня, найкращий товар чи сезонну композицію. Змінюйте раз на два-чотири тижні, щоб постійні клієнти помічали нове.']],
+          ['4. Покажіть ціну або «від»', ['Багато хто не заходить, бо боїться, що дорого. Маленька табличка «Кава від 60 грн» чи «Стрижка від 300 грн» знімає цей страх.']],
+          ['5. Хай виглядає відчиненим', ['Світло увімкнене, вхід вільний, години роботи на дверях. Темна вітрина чи гора коробок виглядають зачиненими, навіть коли ви працюєте. Увечері освітлена вітрина працює як друга вивіска.']],
+          ['6. Маленький привід зайти', ['Крейдяна дошка біля входу з однією дружньою фразою: страва дня, жарт, «Сьогодні безкоштовна дегустація». Коротко й змінюйте частіше.']],
+          ['7. Поєднайте з телефоном', ['Додайте невеликий QR-код на меню, онлайн-запис чи профіль у Google Картах — для тих, хто проходить повз, коли ви зачинені. Перевірте його телефоном, перш ніж клеїти.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Запропонуй текст вивіски й оформлення вітрини для моєї квіткової крамниці» — Vax запропонує слова, простий макет і QR-код на вашу сторінку. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'business-card-email-signature-that-get-contacts',
     date: '2026-12-10',
     t: {
