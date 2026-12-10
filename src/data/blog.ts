@@ -14,6 +14,60 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'simple-customer-survey-five-questions',
+    date: '2026-12-10',
+    t: {
+      en: {
+        title: 'A customer survey in 5 questions: learn what to improve in one week', seo: 'Simple customer survey for small business: 5 questions that work',
+        desc: 'You do not need a big study to know what customers think. Five short questions, the right moment to ask and a simple way to turn answers into changes.',
+        body: [
+          ['Why ask at all', ['Customers rarely complain — they just stop coming. A short survey shows what they like, what annoys them and what they would pay more for. One week of answers is often enough to find the main fix.']],
+          ['1. “How did you hear about us?”', ['This tells you which channel actually brings customers: friends, Google, Instagram, a sign on the street. Put money and time where people really come from.']],
+          ['2. “What almost stopped you from buying?”', ['The best question of all. People name the price, unclear photos, slow replies, no delivery. Each answer is a concrete thing to fix on your site or in messages.']],
+          ['3. “What did you like the most?”', ['These words are ready-made text for your website and ads — in your customers’ own language. Save the best answers (with permission) as reviews.']],
+          ['4. “What should we do better?”', ['Ask for one thing, not a list. “One thing” gets honest, short answers that are easy to act on.']],
+          ['5. “How likely are you to recommend us, 0 to 10?”', ['A simple number to track month by month. Those who give 9–10 can be asked for a review or a referral; those who give 0–6 deserve a personal reply.']],
+          ['When and how to ask', ['Right after the purchase or service, while the experience is fresh: one message with a link, or a QR code on the receipt. Keep it under two minutes. A small thank-you — a discount on the next visit — doubles the answers.']],
+          ['What to do with the answers', ['Once a week read them all and group them: price, quality, speed, communication. Fix the most frequent problem first, then tell customers: “You asked — we did it.” People love seeing that their words matter.']],
+          ['Mistakes to avoid', ['Twenty questions, questions that push for a “yes”, asking months later, and collecting answers that nobody reads. Better five questions and one real change than a long form with no result.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Make a 5-question survey for my café customers and a message to send after the visit” — Vax will prepare the questions, the message and a simple table for the answers, and later help group them into a short list of fixes. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Опрос клиентов из 5 вопросов: узнайте за неделю, что улучшить', seo: 'Простой опрос клиентов для малого бизнеса: 5 вопросов, которые работают',
+        desc: 'Чтобы понять, что думают клиенты, не нужно большое исследование. Пять коротких вопросов, правильный момент и простой способ превратить ответы в изменения.',
+        body: [
+          ['Зачем вообще спрашивать', ['Клиенты редко жалуются — они просто перестают приходить. Короткий опрос показывает, что им нравится, что раздражает и за что они готовы платить больше. Часто хватает недели ответов, чтобы найти главное исправление.']],
+          ['1. «Откуда вы о нас узнали?»', ['Так видно, какой канал на самом деле приводит клиентов: друзья, Google, Instagram, вывеска на улице. Вкладывайте деньги и время туда, откуда люди правда приходят.']],
+          ['2. «Что чуть не помешало вам купить?»', ['Самый ценный вопрос. Люди называют цену, непонятные фото, долгие ответы, нет доставки. Каждый ответ — конкретная вещь, которую можно исправить на сайте или в переписке.']],
+          ['3. «Что понравилось больше всего?»', ['Эти слова — готовый текст для сайта и рекламы, на языке ваших клиентов. Лучшие ответы (с разрешения) сохраните как отзывы.']],
+          ['4. «Что нам сделать лучше?»', ['Просите одну вещь, а не список. «Одна вещь» даёт честные короткие ответы, с которыми легко работать.']],
+          ['5. «Насколько вероятно, что вы порекомендуете нас, от 0 до 10?»', ['Простое число, которое удобно сравнивать месяц к месяцу. Тех, кто ставит 9–10, можно попросить об отзыве или рекомендации; тем, кто ставит 0–6, стоит ответить лично.']],
+          ['Когда и как спрашивать', ['Сразу после покупки или услуги, пока впечатления свежие: одно сообщение со ссылкой или QR-код на чеке. Не дольше двух минут. Небольшое «спасибо» — скидка на следующий визит — удваивает число ответов.']],
+          ['Что делать с ответами', ['Раз в неделю прочитайте все и разложите по группам: цена, качество, скорость, общение. Сначала исправьте самую частую проблему, потом скажите клиентам: «Вы просили — мы сделали». Людям приятно видеть, что их слова важны.']],
+          ['Каких ошибок избегать', ['Двадцать вопросов, вопросы, которые подталкивают к «да», опрос через несколько месяцев и ответы, которые никто не читает. Лучше пять вопросов и одно настоящее изменение, чем длинная анкета без результата.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Сделай опрос из 5 вопросов для гостей моего кафе и сообщение после визита» — Vax подготовит вопросы, сообщение и простую таблицу для ответов, а потом поможет собрать их в короткий список исправлений. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Опитування клієнтів із 5 запитань: дізнайтеся за тиждень, що покращити', seo: 'Просте опитування клієнтів для малого бізнесу: 5 запитань, які працюють',
+        desc: 'Щоб зрозуміти, що думають клієнти, не потрібне велике дослідження. П’ять коротких запитань, правильний момент і простий спосіб перетворити відповіді на зміни.',
+        body: [
+          ['Навіщо взагалі питати', ['Клієнти рідко скаржаться — вони просто перестають приходити. Коротке опитування показує, що їм подобається, що дратує і за що вони готові платити більше. Часто вистачає тижня відповідей, щоб знайти головне виправлення.']],
+          ['1. «Звідки ви про нас дізналися?»', ['Так видно, який канал насправді приводить клієнтів: друзі, Google, Instagram, вивіска на вулиці. Вкладайте гроші й час туди, звідки люди справді приходять.']],
+          ['2. «Що майже завадило вам купити?»', ['Найцінніше запитання. Люди називають ціну, незрозумілі фото, довгі відповіді, відсутність доставки. Кожна відповідь — конкретна річ, яку можна виправити на сайті чи в листуванні.']],
+          ['3. «Що сподобалося найбільше?»', ['Ці слова — готовий текст для сайту й реклами, мовою ваших клієнтів. Найкращі відповіді (з дозволу) збережіть як відгуки.']],
+          ['4. «Що нам зробити краще?»', ['Просіть одну річ, а не список. «Одна річ» дає чесні короткі відповіді, з якими легко працювати.']],
+          ['5. «Наскільки ймовірно, що ви порекомендуєте нас, від 0 до 10?»', ['Просте число, яке зручно порівнювати місяць до місяця. Тих, хто ставить 9–10, можна попросити про відгук чи рекомендацію; тим, хто ставить 0–6, варто відповісти особисто.']],
+          ['Коли і як питати', ['Одразу після покупки чи послуги, поки враження свіжі: одне повідомлення з посиланням або QR-код на чеку. Не довше двох хвилин. Невелике «дякую» — знижка на наступний візит — подвоює кількість відповідей.']],
+          ['Що робити з відповідями', ['Раз на тиждень прочитайте всі й розкладіть за групами: ціна, якість, швидкість, спілкування. Спершу виправте найчастішу проблему, потім скажіть клієнтам: «Ви просили — ми зробили». Людям приємно бачити, що їхні слова важливі.']],
+          ['Яких помилок уникати', ['Двадцять запитань, запитання, що підштовхують до «так», опитування через кілька місяців і відповіді, які ніхто не читає. Краще п’ять запитань і одна справжня зміна, ніж довга анкета без результату.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Зроби опитування з 5 запитань для гостей моєї кав’ярні та повідомлення після візиту» — Vax підготує запитання, повідомлення і просту таблицю для відповідей, а потім допоможе зібрати їх у короткий список виправлень. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'instagram-bio-that-brings-customers',
     date: '2026-12-10',
     t: {
