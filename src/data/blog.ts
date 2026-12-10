@@ -14,6 +14,57 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'customer-went-quiet-after-quote-follow-up',
+    date: '2026-12-10',
+    t: {
+      en: {
+        title: 'The customer went quiet after your price — how to follow up without being pushy', seo: 'Customer not replying after a quote: how to follow up politely',
+        desc: 'You sent the price, and then silence. Simple follow-up messages and timing that bring people back to the conversation without pressure.',
+        body: [
+          ['Why people go quiet', ['Silence after a price rarely means “no”. People get busy, compare options, wait for a payday or simply forget. One polite reminder often brings back a customer who was ready to buy.']],
+          ['1. Make the first message easy to answer', ['End your offer with one simple question: “Shall I book Tuesday for you?” or “Which option suits you better — A or B?” A clear next step gets more replies than “Let me know if you have questions.”']],
+          ['2. First reminder — after 2–3 days', ['Keep it short and friendly: “Hi Anna, just checking that my offer reached you. Happy to answer any questions.” No pressure, no guilt.']],
+          ['3. Second reminder — add something useful', ['After about a week, give a reason to reply: a photo of a similar finished job, an answer to a common doubt, or a simpler, cheaper option. Useful information feels like help, not pushing.']],
+          ['4. Ask a direct, easy question', ['“Is this still relevant for you, or should I close the request for now?” People find it easy to answer yes or no — and you learn where you stand.']],
+          ['5. The last message — close kindly', ['If there is still no answer after 2–3 weeks, send a final note: “I will not disturb you anymore. If you need us later, just write — I will be glad to help.” Many people come back exactly after this message.']],
+          ['6. Write down every reminder', ['Note the date of the offer and of each follow-up in a simple list or CRM. Then nobody is forgotten and nobody gets the same message twice.']],
+          ['Mistakes to avoid', ['Do not send reminders every day, do not write “Why are you ignoring me?”, and do not cut the price in every message — it teaches customers to wait for discounts. Three or four calm messages are enough.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “A customer did not reply to my quote for a kitchen renovation — write me three follow-up messages” — Vax will prepare short, polite reminders for day 3, day 7 and the final message, and can keep track of who is waiting for a reply. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Клиент замолчал после цены — как напомнить о себе и не надоесть', seo: 'Клиент не отвечает после цены: как вежливо напомнить',
+        desc: 'Вы отправили цену — и тишина. Простые сообщения-напоминания и сроки, которые возвращают людей в разговор без давления.',
+        body: [
+          ['Почему люди замолкают', ['Молчание после цены редко означает «нет». Люди заняты, сравнивают варианты, ждут зарплату или просто забыли. Одно вежливое напоминание часто возвращает клиента, который уже был готов купить.']],
+          ['1. Сделайте первое сообщение лёгким для ответа', ['Закончите предложение одним простым вопросом: «Записать вас на вторник?» или «Какой вариант вам удобнее — А или Б?» Понятный следующий шаг получает больше ответов, чем «Если будут вопросы — пишите».']],
+          ['2. Первое напоминание — через 2–3 дня', ['Коротко и дружелюбно: «Анна, здравствуйте! Хотел убедиться, что предложение дошло. С радостью отвечу на вопросы». Без давления и упрёков.']],
+          ['3. Второе напоминание — добавьте пользу', ['Примерно через неделю дайте повод ответить: фото похожей готовой работы, ответ на частое сомнение или вариант попроще и дешевле. Полезная информация воспринимается как помощь, а не как навязывание.']],
+          ['4. Задайте прямой и простой вопрос', ['«Это ещё актуально для вас или пока закрыть заявку?» На такой вопрос легко ответить «да» или «нет» — и вы понимаете, где стоите.']],
+          ['5. Последнее сообщение — закройте по-доброму', ['Если ответа нет и через 2–3 недели, напишите: «Больше не буду беспокоить. Если понадобимся позже — просто напишите, буду рад помочь». Многие возвращаются именно после такого сообщения.']],
+          ['6. Записывайте каждое напоминание', ['Отмечайте дату предложения и каждого напоминания в простом списке или CRM. Тогда никто не забыт и никто не получит одно и то же сообщение дважды.']],
+          ['Каких ошибок избегать', ['Не пишите каждый день, не спрашивайте «Почему вы меня игнорируете?» и не снижайте цену в каждом сообщении — так клиенты учатся ждать скидок. Трёх-четырёх спокойных сообщений достаточно.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Клиент не ответил на мою цену за ремонт кухни — напиши три сообщения-напоминания» — Vax подготовит короткие вежливые напоминания на 3-й день, 7-й день и финальное сообщение и поможет следить, кто ждёт ответа. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Клієнт замовк після ціни — як нагадати про себе й не набриднути', seo: 'Клієнт не відповідає після ціни: як ввічливо нагадати',
+        desc: 'Ви надіслали ціну — і тиша. Прості повідомлення-нагадування і терміни, які повертають людей у розмову без тиску.',
+        body: [
+          ['Чому люди замовкають', ['Мовчання після ціни рідко означає «ні». Люди зайняті, порівнюють варіанти, чекають на зарплату або просто забули. Одне ввічливе нагадування часто повертає клієнта, який уже був готовий купити.']],
+          ['1. Зробіть перше повідомлення легким для відповіді', ['Завершіть пропозицію одним простим питанням: «Записати вас на вівторок?» чи «Який варіант вам зручніший — А чи Б?» Зрозумілий наступний крок отримує більше відповідей, ніж «Якщо будуть питання — пишіть».']],
+          ['2. Перше нагадування — через 2–3 дні', ['Коротко й привітно: «Анно, вітаю! Хотів переконатися, що пропозиція дійшла. Із радістю відповім на питання». Без тиску й докорів.']],
+          ['3. Друге нагадування — додайте користь', ['Приблизно через тиждень дайте привід відповісти: фото схожої готової роботи, відповідь на поширений сумнів або простіший і дешевший варіант. Корисна інформація сприймається як допомога, а не як нав’язування.']],
+          ['4. Поставте пряме й просте питання', ['«Це ще актуально для вас чи поки закрити заявку?» На таке питання легко відповісти «так» або «ні» — і ви розумієте, де стоїте.']],
+          ['5. Останнє повідомлення — закрийте по-доброму', ['Якщо відповіді немає й через 2–3 тижні, напишіть: «Більше не турбуватиму. Якщо знадобимося пізніше — просто напишіть, буду радий допомогти». Багато хто повертається саме після такого повідомлення.']],
+          ['6. Записуйте кожне нагадування', ['Позначайте дату пропозиції та кожного нагадування у простому списку чи CRM. Тоді ніхто не забутий і ніхто не отримає те саме повідомлення двічі.']],
+          ['Яких помилок уникати', ['Не пишіть щодня, не питайте «Чому ви мене ігноруєте?» і не знижуйте ціну в кожному повідомленні — так клієнти вчаться чекати знижок. Трьох-чотирьох спокійних повідомлень досить.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Клієнт не відповів на мою ціну за ремонт кухні — напиши три повідомлення-нагадування» — Vax підготує короткі ввічливі нагадування на 3-й день, 7-й день і фінальне повідомлення та допоможе стежити, хто чекає відповіді. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'say-no-to-customer-politely-keep-them',
     date: '2026-12-10',
     t: {
