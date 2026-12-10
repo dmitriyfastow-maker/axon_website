@@ -14,6 +14,60 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'instagram-bio-that-brings-customers',
+    date: '2026-12-10',
+    t: {
+      en: {
+        title: 'An Instagram bio that brings customers: what to write in 150 characters', seo: 'Instagram bio for business: what to write so people contact you',
+        desc: 'People decide in a few seconds whether to follow or message you. How to write a business bio on Instagram: who you help, what you offer, where you are and one clear next step.',
+        body: [
+          ['Why the bio matters so much', ['Most people open your profile, read two lines and decide: message you, follow, or leave. A clear bio turns visitors into customers — and fixing it takes ten minutes.']],
+          ['1. Make the name field searchable', ['The name field is searched by Instagram. Add what you do next to your name: “Anna · Nail studio Kyiv” instead of just “Anna”. People who search “nails Kyiv” will find you.']],
+          ['2. First line: who you help and with what', ['Say it simply: “Cakes to order for birthdays and weddings” or “Home repairs in Lviv — small jobs in one day”. No slogans that need explaining.']],
+          ['3. Second line: why you', ['One fact that builds trust: “10 years of experience”, “Delivery the same day”, “Natural materials only”. Pick the one your customers care about most.']],
+          ['4. Location and hours', ['If customers come to you or you deliver in one city, write it: “📍 Odesa, Center · Mon–Sat 10–19”. It saves dozens of questions in messages.']],
+          ['5. One clear next step', ['Tell people what to do: “Book via the link below 👇” or “Message us for the price”. One action is better than three — a confused visitor does nothing.']],
+          ['6. A link that leads to action', ['Put a link to your booking page, price list or website — not to your home page with no clear button. If you need several links, use one simple page with buttons.']],
+          ['7. Highlights as a mini website', ['Pinned stories work like pages: “Prices”, “Works”, “Reviews”, “How to order”. A visitor finds answers without writing to you.']],
+          ['Mistakes to avoid', ['Long quotes, a list of hashtags, only emojis, no city, no contact button, and a link that does not open on the phone. Check your profile from a friend’s phone once a month.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Write an Instagram bio for my flower shop in Kharkiv, delivery in 2 hours” — Vax will offer several versions in 150 characters, ideas for highlights and a simple page for your link. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Шапка Instagram, которая приводит клиентов: что написать в 150 символах', seo: 'Шапка профиля Instagram для бизнеса: что написать, чтобы вам писали',
+        desc: 'Люди решают за несколько секунд — написать вам или уйти. Как оформить шапку бизнес-профиля: кому помогаете, что предлагаете, где вы и один понятный следующий шаг.',
+        body: [
+          ['Почему шапка так важна', ['Большинство людей открывают профиль, читают две строки и решают: написать, подписаться или уйти. Понятная шапка превращает гостей в клиентов — а исправить её можно за десять минут.']],
+          ['1. Имя, которое находят в поиске', ['Поле «Имя» участвует в поиске Instagram. Добавьте к имени, чем занимаетесь: «Анна · Маникюр Киев», а не просто «Анна». Тогда вас найдут те, кто ищет «маникюр Киев».']],
+          ['2. Первая строка: кому и чем помогаете', ['Просто и прямо: «Торты на заказ на дни рождения и свадьбы» или «Мелкий ремонт дома во Львове — за один день». Без лозунгов, которые надо расшифровывать.']],
+          ['3. Вторая строка: почему вы', ['Один факт, который вызывает доверие: «10 лет опыта», «Доставка в день заказа», «Только натуральные материалы». Выберите то, что важнее всего вашим клиентам.']],
+          ['4. Адрес и часы работы', ['Если клиенты приходят к вам или вы доставляете по одному городу — напишите: «📍 Одесса, центр · Пн–Сб 10–19». Это убирает десятки вопросов в сообщениях.']],
+          ['5. Один понятный следующий шаг', ['Скажите, что сделать: «Запись по ссылке ниже 👇» или «Напишите нам — назовём цену». Одно действие лучше трёх — запутанный гость не делает ничего.']],
+          ['6. Ссылка, которая ведёт к действию', ['Поставьте ссылку на запись, прайс или сайт — а не на главную без понятной кнопки. Если ссылок нужно несколько — одна простая страница с кнопками.']],
+          ['7. Актуальные истории как мини-сайт', ['Закреплённые истории работают как разделы: «Цены», «Работы», «Отзывы», «Как заказать». Гость находит ответы, не задавая вопросов.']],
+          ['Каких ошибок избегать', ['Длинные цитаты, список хэштегов, одни эмодзи, нет города, нет кнопки связи, ссылка не открывается на телефоне. Раз в месяц посмотрите свой профиль с телефона знакомого.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Напиши шапку Instagram для моего цветочного магазина в Харькове, доставка за 2 часа» — Vax предложит несколько вариантов в 150 символов, идеи для актуальных историй и простую страницу для ссылки. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Шапка Instagram, яка приводить клієнтів: що написати в 150 символах', seo: 'Шапка профілю Instagram для бізнесу: що написати, щоб вам писали',
+        desc: 'Люди вирішують за кілька секунд — написати вам чи піти. Як оформити шапку бізнес-профілю: кому допомагаєте, що пропонуєте, де ви та один зрозумілий наступний крок.',
+        body: [
+          ['Чому шапка така важлива', ['Більшість людей відкривають профіль, читають два рядки й вирішують: написати, підписатися чи піти. Зрозуміла шапка перетворює гостей на клієнтів — а виправити її можна за десять хвилин.']],
+          ['1. Ім’я, яке знаходять у пошуку', ['Поле «Ім’я» бере участь у пошуку Instagram. Додайте до імені, чим займаєтеся: «Анна · Манікюр Київ», а не просто «Анна». Тоді вас знайдуть ті, хто шукає «манікюр Київ».']],
+          ['2. Перший рядок: кому й чим допомагаєте', ['Просто й прямо: «Торти на замовлення на дні народження та весілля» або «Дрібний ремонт удома у Львові — за один день». Без гасел, які треба розшифровувати.']],
+          ['3. Другий рядок: чому ви', ['Один факт, що викликає довіру: «10 років досвіду», «Доставка в день замовлення», «Лише натуральні матеріали». Оберіть те, що найважливіше вашим клієнтам.']],
+          ['4. Адреса та години роботи', ['Якщо клієнти приходять до вас або ви доставляєте по одному місту — напишіть: «📍 Одеса, центр · Пн–Сб 10–19». Це прибирає десятки запитань у повідомленнях.']],
+          ['5. Один зрозумілий наступний крок', ['Скажіть, що зробити: «Запис за посиланням нижче 👇» або «Напишіть нам — назвемо ціну». Одна дія краща за три — заплутаний гість не робить нічого.']],
+          ['6. Посилання, що веде до дії', ['Поставте посилання на запис, прайс або сайт — а не на головну без зрозумілої кнопки. Якщо посилань потрібно кілька — одна проста сторінка з кнопками.']],
+          ['7. Актуальні історії як міні-сайт', ['Закріплені історії працюють як розділи: «Ціни», «Роботи», «Відгуки», «Як замовити». Гість знаходить відповіді, не ставлячи запитань.']],
+          ['Яких помилок уникати', ['Довгі цитати, список хештегів, самі емодзі, немає міста, немає кнопки зв’язку, посилання не відкривається на телефоні. Раз на місяць перегляньте свій профіль з телефона знайомого.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Напиши шапку Instagram для мого квіткового магазину в Харкові, доставка за 2 години» — Vax запропонує кілька варіантів у 150 символів, ідеї для актуальних історій і просту сторінку для посилання. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'message-after-purchase-customer-comes-back',
     date: '2026-12-10',
     t: {
