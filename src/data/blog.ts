@@ -14,6 +14,60 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'flyer-people-actually-read-simple-rules',
+    date: '2026-12-10',
+    t: {
+      en: {
+        title: 'A flyer people actually read: simple rules', seo: 'How to make a flyer or poster that people read: simple rules for small business',
+        desc: 'Most flyers end up in the bin after two seconds. Simple rules to make yours readable, useful and worth keeping — for a shop, café, salon, studio or event.',
+        body: [
+          ['Two seconds to win', ['A person glances at a flyer or poster for about two seconds. In that time they must understand what it is, why it matters to them and what to do next. Everything else is extra.']],
+          ['1. One message only', ['Pick one thing: a new opening, a seasonal offer, an event. A flyer that says ten things says nothing. Put the rest on your website.']],
+          ['2. A big, clear headline', ['Write what the reader gets, not your company name: “Fresh bread every morning from 7:00”, “Kids’ drawing class on Saturdays”. Big letters, short words.']],
+          ['3. One reason to act now', ['A small honest reason: a date, a limited number of places, a first-visit gift. No fake countdowns and no “last chance” every week.']],
+          ['4. One clear next step', ['Tell people exactly what to do: “Book on the site”, “Show this flyer at the till”, “Scan the code to see the menu”. Add the address, opening hours and a QR code that opens the right page, not just your home page.']],
+          ['5. Clean design', ['Lots of empty space, two fonts at most, strong contrast, one good photo. Check it from two meters away for a poster and at arm’s length for a flyer. If you squint and still see the headline — it works.']],
+          ['6. Put it where your customers are', ['Near your door, in partner shops next door, at local boards, in the bag with each purchase. A hundred flyers in the right place beat a thousand left anywhere.']],
+          ['7. Count what it brings', ['Use a special word, code or QR link only for this flyer. After two weeks you will know if it worked, and you can improve the next one.']],
+          ['Mistakes to avoid', ['Tiny text, a wall of words, a blurry logo as the main picture, no address or hours, a QR code that opens nothing useful, and promises you cannot keep.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Make a flyer for my bakery’s new morning hours with a QR code to the menu” — Vax will write the headline and text, prepare a print-ready design and a matching post for Instagram. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Флаер, который читают: простые правила', seo: 'Как сделать флаер или афишу, которые читают: простые правила для малого бизнеса',
+        desc: 'Большинство флаеров летят в урну через две секунды. Простые правила, чтобы ваш читали, понимали и хотели сохранить — для магазина, кафе, салона, студии или события.',
+        body: [
+          ['Две секунды, чтобы зацепить', ['На флаер или афишу человек смотрит около двух секунд. За это время он должен понять, что это, зачем это ему и что делать дальше. Всё остальное — лишнее.']],
+          ['1. Только одна мысль', ['Выберите одно: открытие, сезонное предложение, событие. Флаер, который говорит о десяти вещах, не говорит ни о чём. Остальное — на сайт.']],
+          ['2. Крупный понятный заголовок', ['Пишите, что получит читатель, а не название компании: «Свежий хлеб каждое утро с 7:00», «Детское рисование по субботам». Крупные буквы, короткие слова.']],
+          ['3. Одна причина действовать сейчас', ['Маленькая честная причина: дата, ограниченное число мест, подарок за первый визит. Без фальшивых таймеров и «последнего шанса» каждую неделю.']],
+          ['4. Один понятный следующий шаг', ['Скажите точно, что сделать: «Запишитесь на сайте», «Покажите флаер на кассе», «Наведите камеру, чтобы открыть меню». Добавьте адрес, часы работы и QR-код, который ведёт на нужную страницу, а не просто на главную.']],
+          ['5. Чистый дизайн', ['Много пустого места, не больше двух шрифтов, сильный контраст, одно хорошее фото. Афишу проверьте с двух метров, флаер — на расстоянии вытянутой руки. Если прищуриться и заголовок всё равно виден — работает.']],
+          ['6. Там, где ваши клиенты', ['У вашей двери, в соседних магазинах-партнёрах, на местных досках, в пакете с каждой покупкой. Сто флаеров в нужном месте лучше тысячи, оставленных где попало.']],
+          ['7. Считайте результат', ['Дайте только этому флаеру своё слово, код или QR-ссылку. Через две недели вы будете знать, сработал ли он, и сделаете следующий лучше.']],
+          ['Каких ошибок избегать', ['Мелкий текст, стена слов, размытый логотип вместо главной картинки, нет адреса или часов, QR-код, который ничего полезного не открывает, и обещания, которые вы не выполните.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Сделай флаер про новые утренние часы моей пекарни с QR-кодом на меню» — Vax напишет заголовок и текст, подготовит макет для печати и такой же пост для Instagram. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Флаєр, який читають: прості правила', seo: 'Як зробити флаєр чи афішу, які читають: прості правила для малого бізнесу',
+        desc: 'Більшість флаєрів летять у смітник за дві секунди. Прості правила, щоб ваш читали, розуміли й хотіли зберегти — для магазину, кав’ярні, салону, студії чи події.',
+        body: [
+          ['Дві секунди, щоб зачепити', ['На флаєр чи афішу людина дивиться близько двох секунд. За цей час вона має зрозуміти, що це, навіщо це їй і що робити далі. Усе інше — зайве.']],
+          ['1. Лише одна думка', ['Оберіть одне: відкриття, сезонну пропозицію, подію. Флаєр, що говорить про десять речей, не говорить ні про що. Решту — на сайт.']],
+          ['2. Великий зрозумілий заголовок', ['Пишіть, що отримає читач, а не назву компанії: «Свіжий хліб щоранку з 7:00», «Дитяче малювання по суботах». Великі літери, короткі слова.']],
+          ['3. Одна причина діяти зараз', ['Маленька чесна причина: дата, обмежена кількість місць, подарунок за перший візит. Без фальшивих таймерів і «останнього шансу» щотижня.']],
+          ['4. Один зрозумілий наступний крок', ['Скажіть точно, що зробити: «Запишіться на сайті», «Покажіть флаєр на касі», «Наведіть камеру, щоб відкрити меню». Додайте адресу, години роботи та QR-код, що веде на потрібну сторінку, а не просто на головну.']],
+          ['5. Чистий дизайн', ['Багато порожнього місця, не більше двох шрифтів, сильний контраст, одне гарне фото. Афішу перевірте з двох метрів, флаєр — на відстані витягнутої руки. Якщо примружитися й заголовок усе одно видно — працює.']],
+          ['6. Там, де ваші клієнти', ['Біля ваших дверей, у сусідніх магазинах-партнерах, на місцевих дошках, у пакеті з кожною покупкою. Сто флаєрів у потрібному місці кращі за тисячу, залишених будь-де.']],
+          ['7. Рахуйте результат', ['Дайте лише цьому флаєру своє слово, код чи QR-посилання. За два тижні ви знатимете, чи спрацював він, і зробите наступний кращим.']],
+          ['Яких помилок уникати', ['Дрібний текст, стіна слів, розмитий логотип замість головної картинки, немає адреси чи годин, QR-код, що нічого корисного не відкриває, і обіцянки, які ви не виконаєте.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Зроби флаєр про нові ранкові години моєї пекарні з QR-кодом на меню» — Vax напише заголовок і текст, підготує макет для друку й такий самий пост для Instagram. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'menu-price-list-that-sells-simple-layout',
     date: '2026-12-10',
     t: {
