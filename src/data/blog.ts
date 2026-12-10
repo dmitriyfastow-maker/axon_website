@@ -14,6 +14,57 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'message-after-purchase-customer-comes-back',
+    date: '2026-12-10',
+    t: {
+      en: {
+        title: 'What to send a customer right after they buy — so they come back again', seo: 'Message after purchase: thank-you that brings customers back',
+        desc: 'The first days after a purchase decide whether a customer returns. Simple messages to send after the sale — thanks, tips, a check-in and a gentle next step.',
+        body: [
+          ['Why the moment after the sale matters', ['A new customer is most open to you right after buying. A short, warm message at this moment builds trust and makes the second purchase much more likely — and it costs nothing.']],
+          ['1. Say thank you the same day', ['Keep it personal and short: “Thank you, Mark! It was a pleasure working with you. If anything is unclear, just reply to this message.” Use the name and mention what they bought.']],
+          ['2. Send useful tips', ['Help them get the most out of the purchase: how to care for the product, what to do in the first week after a service, where to find instructions. A useful tip shows you care about the result, not only the payment.']],
+          ['3. Check in after a few days', ['After 3–7 days ask one simple question: “Is everything working well? Anything I can help with?” Small problems solved early turn into loyalty instead of complaints.']],
+          ['4. Ask for a review — at the right time', ['When the customer says they are happy, that is the moment to ask: “I am glad! Would you mind leaving a short review? Here is the link.” One click, no long forms.']],
+          ['5. Suggest a natural next step', ['Remind them when it makes sense to come back: the next service date, a refill, a seasonal check. “Most clients book the next visit in 6 weeks — shall I remind you?” This is help, not pushy selling.']],
+          ['6. Keep a simple list', ['Write down the date of each purchase and when to send the next message. A table or CRM is enough — then no customer is forgotten.']],
+          ['Mistakes to avoid', ['Do not send advertising the day after the purchase, do not write the same template to everyone, and do not send a message every day. Three or four helpful messages in the first weeks are enough.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “A customer just bought a coffee machine from my shop — write messages for after the purchase” — Vax will prepare a thank-you, care tips, a check-in after 5 days and a review request, and can remind you when to send each one. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Что написать клиенту сразу после покупки — чтобы он вернулся снова', seo: 'Сообщение после покупки: благодарность, которая возвращает клиентов',
+        desc: 'Первые дни после покупки решают, вернётся ли клиент. Простые сообщения после продажи: спасибо, советы, вопрос «всё ли хорошо» и мягкий следующий шаг.',
+        body: [
+          ['Почему важен момент после продажи', ['Сразу после покупки новый клиент больше всего открыт к вам. Короткое тёплое сообщение в этот момент укрепляет доверие и сильно повышает шанс второй покупки — и ничего не стоит.']],
+          ['1. Скажите спасибо в тот же день', ['Лично и коротко: «Марк, спасибо! Было приятно с вами работать. Если что-то непонятно — просто ответьте на это сообщение». Назовите по имени и упомяните, что он купил.']],
+          ['2. Пришлите полезные советы', ['Помогите получить максимум от покупки: как ухаживать за товаром, что делать в первую неделю после услуги, где найти инструкцию. Полезный совет показывает, что вам важен результат, а не только оплата.']],
+          ['3. Спросите, всё ли хорошо, через несколько дней', ['Через 3–7 дней задайте один простой вопрос: «Всё работает хорошо? Могу чем-то помочь?» Мелкие проблемы, решённые вовремя, превращаются в лояльность, а не в жалобы.']],
+          ['4. Попросите отзыв — в правильный момент', ['Когда клиент говорит, что доволен, — самое время: «Рад слышать! Оставите короткий отзыв? Вот ссылка». Один клик, без длинных форм.']],
+          ['5. Предложите естественный следующий шаг', ['Напомните, когда есть смысл вернуться: дата следующей услуги, пополнение запаса, сезонная проверка. «Обычно клиенты записываются снова через 6 недель — напомнить вам?» Это помощь, а не навязчивая продажа.']],
+          ['6. Ведите простой список', ['Записывайте дату каждой покупки и когда отправить следующее сообщение. Хватит таблицы или CRM — тогда ни один клиент не забыт.']],
+          ['Каких ошибок избегать', ['Не присылайте рекламу на следующий день после покупки, не пишите всем один шаблон и не пишите каждый день. Трёх-четырёх полезных сообщений в первые недели достаточно.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Клиент только что купил кофемашину в моём магазине — напиши сообщения после покупки» — Vax подготовит благодарность, советы по уходу, вопрос через 5 дней и просьбу об отзыве и напомнит, когда отправить каждое. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Що написати клієнту одразу після покупки — щоб він повернувся знову', seo: 'Повідомлення після покупки: подяка, яка повертає клієнтів',
+        desc: 'Перші дні після покупки вирішують, чи повернеться клієнт. Прості повідомлення після продажу: дякую, поради, питання «чи все добре» і м’який наступний крок.',
+        body: [
+          ['Чому важливий момент після продажу', ['Одразу після покупки новий клієнт найбільше відкритий до вас. Коротке тепле повідомлення в цей момент зміцнює довіру й суттєво підвищує шанс другої покупки — і нічого не коштує.']],
+          ['1. Подякуйте того ж дня', ['Особисто й коротко: «Марку, дякую! Було приємно з вами працювати. Якщо щось незрозуміло — просто відповідайте на це повідомлення». Назвіть на ім’я та згадайте, що він купив.']],
+          ['2. Надішліть корисні поради', ['Допоможіть отримати максимум від покупки: як доглядати за товаром, що робити першого тижня після послуги, де знайти інструкцію. Корисна порада показує, що вам важливий результат, а не лише оплата.']],
+          ['3. Запитайте, чи все добре, за кілька днів', ['Через 3–7 днів поставте одне просте питання: «Усе працює добре? Можу чимось допомогти?» Дрібні проблеми, вирішені вчасно, перетворюються на лояльність, а не на скарги.']],
+          ['4. Попросіть відгук — у правильний момент', ['Коли клієнт каже, що задоволений, — саме час: «Радий чути! Залишите короткий відгук? Ось посилання». Один клік, без довгих форм.']],
+          ['5. Запропонуйте природний наступний крок', ['Нагадайте, коли є сенс повернутися: дата наступної послуги, поповнення запасу, сезонна перевірка. «Зазвичай клієнти записуються знову через 6 тижнів — нагадати вам?» Це допомога, а не нав’язливий продаж.']],
+          ['6. Ведіть простий список', ['Записуйте дату кожної покупки й коли надіслати наступне повідомлення. Вистачить таблиці чи CRM — тоді жоден клієнт не забутий.']],
+          ['Яких помилок уникати', ['Не надсилайте рекламу наступного дня після покупки, не пишіть усім один шаблон і не пишіть щодня. Трьох-чотирьох корисних повідомлень у перші тижні досить.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Клієнт щойно купив кавомашину в моєму магазині — напиши повідомлення після покупки» — Vax підготує подяку, поради з догляду, питання через 5 днів і прохання про відгук та нагадає, коли надіслати кожне. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'customer-went-quiet-after-quote-follow-up',
     date: '2026-12-10',
     t: {
