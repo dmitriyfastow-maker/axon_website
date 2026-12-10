@@ -14,6 +14,60 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'google-maps-business-profile-30-minutes',
+    date: '2026-12-10',
+    t: {
+      en: {
+        title: 'Your business on Google Maps: a profile that brings customers in 30 minutes', seo: 'Google Business Profile for small business: set it up in 30 minutes and get more calls',
+        desc: 'When people search “café near me” or “nail salon”, Google shows the map first. A simple step-by-step guide to a free profile that brings calls, visits and bookings.',
+        body: [
+          ['Why it matters', ['For local searches Google shows a map with three businesses before any website. The profile is free, and for a café, salon, shop or workshop it often brings more customers than the website itself.']],
+          ['1. Claim your profile', ['Search for your business on Google Maps. If it is already there, press “Claim this business”; if not, add it. Google will ask you to confirm that you are the owner — by phone, video or a postcard.']],
+          ['2. Get the basics exactly right', ['Name as on your sign (no extra keywords), address, phone, website, opening hours — including holidays. Wrong hours are the most common reason for an angry review.']],
+          ['3. Choose the right category', ['The main category decides when you appear: “Bakery”, not “Shop”; “Hair salon”, not “Beauty”. Add two or three extra categories only if they are really true.']],
+          ['4. Photos that sell', ['Outside (so people find the door), inside, your products or work, the team. Bright daylight photos from a phone are enough. Add a few new ones every month.']],
+          ['5. Description and services', ['In two or three sentences: what you do, for whom and what makes you different. Add services or a menu with prices — people choose faster when they see them.']],
+          ['6. Reviews', ['Ask happy customers right after the visit: a short message or a small card with a QR code to your review page. Answer every review, especially the bad ones — calmly and with a solution. Never buy or invent reviews.']],
+          ['7. Posts and questions', ['Once a week post a short update: a new product, an event, a seasonal offer. Check the “Questions” section and answer them — future customers read it.']],
+          ['8. Look at the numbers', ['The profile shows how many people saw you, called, asked for directions or opened your site. Check it once a month and see what changed after new photos or posts.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Write a Google Maps description and weekly posts for my bakery” — Vax will prepare the description, services, replies to reviews and a month of posts. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Ваш бизнес на Google Картах: профиль, который приводит клиентов, за 30 минут', seo: 'Профиль компании в Google для малого бизнеса: настроить за 30 минут и получать больше звонков',
+        desc: 'Когда люди ищут «кафе рядом» или «маникюр», Google первым показывает карту. Простая пошаговая инструкция к бесплатному профилю, который приносит звонки, визиты и записи.',
+        body: [
+          ['Почему это важно', ['На местные запросы Google показывает карту с тремя компаниями раньше любого сайта. Профиль бесплатный, и для кафе, салона, магазина или мастерской он часто приводит больше клиентов, чем сам сайт.']],
+          ['1. Заберите свой профиль', ['Найдите свою компанию на Google Картах. Если она уже есть — нажмите «Это моя компания», если нет — добавьте. Google попросит подтвердить, что вы владелец: по телефону, видео или открыткой по почте.']],
+          ['2. Основное — без ошибок', ['Название как на вывеске (без лишних ключевых слов), адрес, телефон, сайт, часы работы — включая праздники. Неверные часы — самая частая причина злого отзыва.']],
+          ['3. Правильная категория', ['Главная категория решает, когда вас покажут: «Пекарня», а не «Магазин»; «Парикмахерская», а не «Красота». Добавьте две-три дополнительные, только если они правда про вас.']],
+          ['4. Фото, которые продают', ['Снаружи (чтобы нашли вход), внутри, ваши товары или работы, команда. Хватит светлых дневных фото с телефона. Каждый месяц добавляйте несколько новых.']],
+          ['5. Описание и услуги', ['В двух-трёх предложениях: что вы делаете, для кого и чем отличаетесь. Добавьте услуги или меню с ценами — когда цены видно, выбирают быстрее.']],
+          ['6. Отзывы', ['Просите довольных клиентов сразу после визита: короткое сообщение или маленькая карточка с QR-кодом на страницу отзыва. Отвечайте на каждый отзыв, особенно плохой — спокойно и с решением. Никогда не покупайте и не выдумывайте отзывы.']],
+          ['7. Публикации и вопросы', ['Раз в неделю публикуйте короткую новость: новинка, событие, сезонное предложение. Загляните в раздел «Вопросы» и ответьте — его читают будущие клиенты.']],
+          ['8. Смотрите цифры', ['Профиль показывает, сколько людей вас увидели, позвонили, проложили маршрут или открыли сайт. Проверяйте раз в месяц и смотрите, что изменилось после новых фото или публикаций.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Напиши описание для Google Карт и публикации на неделю для моей пекарни» — Vax подготовит описание, услуги, ответы на отзывы и публикации на месяц. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Ваш бізнес на Google Картах: профіль, що приводить клієнтів, за 30 хвилин', seo: 'Профіль компанії в Google для малого бізнесу: налаштувати за 30 хвилин і отримувати більше дзвінків',
+        desc: 'Коли люди шукають «кав’ярня поруч» чи «манікюр», Google першою показує карту. Проста покрокова інструкція до безкоштовного профілю, що приносить дзвінки, візити й записи.',
+        body: [
+          ['Чому це важливо', ['На місцеві запити Google показує карту з трьома компаніями раніше за будь-який сайт. Профіль безкоштовний, і для кав’ярні, салону, магазину чи майстерні він часто приводить більше клієнтів, ніж сам сайт.']],
+          ['1. Заберіть свій профіль', ['Знайдіть свою компанію на Google Картах. Якщо вона вже є — натисніть «Це моя компанія», якщо ні — додайте. Google попросить підтвердити, що ви власник: телефоном, відео чи листівкою поштою.']],
+          ['2. Основне — без помилок', ['Назва як на вивісці (без зайвих ключових слів), адреса, телефон, сайт, години роботи — включно зі святами. Неправильні години — найчастіша причина злого відгуку.']],
+          ['3. Правильна категорія', ['Головна категорія вирішує, коли вас покажуть: «Пекарня», а не «Магазин»; «Перукарня», а не «Краса». Додайте дві-три додаткові, лише якщо вони справді про вас.']],
+          ['4. Фото, що продають', ['Ззовні (щоб знайшли вхід), всередині, ваші товари чи роботи, команда. Досить світлих денних фото з телефона. Щомісяця додавайте кілька нових.']],
+          ['5. Опис і послуги', ['У двох-трьох реченнях: що ви робите, для кого і чим відрізняєтеся. Додайте послуги чи меню з цінами — коли ціни видно, обирають швидше.']],
+          ['6. Відгуки', ['Просіть задоволених клієнтів одразу після візиту: коротке повідомлення чи маленька картка з QR-кодом на сторінку відгуку. Відповідайте на кожен відгук, особливо поганий — спокійно й з рішенням. Ніколи не купуйте й не вигадуйте відгуки.']],
+          ['7. Публікації та запитання', ['Раз на тиждень публікуйте коротку новину: новинка, подія, сезонна пропозиція. Зазирніть у розділ «Запитання» й дайте відповідь — його читають майбутні клієнти.']],
+          ['8. Дивіться цифри', ['Профіль показує, скільки людей вас побачили, зателефонували, проклали маршрут чи відкрили сайт. Перевіряйте раз на місяць і дивіться, що змінилося після нових фото чи публікацій.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Напиши опис для Google Карт і публікації на тиждень для моєї пекарні» — Vax підготує опис, послуги, відповіді на відгуки й публікації на місяць. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'flyer-people-actually-read-simple-rules',
     date: '2026-12-10',
     t: {
