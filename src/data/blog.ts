@@ -14,6 +14,60 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'menu-price-list-that-sells-simple-layout',
+    date: '2026-12-10',
+    t: {
+      en: {
+        title: 'A menu or price list that sells: simple layout rules', seo: 'How to design a menu or price list that sells: simple rules for small business',
+        desc: 'The same products can sell better just because the list is easier to read. Simple rules for cafés, salons, studios and shops — on paper, on a board or on your website.',
+        body: [
+          ['Why the list matters', ['People decide in seconds. If the menu or price list is long, crowded and unclear, they pick the cheapest item or leave. A clear list helps them choose faster and often choose more.']],
+          ['1. Fewer items, clear groups', ['Seven or fewer items per group is easier to choose from. Group by what people want — “Coffee”, “Breakfast”, “Haircut + styling” — not by your internal categories.']],
+          ['2. Put your best item where eyes go first', ['People look at the top of each group and at the first lines. Put there the item you are proud of and that brings good profit, with one line saying why it is good.']],
+          ['3. Short, tasty descriptions', ['Not “Sandwich — 6”, but “Warm chicken sandwich with homemade sauce — 6”. One line, real words, no jargon. For services: what the customer gets and how long it takes.']],
+          ['4. Prices without pressure', ['Write prices simply and in one column style. Avoid long rows of dots that lead the eye straight to the numbers. Round prices look calm; do not hide extra fees — surprises at the till lose customers.']],
+          ['5. Offer three sizes or packages', ['Small, medium, large — or Basic, Standard, Premium. Most people pick the middle one, so make it the best value. This is the simplest way to raise the average check honestly.']],
+          ['6. Easy to read in real life', ['Big enough letters, strong contrast, no more than two fonts. Check it from two meters away for a board, and on a phone for an online list. Photos only for a few key items, and only good ones.']],
+          ['7. Update often', ['Remove what does not sell, add a seasonal item, fix prices in one place. An old menu with crossed-out prices tells customers that nobody cares.']],
+          ['Mistakes to avoid', ['Tiny text, ten pages, items that are never available, different prices on the site and at the till, and describing everything as “the best”. Clear and honest beats clever.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Make a clear menu for my café from this list and suggest three coffee sizes” — Vax will group the items, write short descriptions, suggest the order and prepare a version for print and for your website. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Меню и прайс, которые продают: простые правила', seo: 'Как оформить меню или прайс, чтобы покупали больше: простые правила для малого бизнеса',
+        desc: 'Те же товары продаются лучше просто потому, что список легче читать. Простые правила для кафе, салонов, студий и магазинов — на бумаге, на доске или на сайте.',
+        body: [
+          ['Почему список так важен', ['Люди решают за секунды. Если меню или прайс длинный, тесный и непонятный, человек берёт самое дешёвое или уходит. Понятный список помогает выбрать быстрее и часто — выбрать больше.']],
+          ['1. Меньше позиций, понятные группы', ['Из семи и меньше позиций в группе выбирать легче. Группируйте по тому, чего хотят люди — «Кофе», «Завтраки», «Стрижка + укладка», — а не по вашим внутренним категориям.']],
+          ['2. Лучшую позицию — туда, куда смотрят первым', ['Взгляд падает на верх каждой группы и на первые строки. Поставьте туда то, чем вы гордитесь и что приносит хорошую прибыль, с одной строкой — чем это хорошо.']],
+          ['3. Короткие «вкусные» описания', ['Не «Сэндвич — 6», а «Тёплый сэндвич с курицей и домашним соусом — 6». Одна строка, живые слова, без жаргона. Для услуг: что получит клиент и сколько это займёт.']],
+          ['4. Цены без давления', ['Пишите цены просто и в одном стиле. Не ставьте длинные ряды точек, которые ведут взгляд прямо к цифрам. Круглые цены выглядят спокойно; не прячьте доплаты — сюрпризы на кассе отпугивают.']],
+          ['5. Три размера или пакета', ['Маленький, средний, большой — или Базовый, Стандарт, Премиум. Большинство выбирает средний, поэтому сделайте его самым выгодным. Это самый простой честный способ поднять средний чек.']],
+          ['6. Легко читать в жизни', ['Достаточно крупные буквы, сильный контраст, не больше двух шрифтов. Доску проверьте с двух метров, онлайн-прайс — с телефона. Фото — только для нескольких главных позиций и только хорошие.']],
+          ['7. Обновляйте почаще', ['Уберите то, что не продаётся, добавьте сезонную позицию, меняйте цены в одном месте. Старое меню с зачёркнутыми ценами говорит клиенту, что всем всё равно.']],
+          ['Каких ошибок избегать', ['Мелкий текст, десять страниц, позиции, которых никогда нет, разные цены на сайте и на кассе, и «лучший» про всё подряд. Понятно и честно работает лучше, чем хитро.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Сделай понятное меню для моего кафе из этого списка и предложи три размера кофе» — Vax разложит позиции по группам, напишет короткие описания, подскажет порядок и подготовит версию для печати и для сайта. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Меню та прайс, які продають: прості правила', seo: 'Як оформити меню чи прайс, щоб купували більше: прості правила для малого бізнесу',
+        desc: 'Ті самі товари продаються краще просто тому, що список легше читати. Прості правила для кав’ярень, салонів, студій і магазинів — на папері, на дошці чи на сайті.',
+        body: [
+          ['Чому список такий важливий', ['Люди вирішують за секунди. Якщо меню чи прайс довгий, тісний і незрозумілий, людина бере найдешевше або йде. Зрозумілий список допомагає обрати швидше і часто — обрати більше.']],
+          ['1. Менше позицій, зрозумілі групи', ['Із семи й менше позицій у групі обирати легше. Групуйте за тим, чого хочуть люди — «Кава», «Сніданки», «Стрижка + укладка», — а не за вашими внутрішніми категоріями.']],
+          ['2. Найкращу позицію — туди, куди дивляться першим', ['Погляд падає на верх кожної групи й на перші рядки. Поставте туди те, чим ви пишаєтеся і що дає добрий прибуток, з одним рядком — чим це добре.']],
+          ['3. Короткі «смачні» описи', ['Не «Сендвіч — 6», а «Теплий сендвіч із куркою та домашнім соусом — 6». Один рядок, живі слова, без жаргону. Для послуг: що отримає клієнт і скільки це триватиме.']],
+          ['4. Ціни без тиску', ['Пишіть ціни просто й в одному стилі. Не ставте довгих рядів крапок, що ведуть погляд просто до цифр. Круглі ціни виглядають спокійно; не ховайте доплати — сюрпризи на касі відлякують.']],
+          ['5. Три розміри або пакети', ['Малий, середній, великий — або Базовий, Стандарт, Преміум. Більшість обирає середній, тож зробіть його найвигіднішим. Це найпростіший чесний спосіб підняти середній чек.']],
+          ['6. Легко читати в житті', ['Досить великі літери, сильний контраст, не більше двох шрифтів. Дошку перевірте з двох метрів, онлайн-прайс — з телефона. Фото — лише для кількох головних позицій і лише гарні.']],
+          ['7. Оновлюйте частіше', ['Приберіть те, що не продається, додайте сезонну позицію, змінюйте ціни в одному місці. Старе меню із закресленими цінами каже клієнтові, що всім байдуже.']],
+          ['Яких помилок уникати', ['Дрібний текст, десять сторінок, позиції, яких ніколи немає, різні ціни на сайті й на касі, і «найкращий» про все підряд. Зрозуміло й чесно працює краще, ніж хитро.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Зроби зрозуміле меню для моєї кав’ярні з цього списку і запропонуй три розміри кави» — Vax розкладе позиції за групами, напише короткі описи, підкаже порядок і підготує версію для друку та для сайту. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'simple-customer-survey-five-questions',
     date: '2026-12-10',
     t: {
