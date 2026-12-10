@@ -14,6 +14,57 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'business-card-email-signature-that-get-contacts',
+    date: '2026-12-10',
+    t: {
+      en: {
+        title: 'Business card and email signature that make people contact you', seo: 'Business card and email signature for small business: what to include so customers get in touch',
+        desc: 'A business card and an email signature are tiny, but people see them every day. What to put on them, what to leave out, and how to make the next step obvious.',
+        body: [
+          ['Why it matters', ['Every email you send and every card you hand over is a small advert. If it is clear, people save your number, open your site or write to you. If it is cluttered, it goes into a drawer.']],
+          ['1. One clear line about what you do', ['Under your name write what you do for whom: “Wedding cakes to order”, “Bookkeeping for small shops”. A job title alone (“Director”) tells a stranger nothing.']],
+          ['2. Only the contacts you really answer', ['Phone or messenger, email, website. Two or three are enough. Do not list a channel you check once a week — people will write there and wait.']],
+          ['3. One next step', ['Give people one easy action: “Book online”, “See prices”, “Write on WhatsApp”. On a card, a QR code to that page works best — check it with your phone before printing.']],
+          ['4. Easy to read', ['Large enough letters, dark text on a light background, one or two fonts, your logo small. On the back of a card you can put one short reason to choose you or a small offer.']],
+          ['5. Email signature: short and clean', ['Name, what you do, phone, website — four lines. No long quotes, no huge images, no legal text in every message. Check how it looks on a phone and in a reply.']],
+          ['6. Keep it the same everywhere', ['The same name, phone, colours and wording on the card, signature, website, Google Maps and social profiles. People trust a business that looks the same wherever they meet it.']],
+          ['7. Update it on time', ['New phone, new address, new hours — change the signature the same day and reprint cards before the old ones run out. An old number on a card is a lost customer.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Make a business card and email signature for my bakery” — Vax will suggest the wording, a clean layout and a QR code to your page. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Визитка и подпись в письме, после которых вам пишут', seo: 'Визитка и подпись в email для малого бизнеса: что указать, чтобы клиенты связывались',
+        desc: 'Визитка и подпись в письме — мелочь, но их видят каждый день. Что на них написать, что убрать и как сделать следующий шаг очевидным.',
+        body: [
+          ['Почему это важно', ['Каждое письмо и каждая визитка — маленькая реклама. Если всё понятно, человек сохранит номер, откроет сайт или напишет вам. Если там каша — визитка уйдёт в ящик.']],
+          ['1. Одна понятная строка, чем вы занимаетесь', ['Под именем напишите, что вы делаете и для кого: «Свадебные торты на заказ», «Бухгалтерия для небольших магазинов». Одна должность («Директор») незнакомому человеку ничего не говорит.']],
+          ['2. Только контакты, где вы правда отвечаете', ['Телефон или мессенджер, почта, сайт. Двух-трёх хватит. Не указывайте канал, который смотрите раз в неделю: туда напишут и будут ждать.']],
+          ['3. Один следующий шаг', ['Дайте одно простое действие: «Записаться онлайн», «Посмотреть цены», «Написать в WhatsApp». На визитке лучше всего работает QR-код на эту страницу — проверьте его телефоном до печати.']],
+          ['4. Легко читается', ['Достаточно крупные буквы, тёмный текст на светлом фоне, один-два шрифта, логотип небольшой. На обороте можно написать одну короткую причину выбрать вас или маленькое предложение.']],
+          ['5. Подпись в письме: коротко и чисто', ['Имя, чем занимаетесь, телефон, сайт — четыре строки. Без длинных цитат, огромных картинок и юридического текста в каждом письме. Проверьте, как подпись выглядит на телефоне и в ответе.']],
+          ['6. Везде одинаково', ['Одинаковые название, телефон, цвета и слова на визитке, в подписи, на сайте, в Google Картах и соцсетях. Бизнесу, который везде выглядит одинаково, доверяют больше.']],
+          ['7. Обновляйте вовремя', ['Новый телефон, адрес или часы — меняйте подпись в тот же день и перепечатайте визитки до того, как закончатся старые. Старый номер на визитке — потерянный клиент.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Сделай визитку и подпись для писем для моей пекарни» — Vax предложит текст, аккуратный макет и QR-код на вашу страницу. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Візитка й підпис у листі, після яких вам пишуть', seo: 'Візитка й підпис в email для малого бізнесу: що вказати, щоб клієнти зверталися',
+        desc: 'Візитка й підпис у листі — дрібниця, але їх бачать щодня. Що на них написати, що прибрати і як зробити наступний крок очевидним.',
+        body: [
+          ['Чому це важливо', ['Кожен лист і кожна візитка — маленька реклама. Якщо все зрозуміло, людина збереже номер, відкриє сайт чи напише вам. Якщо там безлад — візитка піде в шухляду.']],
+          ['1. Один зрозумілий рядок, чим ви займаєтеся', ['Під іменем напишіть, що ви робите і для кого: «Весільні торти на замовлення», «Бухгалтерія для невеликих магазинів». Сама посада («Директор») незнайомій людині нічого не каже.']],
+          ['2. Лише контакти, де ви справді відповідаєте', ['Телефон чи месенджер, пошта, сайт. Двох-трьох досить. Не вказуйте канал, який дивитеся раз на тиждень: туди напишуть і чекатимуть.']],
+          ['3. Один наступний крок', ['Дайте одну просту дію: «Записатися онлайн», «Подивитися ціни», «Написати у WhatsApp». На візитці найкраще працює QR-код на цю сторінку — перевірте його телефоном до друку.']],
+          ['4. Легко читається', ['Досить великі літери, темний текст на світлому тлі, один-два шрифти, логотип невеликий. На звороті можна написати одну коротку причину обрати вас або маленьку пропозицію.']],
+          ['5. Підпис у листі: коротко й чисто', ['Ім’я, чим займаєтеся, телефон, сайт — чотири рядки. Без довгих цитат, величезних картинок і юридичного тексту в кожному листі. Перевірте, як підпис виглядає на телефоні та у відповіді.']],
+          ['6. Скрізь однаково', ['Однакові назва, телефон, кольори й слова на візитці, у підписі, на сайті, в Google Картах і соцмережах. Бізнесу, що скрізь виглядає однаково, довіряють більше.']],
+          ['7. Оновлюйте вчасно', ['Новий телефон, адреса чи години — змінюйте підпис того ж дня й передрукуйте візитки до того, як закінчаться старі. Старий номер на візитці — втрачений клієнт.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Зроби візитку й підпис для листів для моєї пекарні» — Vax запропонує текст, акуратний макет і QR-код на вашу сторінку. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'google-maps-business-profile-30-minutes',
     date: '2026-12-10',
     t: {
