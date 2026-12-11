@@ -3,13 +3,14 @@
 import type { Lang } from '../i18n';
 import { RATES } from './partners';
 
-export type Doc = 'terms' | 'privacy' | 'partner' | 'refunds';
+export type Doc = 'terms' | 'privacy' | 'partner' | 'refunds' | 'support';
 type Section = [string, string[]];
 type Page = { title: string; desc: string; updated: string; note: string; sections: Section[] };
 
 const r = RATES;
 const UPDATED_PARTNER = { en: 'Last updated: 10 December 2026', ru: 'Обновлено: 10 декабря 2026', ua: 'Оновлено: 10 грудня 2026' };
 const UPDATED = { en: 'Last updated: 30 November 2026', ru: 'Обновлено: 30 ноября 2026', ua: 'Оновлено: 30 листопада 2026' };
+const UPDATED_SUPPORT = { en: 'Last updated: 11 December 2026', ru: 'Обновлено: 11 декабря 2026', ua: 'Оновлено: 11 грудня 2026' };
 const NOTE = {
   en: 'Written in plain words on purpose. If something is unclear, ask in your chat with us before paying.',
   ru: 'Написано простыми словами специально. Если что-то непонятно — спросите в чате до оплаты. При расхождении действует английская версия.',
@@ -245,6 +246,28 @@ export const LEGAL: Record<Doc, Record<Lang, Page>> = {
       ['Тарифи (Плюс, Про, Макс, Ультра)', ['Є безкоштовний тариф з усіма функціями: Vaxo можна спробувати, нічого не платячи. Платні тарифи оплачуються одразу за 1, 3, 6 або 12 місяців карткою, Apple Pay або Google Pay через plata by mono (monobank, Україна) і продовжуються автоматично, доки ви не скасуєте.', 'Протягом 14 днів після першої оплати тарифу (місяць або передоплачений період) можна відмовитися з будь-якої причини. Якщо під час оплати ви попросили почати одразу, повернемо ціну за вирахуванням частки за вже надані дні (ціна × дні ÷ дні оплаченого періоду); інакше — повністю. Комісії банку й платіжних сервісів і вартість моделей ШІ не вираховуються. У ці 14 днів відкрита половина обсягу роботи місяця, решта — з 15-го дня. Відмовитися можна в кабінеті або листом на hello@vaxogroup.com з пошти вашого акаунта.', 'Скасувати можна будь-коли в профілі: тариф не продовжиться, доступ зберігається до кінця оплаченого періоду. Наступні оплати не повертаються, якщо інше не вимагає закон вашої країни.', 'Відмовитися можна однією кнопкою в кабінеті (Акаунт → Відмовитися від договору); підтвердження прийде на пошту. Після повернення акаунт переходить на безкоштовний тариф. Гроші повертаються на ту саму картку, зазвичай за 3–10 банківських днів. Якщо закон вашої країни дає більше — діє закон.']],
       ['Цифрові продукти', ['Шаблони й набори: після завантаження не повертаються; якщо файл пошкоджено — замінимо.']],
       ['Продавець', ['Продавець: ФОП Кусаїнова Софія Вікторівна (Україна), торговельна марка Vaxo. Звʼязок: hello@vaxogroup.com. Ці правила не скасовують обовʼязкових прав споживача в країні, де ви живете.']],
+    ] },
+  },
+  // 11.12.2026: a real help page. /support/ used to jump to the home page input, which has no contacts —
+  // and it is the support address of the Vax for Chrome listing.
+  support: {
+    en: { title: 'Help and support', desc: 'How to get help with Vaxo and Vax for Chrome: ask Vax in your workspace or write to hello@vaxogroup.com.', updated: UPDATED_SUPPORT.en, note: 'A real person reads every e-mail. Please never send passwords or full card numbers.', sections: [
+      ['Fastest: ask Vax', ['Open your workspace at vaxogroup.com/app/ and ask Vax in plain words: how something works, your plan and limits, billing, or what went wrong. It answers at any hour and can fix most things on the spot.']],
+      ['Write to us', ['E-mail hello@vaxogroup.com. Tell us the e-mail of your Vaxo account and what happened (a screenshot helps). We answer every message.']],
+      ['Vax for Chrome (browser extension)', ['Open the Vax side panel, sign in to Vaxo in the same browser, describe the task and press Start.', 'Vax works only on sites you allow. Before anything important (sending, paying, deleting) it asks you to confirm. Press Stop at any time.', 'It does not work on Chrome settings or store pages — open a normal website tab. Daily steps are limited by your plan and renew the next day.', 'To remove it: chrome://extensions → Vax → Remove. What data it uses is described in the Privacy Policy.']],
+      ['Payments and refunds', ['Cancel your plan any time in your workspace. Within 14 days of your first plan payment you can get your money back — see the Refund Policy at vaxogroup.com/refunds/.']],
+    ] },
+    ru: { title: 'Помощь и поддержка', desc: 'Как получить помощь с Vaxo и Vax для Chrome: спросите Vax в рабочем пространстве или напишите на hello@vaxogroup.com.', updated: UPDATED_SUPPORT.ru, note: 'Каждое письмо читает живой человек. Никогда не присылайте пароли и полные номера карт.', sections: [
+      ['Быстрее всего: спросите Vax', ['Откройте рабочее пространство vaxogroup.com/ru/app/ и спросите Vax простыми словами: как что-то работает, ваш тариф и лимиты, оплата, что пошло не так. Он отвечает в любое время и чаще всего исправляет сразу.']],
+      ['Напишите нам', ['Почта hello@vaxogroup.com. Укажите почту вашего аккаунта Vaxo и что случилось (скриншот поможет). Отвечаем на каждое письмо.']],
+      ['Vax для Chrome (расширение браузера)', ['Откройте боковую панель Vax, войдите в Vaxo в этом же браузере, опишите задачу и нажмите «Начать».', 'Vax работает только на сайтах, которые вы разрешили. Перед важным (отправка, оплата, удаление) он просит подтвердить. Остановить можно в любой момент.', 'На страницах настроек Chrome и магазина расширений он не работает — откройте обычный сайт. Шаги в день ограничены тарифом и обновляются на следующий день.', 'Удалить: chrome://extensions → Vax → Удалить. Какие данные он использует — в Политике конфиденциальности.']],
+      ['Оплата и возвраты', ['Отменить тариф можно в любой момент в рабочем пространстве. В течение 14 дней после первой оплаты тарифа можно вернуть деньги — см. Политику возвратов vaxogroup.com/ru/refunds/.']],
+    ] },
+    ua: { title: 'Допомога та підтримка', desc: 'Як отримати допомогу з Vaxo та Vax для Chrome: запитайте Vax у робочому просторі або напишіть на hello@vaxogroup.com.', updated: UPDATED_SUPPORT.ua, note: 'Кожен лист читає жива людина. Ніколи не надсилайте паролі та повні номери карток.', sections: [
+      ['Найшвидше: запитайте Vax', ['Відкрийте робочий простір vaxogroup.com/ua/app/ і запитайте Vax простими словами: як щось працює, ваш тариф і ліміти, оплата, що пішло не так. Він відповідає будь-коли й найчастіше виправляє одразу.']],
+      ['Напишіть нам', ['Пошта hello@vaxogroup.com. Вкажіть пошту вашого акаунта Vaxo і що сталося (скриншот допоможе). Відповідаємо на кожен лист.']],
+      ['Vax для Chrome (розширення браузера)', ['Відкрийте бічну панель Vax, увійдіть у Vaxo в цьому ж браузері, опишіть завдання й натисніть «Почати».', 'Vax працює лише на сайтах, які ви дозволили. Перед важливим (надсилання, оплата, видалення) він просить підтвердити. Зупинити можна будь-коли.', 'На сторінках налаштувань Chrome і магазину розширень він не працює — відкрийте звичайний сайт. Кроки на день обмежені тарифом і оновлюються наступного дня.', 'Видалити: chrome://extensions → Vax → Видалити. Які дані він використовує — у Політиці конфіденційності.']],
+      ['Оплата та повернення', ['Скасувати тариф можна будь-коли в робочому просторі. Протягом 14 днів після першої оплати тарифу можна повернути гроші — див. Політику повернень vaxogroup.com/ua/refunds/.']],
     ] },
   },
 };

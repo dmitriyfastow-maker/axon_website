@@ -132,7 +132,7 @@ export default {
     const start = url.pathname.match(/^\/(ru\/|ua\/)?start\/?$/);
     if (start && request.method === 'GET') return Response.redirect(`${url.origin}/${start[1] ?? ''}app/${url.search}`, 301);
     // More habit addresses: /faq, /contact, /help open the matching part of the home page; /sitemap.xml and /manifest.json point to the real files.
-    const part = url.pathname.match(/^\/(ru\/|ua\/)?(faq|contact|contacts|help|support)\/?$/);
+    const part = url.pathname.match(/^\/(ru\/|ua\/)?(faq|contact|contacts|help)\/?$/);
     if (part && request.method === 'GET') return Response.redirect(`${url.origin}/${part[1] ?? ''}${url.search}#${part[2] === 'faq' ? 'faq' : 'contact'}`, 301);
     if (url.pathname === '/sitemap.xml') return Response.redirect(`${url.origin}/sitemap-index.xml`, 301);
     if (url.pathname === '/manifest.json' || url.pathname === '/site.webmanifest') return Response.redirect(`${url.origin}/manifest.webmanifest`, 301);
