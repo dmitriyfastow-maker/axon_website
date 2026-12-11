@@ -14,6 +14,60 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'market-stall-fair-sell-more-one-weekend',
+    date: '2026-12-11',
+    t: {
+      en: {
+        title: 'A stall at a holiday market: how to sell more in one weekend', seo: 'Holiday market stall for small business: simple plan to sell more in one weekend',
+        desc: 'A fair or pop-up stall can bring a month of sales and new regulars in two days. What to bring, how to lay out the table and how to keep buyers after the weekend.',
+        body: [
+          ['Why it is worth it', ['At a market hundreds of people walk past who have never heard of you. With a clear table, simple prices and a way to stay in touch, one weekend can bring both sales and future regular customers.']],
+          ['1. Choose 5–10 products, not everything', ['A crowded table is hard to read. Bring your best sellers, one or two gift sets and something small and cheap for impulse buys. Count how much of each you expect to sell and bring a little more.']],
+          ['2. A sign people read in two seconds', ['Above or in front of the table: who you are and what you sell, in big letters. “Honey from our own bees”, “Hand-made candles”. Your name can be smaller.']],
+          ['3. Every price visible', ['People rarely ask about price — they just walk on. Put a clear price on every item or one short price list. Round numbers make paying faster.']],
+          ['4. Height, light and one hero', ['Use boxes or shelves so products are at eye level, not flat on the table. Bring a small lamp for dark afternoons. Put one eye-catching product or display in the centre.']],
+          ['5. Take card and phone payments', ['Many buyers carry no cash. Test your card reader or payment QR code at home, charge your phone and bring a power bank. Have some change for cash buyers.']],
+          ['6. Let people try', ['A tasting, a sample to smell or touch, or a quick demo stops people more than any words. Say hello and offer it — do not wait for questions.']],
+          ['7. Keep in touch after the weekend', ['Put a card or flyer with your QR code into every bag: your shop page, Instagram or Google Maps. Offer a small thank-you, for example free delivery on the first online order.']],
+          ['8. Count the result on Monday', ['Write down what sold out, what did not move, how much you earned after the fee and costs, and what people asked for. That is your plan for the next market.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Help me prepare a stall at a Christmas market for my candle shop” — Vax will make a product and quantity list, sign text, a price list and a card with a QR code to your page. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Место на праздничной ярмарке: как продать больше за один уикенд', seo: 'Стенд на ярмарке для малого бизнеса: простой план, чтобы продать больше за выходные',
+        desc: 'Ярмарка или pop-up может за два дня дать месяц продаж и новых постоянных клиентов. Что взять, как разложить стол и как не потерять покупателей после выходных.',
+        body: [
+          ['Почему это стоит делать', ['На ярмарке мимо проходят сотни людей, которые о вас ещё не слышали. Если стол понятный, цены простые и есть способ остаться на связи, один уикенд даёт и продажи, и будущих постоянных клиентов.']],
+          ['1. Возьмите 5–10 товаров, а не всё', ['Заставленный стол трудно читать. Возьмите хиты продаж, один-два подарочных набора и что-то маленькое и недорогое для спонтанной покупки. Прикиньте, сколько каждого продадите, и возьмите чуть больше.']],
+          ['2. Вывеска, которую читают за две секунды', ['Над столом или перед ним: кто вы и что продаёте, крупно. «Мёд с нашей пасеки», «Свечи ручной работы». Название можно мельче.']],
+          ['3. Каждая цена на виду', ['О цене спрашивают редко — чаще просто проходят мимо. Цена на каждом товаре или один короткий прайс. Круглые суммы ускоряют оплату.']],
+          ['4. Высота, свет и один «герой»', ['Поставьте ящики или полочки, чтобы товар был на уровне глаз, а не лежал плашмя. Возьмите небольшую лампу на тёмные вечера. В центр — один яркий товар или композицию.']],
+          ['5. Принимайте карты и оплату телефоном', ['У многих нет наличных. Проверьте терминал или QR-код оплаты дома, зарядите телефон, возьмите пауэрбанк. И немного мелочи для сдачи.']],
+          ['6. Дайте попробовать', ['Дегустация, пробник понюхать или потрогать, короткий показ останавливают людей лучше любых слов. Поздоровайтесь и предложите сами — не ждите вопросов.']],
+          ['7. Останьтесь на связи после выходных', ['В каждый пакет — визитку или флаер с QR-кодом: страница магазина, Instagram или Google Карты. Предложите маленькое «спасибо», например бесплатную доставку первого заказа онлайн.']],
+          ['8. Посчитайте итог в понедельник', ['Запишите, что разобрали, что не продалось, сколько заработали после оплаты места и расходов и что люди спрашивали. Это ваш план на следующую ярмарку.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Помоги подготовить стенд на рождественской ярмарке для моих свечей» — Vax составит список товаров и количество, текст вывески, прайс и визитку с QR-кодом на вашу страницу. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Місце на святковому ярмарку: як продати більше за один вікенд', seo: 'Стенд на ярмарку для малого бізнесу: простий план, щоб продати більше за вихідні',
+        desc: 'Ярмарок чи pop-up може за два дні дати місяць продажів і нових постійних клієнтів. Що взяти, як розкласти стіл і як не втратити покупців після вихідних.',
+        body: [
+          ['Чому це варто робити', ['На ярмарку повз проходять сотні людей, які про вас ще не чули. Якщо стіл зрозумілий, ціни прості й є спосіб залишитися на зв’язку, один вікенд дає і продажі, і майбутніх постійних клієнтів.']],
+          ['1. Візьміть 5–10 товарів, а не все', ['Заставлений стіл важко читати. Візьміть хіти продажів, один-два подарункові набори й щось маленьке й недороге для спонтанної покупки. Прикиньте, скільки кожного продасте, і візьміть трохи більше.']],
+          ['2. Вивіска, яку читають за дві секунди', ['Над столом чи перед ним: хто ви й що продаєте, великими літерами. «Мед з нашої пасіки», «Свічки ручної роботи». Назву можна дрібніше.']],
+          ['3. Кожна ціна на виду', ['Про ціну питають рідко — частіше просто йдуть далі. Ціна на кожному товарі або один короткий прайс. Круглі суми пришвидшують оплату.']],
+          ['4. Висота, світло й один «герой»', ['Поставте ящики чи полички, щоб товар був на рівні очей, а не лежав пласко. Візьміть невелику лампу на темні вечори. У центр — один яскравий товар чи композицію.']],
+          ['5. Приймайте картки й оплату телефоном', ['Багато хто без готівки. Перевірте термінал чи QR-код оплати вдома, зарядіть телефон, візьміть павербанк. І трохи дрібних для решти.']],
+          ['6. Дайте спробувати', ['Дегустація, пробник понюхати чи торкнутися, короткий показ зупиняють людей краще за будь-які слова. Привітайтеся й запропонуйте самі — не чекайте запитань.']],
+          ['7. Залишайтеся на зв’язку після вихідних', ['У кожен пакет — візитку чи флаєр з QR-кодом: сторінка крамниці, Instagram або Google Карти. Запропонуйте маленьке «дякую», наприклад безкоштовну доставку першого замовлення онлайн.']],
+          ['8. Порахуйте підсумок у понеділок', ['Запишіть, що розібрали, що не продалося, скільки заробили після оплати місця й витрат і що люди питали. Це ваш план на наступний ярмарок.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Допоможи підготувати стенд на різдвяному ярмарку для моїх свічок» — Vax складе список товарів і кількість, текст вивіски, прайс і візитку з QR-кодом на вашу сторінку. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'shop-sign-and-window-that-bring-people-in',
     date: '2026-12-10',
     t: {
