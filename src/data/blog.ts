@@ -14,6 +14,57 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'last-order-date-before-holidays-tell-customers',
+    date: '2026-12-12',
+    t: {
+      en: {
+        title: 'Last order date before the holidays: how to tell customers and keep your promises', seo: 'Last order date before Christmas for small business: set it, announce it, keep it',
+        desc: 'Late gifts mean refunds and angry reviews. How to choose a safe last order date, tell customers in every channel and still sell after it.',
+        body: [
+          ['Why it matters', ['In December people buy with a date in mind. If a gift arrives after the holiday, you get a refund request and often a bad review. One clear “order by” date protects both your sales and your name.']],
+          ['1. Count back from the holiday', ['Take the delivery time your carrier promises, add one or two days for delays, and the days you need to make or pack the order. That gives your last order date. Check the carriers’ own holiday dates — they publish them every year.']],
+          ['2. Give different dates for different speeds', ['Standard delivery, express and local pick-up each have their own last day. Write all three in one short line, for example: “Standard — order by Dec 16, express — by Dec 20, pick-up — until Dec 23.”']],
+          ['3. Put the date everywhere people look', ['A banner at the top of your site, a line on the product and checkout pages, your Instagram highlights and bio, the Google Maps profile and an auto-reply in messages. People see one channel, not all of them.']],
+          ['4. Remind a few days before', ['Post a short reminder three days and one day before the date: “Two days left to get gifts in time.” A real deadline helps people decide.']],
+          ['5. Be honest after the date', ['After the last day, do not hide the problem. Change the banner to “Orders now arrive after the holidays” or offer pick-up. Honest words cost less than refunds.']],
+          ['6. Keep selling: gift cards and vouchers', ['Late buyers still need a present. An e-gift card or a printable voucher arrives instantly and can be used in January — when your shop is usually quieter.']],
+          ['7. Plan packing days for the team', ['Mark the busiest packing days in the calendar, prepare boxes, labels and cards in advance and decide who answers “where is my order?” messages.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Help me set last order dates before Christmas for my online shop” — Vax will count the dates, write the site banner, product-page line, posts, reminders and an auto-reply in your languages. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Последний день заказа перед праздниками: как сказать клиентам и не сорвать сроки', seo: 'Последний день заказа к Новому году для малого бизнеса: выбрать дату, сообщить, выполнить',
+        desc: 'Опоздавший подарок — это возврат и злой отзыв. Как выбрать безопасный последний день заказа, сообщить о нём везде и продавать даже после него.',
+        body: [
+          ['Почему это важно', ['В декабре люди покупают «к дате». Если подарок пришёл после праздника, вы получаете просьбу о возврате и часто плохой отзыв. Одна понятная дата «закажите до» защищает и продажи, и ваше имя.']],
+          ['1. Посчитайте назад от праздника', ['Возьмите срок доставки, который обещает служба, добавьте один-два дня на задержки и дни, нужные, чтобы сделать или собрать заказ. Получится последний день заказа. Сверьтесь с праздничными сроками самих служб доставки — они публикуют их каждый год.']],
+          ['2. Разные даты для разной скорости', ['У обычной доставки, экспресса и самовывоза свой последний день. Напишите все три одной короткой строкой, например: «Обычная доставка — заказ до 16 декабря, экспресс — до 20, самовывоз — до 23».']],
+          ['3. Дата везде, куда смотрят люди', ['Полоса вверху сайта, строка на странице товара и в корзине, «Актуальное» и шапка Instagram, профиль в Google Картах и автоответ в сообщениях. Человек видит один канал, а не все сразу.']],
+          ['4. Напомните за несколько дней', ['Короткое напоминание за три дня и за день до даты: «Осталось два дня, чтобы подарки успели». Настоящий срок помогает решиться.']],
+          ['5. Честно после даты', ['После последнего дня не прячьте проблему. Поменяйте полосу на «Заказы теперь придут после праздников» или предложите самовывоз. Честные слова дешевле возвратов.']],
+          ['6. Продавайте дальше: подарочные карты и сертификаты', ['Опоздавшим тоже нужен подарок. Электронная подарочная карта или сертификат для печати приходят сразу, а использовать их можно в январе — когда у вас обычно тише.']],
+          ['7. Дни упаковки для команды', ['Отметьте в календаре самые загруженные дни сборки, заранее подготовьте коробки, наклейки и открытки и решите, кто отвечает на «где мой заказ?».']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Помоги назначить последние дни заказа перед Новым годом для моего интернет-магазина» — Vax посчитает даты, напишет полосу для сайта, строку для страницы товара, посты, напоминания и автоответ на ваших языках. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Останній день замовлення перед святами: як сказати клієнтам і не зірвати терміни', seo: 'Останній день замовлення до Нового року для малого бізнесу: обрати дату, повідомити, виконати',
+        desc: 'Запізнілий подарунок — це повернення і злий відгук. Як обрати безпечний останній день замовлення, повідомити про нього всюди й продавати навіть після нього.',
+        body: [
+          ['Чому це важливо', ['У грудні люди купують «до дати». Якщо подарунок прийшов після свята, ви отримуєте прохання про повернення й часто поганий відгук. Одна зрозуміла дата «замовте до» захищає і продажі, і ваше ім’я.']],
+          ['1. Порахуйте назад від свята', ['Візьміть термін доставки, який обіцяє служба, додайте один-два дні на затримки й дні, потрібні, щоб зробити чи зібрати замовлення. Вийде останній день замовлення. Звіртеся зі святковими термінами самих служб доставки — вони публікують їх щороку.']],
+          ['2. Різні дати для різної швидкості', ['У звичайної доставки, експресу й самовивозу свій останній день. Напишіть усі три одним коротким рядком, наприклад: «Звичайна доставка — замовлення до 16 грудня, експрес — до 20, самовивіз — до 23».']],
+          ['3. Дата всюди, куди дивляться люди', ['Смуга вгорі сайту, рядок на сторінці товару й у кошику, «Актуальне» і шапка Instagram, профіль у Google Картах і автовідповідь у повідомленнях. Людина бачить один канал, а не всі одразу.']],
+          ['4. Нагадайте за кілька днів', ['Коротке нагадування за три дні й за день до дати: «Лишилося два дні, щоб подарунки встигли». Справжній термін допомагає наважитися.']],
+          ['5. Чесно після дати', ['Після останнього дня не ховайте проблему. Змініть смугу на «Замовлення тепер прийдуть після свят» або запропонуйте самовивіз. Чесні слова дешевші за повернення.']],
+          ['6. Продавайте далі: подарункові картки й сертифікати', ['Запізнілим теж потрібен подарунок. Електронна подарункова картка чи сертифікат для друку приходять одразу, а скористатися ними можна в січні — коли у вас зазвичай тихіше.']],
+          ['7. Дні пакування для команди', ['Позначте в календарі найзавантаженіші дні збирання, заздалегідь підготуйте коробки, наліпки й листівки та вирішіть, хто відповідає на «де моє замовлення?».']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Допоможи призначити останні дні замовлення перед Новим роком для мого інтернет-магазину» — Vax порахує дати, напише смугу для сайту, рядок для сторінки товару, пости, нагадування й автовідповідь вашими мовами. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'market-stall-fair-sell-more-one-weekend',
     date: '2026-12-11',
     t: {
