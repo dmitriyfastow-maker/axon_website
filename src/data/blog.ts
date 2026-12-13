@@ -14,6 +14,57 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'corporate-gift-orders-small-business-holidays',
+    date: '2026-12-13',
+    t: {
+      en: {
+        title: 'Corporate holiday gift orders: how a small business can take them without chaos', seo: 'Corporate gift orders for small business: offer, price, deadlines and invoices',
+        desc: 'Companies buy gifts for teams and clients every December. How to make a simple offer, price bulk orders, agree deadlines and deliver on time.',
+        body: [
+          ['Why it is worth it', ['In December companies look for gifts for their team and clients. One order can be 20, 50 or 200 sets at once — more than a week of normal sales. But big orders need clear rules, or they bring stress instead of profit.']],
+          ['1. Make one short offer', ['Three ready sets at three prices is enough: for example, small, medium and premium. Add what can be changed: a card with the company logo, a note, packaging colour. Fewer choices mean faster answers.']],
+          ['2. Count the price for volume', ['Start from your normal price, then decide a simple discount for quantity, for example from 20 sets and from 50 sets. Include packing time, boxes and delivery in the price — big orders take hours you do not see at first.']],
+          ['3. Agree the deadline and the last change date', ['Write two dates: the last day to confirm the list and design, and the delivery date. After the first date, no changes. This saves you from late edits the night before delivery.']],
+          ['4. Take a prepayment', ['For bulk orders ask for a prepayment, for example 50%, before you buy materials. Send a clear invoice with quantity, price, dates and what is included.']],
+          ['5. Collect addresses in one table', ['If gifts go to many people, ask for one table: name, address, phone, card text. Do not collect it piece by piece in messages — that is where mistakes start.']],
+          ['6. Tell companies you are open for orders', ['A short page or post “Corporate gifts”, a line in your Instagram bio, and a message to companies you already work with. Many owners simply do not know you take such orders.']],
+          ['7. After delivery — thank and ask', ['Thank the client, ask for a short review and offer to remember them for the next holiday. A company that liked the gifts often orders again every year.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Help me make a corporate gift offer for my bakery” — Vax will suggest sets and prices for volume, write the offer page, the invoice text, the address table and messages to clients in your languages. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Корпоративные подарки к праздникам: как малому бизнесу брать такие заказы без хаоса', seo: 'Корпоративные заказы подарков для малого бизнеса: предложение, цена, сроки и счета',
+        desc: 'Каждый декабрь компании покупают подарки команде и клиентам. Как сделать простое предложение, посчитать цену за объём, договориться о сроках и успеть.',
+        body: [
+          ['Почему это выгодно', ['В декабре компании ищут подарки для сотрудников и клиентов. Один заказ — это 20, 50 или 200 наборов сразу, больше недели обычных продаж. Но большой заказ требует понятных правил, иначе вместо прибыли будет стресс.']],
+          ['1. Одно короткое предложение', ['Достаточно трёх готовых наборов по трём ценам: например, малый, средний и премиум. Добавьте, что можно изменить: открытка с логотипом компании, подпись, цвет упаковки. Меньше выбора — быстрее ответ.']],
+          ['2. Цена за объём', ['Начните с обычной цены и решите простую скидку за количество, например от 20 и от 50 наборов. Включите в цену время упаковки, коробки и доставку — большие заказы съедают часы, которых сначала не видно.']],
+          ['3. Срок и последний день изменений', ['Запишите две даты: последний день, чтобы утвердить список и оформление, и дату доставки. После первой даты — без изменений. Это спасает от правок в ночь перед отправкой.']],
+          ['4. Возьмите предоплату', ['Для крупных заказов просите предоплату, например 50%, до покупки материалов. Отправьте понятный счёт: количество, цена, даты и что входит.']],
+          ['5. Адреса — в одной таблице', ['Если подарки едут многим людям, попросите одну таблицу: имя, адрес, телефон, текст открытки. Не собирайте это по кусочкам в переписке — там и начинаются ошибки.']],
+          ['6. Скажите компаниям, что берёте заказы', ['Короткая страница или пост «Корпоративные подарки», строка в шапке Instagram и сообщение компаниям, с которыми вы уже работаете. Многие просто не знают, что вы делаете такие заказы.']],
+          ['7. После доставки — спасибо и просьба', ['Поблагодарите клиента, попросите короткий отзыв и предложите напомнить о себе к следующему празднику. Компания, которой понравились подарки, часто заказывает каждый год.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Помоги сделать предложение корпоративных подарков для моей пекарни» — Vax предложит наборы и цены за объём, напишет страницу предложения, текст счёта, таблицу адресов и сообщения клиентам на ваших языках. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Корпоративні подарунки до свят: як малому бізнесу брати такі замовлення без хаосу', seo: 'Корпоративні замовлення подарунків для малого бізнесу: пропозиція, ціна, терміни й рахунки',
+        desc: 'Щогрудня компанії купують подарунки команді й клієнтам. Як зробити просту пропозицію, порахувати ціну за обсяг, домовитися про терміни й устигнути.',
+        body: [
+          ['Чому це вигідно', ['У грудні компанії шукають подарунки для працівників і клієнтів. Одне замовлення — це 20, 50 чи 200 наборів одразу, більше за тиждень звичайних продажів. Але велике замовлення потребує зрозумілих правил, інакше замість прибутку буде стрес.']],
+          ['1. Одна коротка пропозиція', ['Досить трьох готових наборів за трьома цінами: наприклад, малий, середній і преміум. Додайте, що можна змінити: листівка з логотипом компанії, підпис, колір пакування. Менше вибору — швидша відповідь.']],
+          ['2. Ціна за обсяг', ['Почніть зі звичайної ціни й вирішіть просту знижку за кількість, наприклад від 20 і від 50 наборів. Уключіть у ціну час пакування, коробки й доставку — великі замовлення з’їдають години, яких спочатку не видно.']],
+          ['3. Термін і останній день змін', ['Запишіть дві дати: останній день, щоб затвердити список і оформлення, і дату доставки. Після першої дати — без змін. Це рятує від правок у ніч перед відправленням.']],
+          ['4. Візьміть передоплату', ['Для великих замовлень просіть передоплату, наприклад 50%, до купівлі матеріалів. Надішліть зрозумілий рахунок: кількість, ціна, дати й що входить.']],
+          ['5. Адреси — в одній таблиці', ['Якщо подарунки їдуть багатьом людям, попросіть одну таблицю: ім’я, адреса, телефон, текст листівки. Не збирайте це шматочками в листуванні — саме там починаються помилки.']],
+          ['6. Скажіть компаніям, що берете замовлення', ['Коротка сторінка чи пост «Корпоративні подарунки», рядок у шапці Instagram і повідомлення компаніям, з якими ви вже працюєте. Багато хто просто не знає, що ви робите такі замовлення.']],
+          ['7. Після доставки — дякуємо й просимо', ['Подякуйте клієнтові, попросіть короткий відгук і запропонуйте нагадати про себе до наступного свята. Компанія, якій сподобалися подарунки, часто замовляє щороку.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Допоможи зробити пропозицію корпоративних подарунків для моєї пекарні» — Vax запропонує набори й ціни за обсяг, напише сторінку пропозиції, текст рахунку, таблицю адрес і повідомлення клієнтам вашими мовами. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'last-order-date-before-holidays-tell-customers',
     date: '2026-12-12',
     t: {
