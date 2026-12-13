@@ -43,7 +43,9 @@ export const BONUS = { cashback: 0.05, profile: 5, review: 10, maxShare: 0.2, mo
 const DISPOSABLE = /^(mailinator\.com|guerrillamail\.(com|net|org|biz|de)|sharklasers\.com|grr\.la|10minutemail\.(com|net)|temp-mail\.(org|io)|tempmail\.(com|net|dev|plus)|tempmailo\.com|tmpmail\.(org|net)|yopmail\.(com|fr|net)|trashmail\.(com|de|net)|getnada\.com|nada\.email|dispostable\.com|maildrop\.cc|mohmal\.com|emailondeck\.com|fakeinbox\.com|throwawaymail\.com|mintemail\.com|mytemp\.email|tempr\.email|discard\.email|spamgourmet\.com|moakt\.com|burnermail\.io|mail\.tm|mail\.gw|1secmail\.(com|net|org)|emailfake\.com|inboxkitten\.com|tempinbox\.com|minuteinbox\.com|dropmail\.me|10mail\.org|byom\.de|crazymailing\.com|tempail\.com|luxusmail\.org|wegwerfmail\.de|spambox\.us)$/i;
 
 export async function sessionClient(db: DB, req: Request): Promise<{ id: number; email: string | null; name: string | null; profile: string | null; marketing: number; email_verified_at: string | null } | null> {
-  const t = cookie(req, COOKIE);
+  // 13.12: Vax for Chrome sends the same session in X-Vax-Session (read with chrome.cookies) when Chrome does not
+  // attach the cookie to side-panel requests. A custom header cannot be sent cross-site without CORS, so no CSRF.
+  const t = cookie(req, COOKIE) || req.headers.get('X-Vax-Session') || '';
   if (!/^[a-f0-9]{64}$/.test(t)) return null;
   // 09.12 security audit (X8): a session lives at most SESSION_DAYS from sign-in on the server too (a stolen cookie
   // no longer works forever). client_sessions.created_at exists since migration 0021.

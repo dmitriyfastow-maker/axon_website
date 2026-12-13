@@ -1,3 +1,4 @@
+[hidden] { display: none !important; }
 :root { --bg: #f8f9fa; --fg: #16181d; --mut: #5f6672; --line: #dfe2e6; --card: #fff; --acc: #8a5a00; --accBg: #f6c35a; --bad: #b42318; }
 @media (prefers-color-scheme: dark) { :root { --bg: #0d0c0a; --fg: #f1efe9; --mut: #a8a397; --line: #2b2925; --card: #171613; --acc: #e8b65a; --accBg: #e8b65a; --bad: #ff8a80; } }
 * { box-sizing: border-box; }

@@ -5,9 +5,9 @@
 const API = 'https://vaxogroup.com';
 const L = (() => { const l = (navigator.language || 'en').toLowerCase(); return l.startsWith('uk') ? 'ua' : l.startsWith('ru') ? 'ru' : 'en'; })();
 const TX = {
-  en: { ph: 'What should Vax do on this page? For example: find a flight to Rome for 12 December and show me the cheapest', go: 'Start', stop: 'Stop', rules: 'Vax asks before anything important and never types passwords or card details. You can stop it at any moment.', signTxt: 'Sign in to Vaxo in this browser to use Vax here.', signBtn: 'Sign in', yes: 'Yes, do it', no: 'No', cont: 'Continue', allow: 'Allow Vax on this site', denied: 'Vax works only on sites you allow. Press Start again and allow this site.', noPage: 'Open a normal website tab (not a Chrome settings or store page) and try again.', stopped: 'Stopped.', fail: 'Something went wrong. Try again.', limit: 'Today\'s step limit is reached. It resets tomorrow.', many: 'I have done many steps. Press Continue if I should keep going.', answer: 'Write your answer below and press Start.' },
-  ru: { ph: 'Что сделать на этой странице? Например: найди билет в Рим на 12 декабря и покажи самый дешёвый', go: 'Начать', stop: 'Стоп', rules: 'Vax спрашивает перед всем важным и никогда не вводит пароли и данные карт. Остановить можно в любой момент.', signTxt: 'Войдите в Vaxo в этом браузере, чтобы Vax работал здесь.', signBtn: 'Войти', yes: 'Да, сделать', no: 'Нет', cont: 'Продолжить', allow: 'Разрешить Vax на этом сайте', denied: 'Vax работает только на сайтах, которые вы разрешили. Нажмите «Начать» и разрешите этот сайт.', noPage: 'Откройте обычный сайт (не настройки Chrome и не магазин расширений) и попробуйте снова.', stopped: 'Остановлено.', fail: 'Что-то пошло не так. Попробуйте ещё раз.', limit: 'Лимит шагов на сегодня исчерпан. Обновится завтра.', many: 'Я сделал много шагов. Нажмите «Продолжить», если нужно дальше.', answer: 'Напишите ответ ниже и нажмите «Начать».' },
-  ua: { ph: 'Що зробити на цій сторінці? Наприклад: знайди квиток до Рима на 12 грудня й покажи найдешевший', go: 'Почати', stop: 'Стоп', rules: 'Vax питає перед усім важливим і ніколи не вводить паролі та дані карток. Зупинити можна будь-коли.', signTxt: 'Увійдіть у Vaxo в цьому браузері, щоб Vax працював тут.', signBtn: 'Увійти', yes: 'Так, зробити', no: 'Ні', cont: 'Продовжити', allow: 'Дозволити Vax на цьому сайті', denied: 'Vax працює лише на сайтах, які ви дозволили. Натисніть «Почати» й дозвольте цей сайт.', noPage: 'Відкрийте звичайний сайт (не налаштування Chrome і не магазин розширень) і спробуйте знову.', stopped: 'Зупинено.', fail: 'Щось пішло не так. Спробуйте ще раз.', limit: 'Ліміт кроків на сьогодні вичерпано. Оновиться завтра.', many: 'Я зробив багато кроків. Натисніть «Продовжити», якщо треба далі.', answer: 'Напишіть відповідь нижче й натисніть «Почати».' },
+  en: { ph: 'What should Vax do on this page? For example: find a flight to Rome for 12 December and show me the cheapest', go: 'Start', stop: 'Stop', rules: 'Vax asks before anything important and never types passwords or card details. You can stop it at any moment.', signTxt: 'Sign in to Vaxo in this browser to use Vax here.', signBtn: 'Continue with Google', signMail: 'Sign in with email', yes: 'Yes, do it', no: 'No', cont: 'Continue', allow: 'Allow Vax on this site', denied: 'Vax works only on sites you allow. Press Start again and allow this site.', noPage: 'Open a normal website tab (not a Chrome settings or store page) and try again.', stopped: 'Stopped.', fail: 'Something went wrong. Try again.', limit: 'Today\'s step limit is reached. It resets tomorrow.', many: 'I have done many steps. Press Continue if I should keep going.', answer: 'Write your answer below and press Start.' },
+  ru: { ph: 'Что сделать на этой странице? Например: найди билет в Рим на 12 декабря и покажи самый дешёвый', go: 'Начать', stop: 'Стоп', rules: 'Vax спрашивает перед всем важным и никогда не вводит пароли и данные карт. Остановить можно в любой момент.', signTxt: 'Войдите в Vaxo в этом браузере, чтобы Vax работал здесь.', signBtn: 'Войти через Google', signMail: 'Войти по email', yes: 'Да, сделать', no: 'Нет', cont: 'Продолжить', allow: 'Разрешить Vax на этом сайте', denied: 'Vax работает только на сайтах, которые вы разрешили. Нажмите «Начать» и разрешите этот сайт.', noPage: 'Откройте обычный сайт (не настройки Chrome и не магазин расширений) и попробуйте снова.', stopped: 'Остановлено.', fail: 'Что-то пошло не так. Попробуйте ещё раз.', limit: 'Лимит шагов на сегодня исчерпан. Обновится завтра.', many: 'Я сделал много шагов. Нажмите «Продолжить», если нужно дальше.', answer: 'Напишите ответ ниже и нажмите «Начать».' },
+  ua: { ph: 'Що зробити на цій сторінці? Наприклад: знайди квиток до Рима на 12 грудня й покажи найдешевший', go: 'Почати', stop: 'Стоп', rules: 'Vax питає перед усім важливим і ніколи не вводить паролі та дані карток. Зупинити можна будь-коли.', signTxt: 'Увійдіть у Vaxo в цьому браузері, щоб Vax працював тут.', signBtn: 'Увійти через Google', signMail: 'Увійти через email', yes: 'Так, зробити', no: 'Ні', cont: 'Продовжити', allow: 'Дозволити Vax на цьому сайті', denied: 'Vax працює лише на сайтах, які ви дозволили. Натисніть «Почати» й дозвольте цей сайт.', noPage: 'Відкрийте звичайний сайт (не налаштування Chrome і не магазин розширень) і спробуйте знову.', stopped: 'Зупинено.', fail: 'Щось пішло не так. Спробуйте ще раз.', limit: 'Ліміт кроків на сьогодні вичерпано. Оновиться завтра.', many: 'Я зробив багато кроків. Натисніть «Продовжити», якщо треба далі.', answer: 'Напишіть відповідь нижче й натисніть «Почати».' },
 }[L];
 const $ = (s) => document.querySelector(s);
 document.querySelectorAll('[data-t]').forEach((e) => (e.textContent = TX[e.dataset.t]));
@@ -19,12 +19,23 @@ function buttons(d, list) { const r = document.createElement('div'); r.className
 
 let run = null; // { goal, steps, tab, n, stopped }
 
-async function signedIn() {
-  try { const r = await fetch(API + '/api/ws', { credentials: 'include' }); const d = await r.json(); return !!d.signedIn; } catch { return false; }
+// 13.12: the session is read with chrome.cookies and sent as a header, so sign-in works even when Chrome
+// does not attach the site's cookie to requests from the side panel (third-party cookie settings).
+async function auth() {
+  try { const c = await chrome.cookies.get({ url: API + '/', name: 'vaxo_me' }); return c && c.value ? { 'X-Vax-Session': c.value } : {}; } catch { return {}; }
 }
-(async () => { if (!(await signedIn())) { $('#sign').hidden = false; $('#form').hidden = true; } })();
-$('#signBtn').onclick = () => chrome.tabs.create({ url: API + '/app/' });
-window.addEventListener('focus', async () => { if (!$('#sign').hidden && (await signedIn())) { $('#sign').hidden = true; $('#form').hidden = false; } });
+async function signedIn() {
+  try { const r = await fetch(API + '/api/ws', { credentials: 'include', headers: await auth() }); const d = await r.json(); return !!d.signedIn; } catch { return false; }
+}
+function showSign(on) { $('#sign').hidden = !on; $('#form').hidden = on; }
+let signPoll = null;
+async function checkSign() { const ok = await signedIn(); showSign(!ok); if (ok && signPoll) { clearInterval(signPoll); signPoll = null; } return ok; }
+(async () => { if (!(await checkSign())) signPoll = setInterval(checkSign, 2000); })();
+function openSign(url) { chrome.tabs.create({ url }); if (!signPoll) signPoll = setInterval(checkSign, 2000); }
+$('#signBtn').onclick = () => openSign(API + '/api/me/google');
+$('#signMail').onclick = () => openSign(API + (L === 'en' ? '' : '/' + L) + '/app/#signin');
+chrome.cookies.onChanged.addListener((ch) => { if (ch.cookie.name === 'vaxo_me' && /vaxogroup\.com$/.test(ch.cookie.domain)) checkSign(); });
+window.addEventListener('focus', () => { if (!$('#sign').hidden) checkSign(); });
 
 async function activeTab() { const [t] = await chrome.tabs.query({ active: true, currentWindow: true }); return t; }
 const originOf = (u) => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.origin + '/*' : null; } catch { return null; } };
@@ -91,7 +102,7 @@ async function loop() {
       }
       const [{ result: page }] = await chrome.scripting.executeScript({ target: { tabId: run.tab }, func: snap });
       $('#site').textContent = new URL(page.url).hostname;
-      const r = await fetch(API + '/api/ws/agent', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ goal: run.goal, steps: run.steps, lang: L, ...page }) });
+      const r = await fetch(API + '/api/ws/agent', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', ...(await auth()) }, body: JSON.stringify({ goal: run.goal, steps: run.steps, lang: L, ...page }) });
       const d = await r.json().catch(() => ({}));
       if (!run || run.stopped) break;
       if (r.status === 401) { $('#sign').hidden = false; $('#form').hidden = true; break; }
