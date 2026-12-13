@@ -1,0 +1,5 @@
+{
+  "name": { "message": "Vax — AI assistant by Vaxo" },
+  "short_name": { "message": "Vax" },
+  "description": { "message": "Vax does tasks in your browser for you: fills forms, finds and sets things up. Asks before anything important." }
+}
