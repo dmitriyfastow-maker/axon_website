@@ -62,6 +62,12 @@ export async function agentStep(db: DB, ai: AiBinding | undefined, clientId: num
   const text = String(b.text || '').replace(/\s+/g, ' ').slice(0, 5000);
   const steps = (Array.isArray(b.steps) ? b.steps : []).slice(-12).map((s: any) => `- ${String(s?.did || '').slice(0, 160)}${s?.result ? ' → ' + String(s.result).slice(0, 120) : ''}`).join('\n');
   const LN = { en: 'English', ru: 'Russian', ua: 'Ukrainian' }[lang];
+  // 14.12 (found in a real test): Vax went in circles between two pages. Same action on the same page = a loop:
+  // after 2 repeats the model is told to stop repeating; after 3 Vax stops and says so honestly.
+  const dids = (Array.isArray(b.steps) ? b.steps : []).map((s: any) => String(s?.did || ''));
+  const reps = dids.length ? Math.max(...dids.map((d) => dids.filter((x) => x === d).length)) : 0;
+  if (reps >= 3) return { status: 200, body: { ok: true, say: (lang === 'ru' ? 'Я хожу по кругу, поэтому остановился. Похоже, того, что нужно, на этих страницах нет. Подскажите, что попробовать иначе.' : lang === 'ua' ? 'Я ходжу по колу, тому зупинився. Схоже, потрібного на цих сторінках немає. Підкажіть, що спробувати інакше.' : 'I keep going in circles here, so I stopped. What you asked for does not seem to be on these pages. Tell me what to try instead.'), act: { t: 'done' }, confirm: false, left: DAY_MAX - used - 1 } };
+  const loopNote = reps >= 2 ? '\nWARNING: you have repeated the same action on the same page. It is not working. Do NOT repeat it. If this site does not have what the goal needs, use done and say honestly what you found and what the person can do instead.' : '';
   const prompt = `You are Vax, an assistant that operates the person's Chrome tab for them, one step at a time.
 GOAL (from the person): ${goal}
 STEPS SO FAR:
@@ -72,7 +78,7 @@ ${text}
 ELEMENTS (number: tag type "label"; secret ones are marked):
 ${els.map((e) => `${e.i}: ${e.tag}${e.type ? ' ' + e.type : ''} "${e.label}"${e.secret ? ' SECRET' : ''}`).join('\n')}
 
-Rules: choose ONE next action toward the goal. Never type passwords, card, bank, ID details, one-time codes or anything SECRET: ask the person to do it. Never solve "I am not a robot" checks. Never buy, pay, send, publish, delete or accept terms the person did not ask for; for those set "confirm": true. If the current page already shows what the goal asked for, the goal is reached: use done and say in one line what was done (never ask "is the goal reached?"). If something is unclear, use ask with one short question. Reply in ${LN}.
+Rules: choose ONE next action toward the goal. Never type passwords, card, bank, ID details, one-time codes or anything SECRET: ask the person to do it. Never solve "I am not a robot" checks. Never buy, pay, send, publish, delete or accept terms the person did not ask for; for those set "confirm": true. If the current page already shows what the goal asked for, the goal is reached: use done and say in one line what was done (never ask "is the goal reached?"). If something is unclear, use ask with one short question. If the site does not have what the goal needs, say so honestly with done instead of searching forever.${loopNote} Reply in ${LN}.
 Answer ONLY with JSON: {"say":"one short line for the person","act":{"t":"click|type|select|scroll|go|done|ask","i":element number,"v":"text to type or option","url":"https://..."},"confirm":false}`;
   const raw = parse<Step>(await askAi(ai, prompt, 300));
   return { status: 200, body: { ok: true, ...guard(raw, els, text, lang), left: DAY_MAX - used - 1 } };
