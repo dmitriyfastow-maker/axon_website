@@ -37,6 +37,17 @@ describe('Vax for Chrome guard', () => {
     expect(guard({ act: { t: 'click', i: 5 } }, e2, '', 'ru').confirm).toBe(false);
     expect(guard({ act: { t: 'key', v: 'rm -rf' } }, e2, '', 'ru').act.t).toBe('ask');
   });
+  it('modes: auto sends what was asked, never pays without Yes; step asks every action (14.12)', () => {
+    const e3 = cleanEls([{ i: 1, tag: 'button', type: 'submit', label: 'Отправить', form: 'data' }, { i: 2, tag: 'button', label: 'Оплатить 500 грн' }, { i: 3, tag: 'a', label: 'Каталог' }, { i: 4, tag: 'button', label: 'Удалить аккаунт' }]);
+    expect(guard({ act: { t: 'click', i: 1 } }, e3, '', 'ru', null, { mode: 'auto', goal: 'заполни форму и отправь' }).confirm).toBe(false);
+    expect(guard({ act: { t: 'click', i: 1 }, confirm: true }, e3, '', 'ru', null, { mode: 'auto', goal: 'найди контакты' }).confirm).toBe(true);
+    expect(guard({ act: { t: 'click', i: 1 } }, e3, '', 'ru', null, { mode: 'confirm', goal: 'заполни форму и отправь' }).confirm).toBe(true);
+    expect(guard({ act: { t: 'click', i: 2 } }, e3, '', 'ru', null, { mode: 'auto', goal: 'оплати и отправь' }).confirm).toBe(true);
+    expect(guard({ act: { t: 'click', i: 4 } }, e3, '', 'ru', null, { mode: 'auto', goal: 'удали и отправь' }).confirm).toBe(true);
+    expect(guard({ act: { t: 'click', i: 3 } }, e3, '', 'ru', null, { mode: 'step', goal: 'x' }).confirm).toBe(true);
+    expect(guard({ act: { t: 'click', i: 3 } }, e3, '', 'ru', null, { mode: 'auto', goal: 'x' }).confirm).toBe(false);
+    expect(guard({ act: { t: 'type', i: 3, v: '4111111111111111' } }, e3, '', 'ru', null, { mode: 'auto', goal: 'x' }).act.t).toBe('ask');
+  });
   it('stops at captcha, unknown elements and bad urls', () => {
     expect(guard({ act: { t: 'click', i: 6 } }, els, 'Please complete the reCAPTCHA', 'en').act.t).toBe('ask');
     expect(guard({ act: { t: 'click', i: 99 } }, els, '', 'en').act.t).toBe('ask');

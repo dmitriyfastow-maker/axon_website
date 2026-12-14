@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="panel.css">
 </head>
 <body>
-<header><img src="icons/32.png" alt=""><b>Vax</b><span id="site"></span></header>
+<header><img src="icons/32.png" alt=""><b>Vax</b><span id="site"></span><select id="lang" aria-label="Language"><option value=""></option><option value="en">English</option><option value="ua">Українська</option><option value="ru">Русский</option></select></header>
 <main id="log"></main>
 <section id="sign" hidden>
   <p data-t="signTxt"></p>
@@ -19,8 +19,13 @@
   <div class="row">
     <button class="pri" id="go" type="submit" data-t="go"></button>
     <button class="sec" id="stop" type="button" data-t="stop" hidden></button>
+    <select id="mode" title="">
+      <option value="auto" data-t="mAuto"></option>
+      <option value="confirm" data-t="mConfirm"></option>
+      <option value="step" data-t="mStep"></option>
+    </select>
   </div>
-  <small data-t="rules"></small>
+  <small id="rules"></small>
 </form>
 <script src="panel.js"></script>
 </body>
