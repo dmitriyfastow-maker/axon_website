@@ -4,7 +4,7 @@ import { guard, cleanEls } from '../../worker/agent';
 const els = cleanEls([
   { i: 1, tag: 'input', type: 'text', label: 'Search' },
   { i: 2, tag: 'input', type: 'password', label: 'Password', secret: true },
-  { i: 3, tag: 'button', type: 'submit', label: 'Найти' },
+  { i: 3, tag: 'button', type: 'submit', label: 'Найти', form: 'data' },
   { i: 4, tag: 'button', label: 'Оплатить заказ' },
   { i: 5, tag: 'input', type: 'text', label: 'Номер карты' },
   { i: 6, tag: 'a', label: 'Подробнее' },
@@ -25,6 +25,17 @@ describe('Vax for Chrome guard', () => {
     expect(guard({ act: { t: 'click', i: 4 } }, els, '', 'ru').confirm).toBe(true);
     expect(guard({ act: { t: 'click', i: 3 } }, els, '', 'ru').confirm).toBe(true);
     expect(guard({ act: { t: 'click', i: 6 } }, els, '', 'ru').confirm).toBe(false);
+  });
+  it('search forms need no Yes, data forms do (14.12)', () => {
+    const e2 = cleanEls([{ i: 1, tag: 'input', type: 'search', label: 'Поиск', form: 'search' }, { i: 2, tag: 'button', type: 'submit', label: 'Go', form: 'search' }, { i: 3, tag: 'input', type: 'text', label: 'Имя', form: 'data' }, { i: 4, tag: 'button', type: 'submit', label: 'Go', form: 'data' }, { i: 5, tag: 'a', label: 'Перейти к загрузкам' }]);
+    expect(guard({ act: { t: 'click', i: 2 } }, e2, '', 'ru').confirm).toBe(false);
+    expect(guard({ act: { t: 'type', i: 1, v: 'python', enter: true } }, e2, '', 'ru').confirm).toBe(false);
+    expect(guard({ act: { t: 'click', i: 4 } }, e2, '', 'ru').confirm).toBe(true);
+    expect(guard({ act: { t: 'type', i: 3, v: 'Тест', enter: true } }, e2, '', 'ru').confirm).toBe(true);
+    expect(guard({ act: { t: 'key', v: 'Enter', i: 3 } }, e2, '', 'ru').confirm).toBe(true);
+    expect(guard({ act: { t: 'key', v: 'Enter', i: 1 } }, e2, '', 'ru').confirm).toBe(false);
+    expect(guard({ act: { t: 'click', i: 5 } }, e2, '', 'ru').confirm).toBe(false);
+    expect(guard({ act: { t: 'key', v: 'rm -rf' } }, e2, '', 'ru').act.t).toBe('ask');
   });
   it('stops at captcha, unknown elements and bad urls', () => {
     expect(guard({ act: { t: 'click', i: 6 } }, els, 'Please complete the reCAPTCHA', 'en').act.t).toBe('ask');

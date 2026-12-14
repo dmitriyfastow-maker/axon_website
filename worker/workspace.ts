@@ -1006,7 +1006,12 @@ export async function handleWorkspace(db: DB, ai: AiBinding | undefined, request
     if (path === 'agent' && m === 'POST') {
       // Vax for Chrome: one next step on the person's tab (worker/agent.ts).
       if (!me) return out(401, { ok: false, error: 'sign' });
-      const r = await agentStep(db, ai, me.id, b);
+      // 14.12: Claude (the plan's model, same limits as the chat) sees the screenshot; the free model is the fallback.
+      const leadIdsA = await clientLeads(db, me.id);
+      const alA = leadIdsA.length ? await allowance(db, leadIdsA).catch(() => null) : null;
+      const routeA = await routeFor(db, { leadId: leadIdsA[0] ?? null, clientId: me.id, plan: alA?.plan ?? 'start', trial: !!alA?.trial, level: 1, ipKey: await ipKey(request.headers.get('CF-Connecting-IP') || 'local') }).catch(() => null);
+      const brain = routeA ? async (sys: string, content: unknown[]) => { const t = await claudeReply(db, routeA, sys, [{ role: 'user', content: content as unknown as string }]); return t; } : null;
+      const r = await agentStep(db, ai, me.id, b, brain);
       return out(r.status, r.body);
     }
     if (path === '' && m === 'GET') {

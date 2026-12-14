@@ -28,7 +28,8 @@
     "activeTab",
     "scripting",
     "tabs",
-    "cookies"
+    "cookies",
+    "debugger"
   ],
   "host_permissions": [
     "https://vaxogroup.com/*"
