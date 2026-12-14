@@ -23,16 +23,16 @@ describe('Vax for Chrome guard', () => {
   });
   it('asks Yes before paying or submitting', () => {
     expect(guard({ act: { t: 'click', i: 4 } }, els, '', 'ru').confirm).toBe(true);
-    expect(guard({ act: { t: 'click', i: 3 } }, els, '', 'ru').confirm).toBe(true);
+    expect(guard({ act: { t: 'click', i: 3 } }, els, '', 'ru', null, { mode: 'confirm' }).confirm).toBe(true);
     expect(guard({ act: { t: 'click', i: 6 } }, els, '', 'ru').confirm).toBe(false);
   });
   it('search forms need no Yes, data forms do (14.12)', () => {
     const e2 = cleanEls([{ i: 1, tag: 'input', type: 'search', label: 'Поиск', form: 'search' }, { i: 2, tag: 'button', type: 'submit', label: 'Go', form: 'search' }, { i: 3, tag: 'input', type: 'text', label: 'Имя', form: 'data' }, { i: 4, tag: 'button', type: 'submit', label: 'Go', form: 'data' }, { i: 5, tag: 'a', label: 'Перейти к загрузкам' }]);
     expect(guard({ act: { t: 'click', i: 2 } }, e2, '', 'ru').confirm).toBe(false);
     expect(guard({ act: { t: 'type', i: 1, v: 'python', enter: true } }, e2, '', 'ru').confirm).toBe(false);
-    expect(guard({ act: { t: 'click', i: 4 } }, e2, '', 'ru').confirm).toBe(true);
-    expect(guard({ act: { t: 'type', i: 3, v: 'Тест', enter: true } }, e2, '', 'ru').confirm).toBe(true);
-    expect(guard({ act: { t: 'key', v: 'Enter', i: 3 } }, e2, '', 'ru').confirm).toBe(true);
+    expect(guard({ act: { t: 'click', i: 4 } }, e2, '', 'ru', null, { mode: 'confirm' }).confirm).toBe(true);
+    expect(guard({ act: { t: 'type', i: 3, v: 'Тест', enter: true } }, e2, '', 'ru', null, { mode: 'confirm' }).confirm).toBe(true);
+    expect(guard({ act: { t: 'key', v: 'Enter', i: 3 } }, e2, '', 'ru', null, { mode: 'confirm' }).confirm).toBe(true);
     expect(guard({ act: { t: 'key', v: 'Enter', i: 1 } }, e2, '', 'ru').confirm).toBe(false);
     expect(guard({ act: { t: 'click', i: 5 } }, e2, '', 'ru').confirm).toBe(false);
     expect(guard({ act: { t: 'key', v: 'rm -rf' } }, e2, '', 'ru').act.t).toBe('ask');
