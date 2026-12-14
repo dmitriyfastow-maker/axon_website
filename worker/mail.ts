@@ -72,6 +72,20 @@ export function senderVerified(from: string, ...results: string[]): boolean {
   return false;
 }
 
+/** 14.12: cold vendor pitches («I came across your extension…», «get more users/reviews», SEO/backlinks offers)
+ *  arrived daily after the Chrome Web Store listing; Vax answered them and even promised a manager. A new letter that
+ *  reads like a sales pitch TO us is kept in the HQ (archived, AI off) and never answered automatically. */
+const PITCH = [
+  /came across (your|the) (chrome )?(extension|app|website|site|listing|plugin)/i,
+  /(promot|market|grow|boost|scal)\w* (your|the) (chrome )?(extension|app|plugin)/i,
+  /chrome (web store|extension) (promotion|visibility|ranking|growth|marketing|reviews?|users?)/i,
+  /(more|real|active|organic) (users|installs|downloads|reviews|ratings) (for|to) (your|vax)/i,
+  /(first|more|positive) (reviews|ratings) for (your|vax)/i,
+  /\b(backlinks?|guest posts?|link building|seo services?|white[- ]label|outsourc\w+ (team|agency))\b/i,
+  /proven track record of \d+\+? (promoted|successful)/i,
+];
+export const isColdPitch = (t: string) => PITCH.filter((r) => r.test(t)).length >= 1 && !/\b(my (site|website|shop|business|project)|I need|we need|can you (make|build|create)|order|invoice|refund|password|sign in|log in)\b/i.test(t.slice(0, 600));
+
 /** email() handler: one incoming letter → the client's project chat. onClient(leadId, greet) asks Vax to answer. */
 export async function handleEmail(db: DB, message: IncomingEmail, notify: Notify, onClient: (leadId: number, greet: boolean) => void) {
   const h = (k: string) => message.headers.get(k) || '';
@@ -105,6 +119,7 @@ export async function handleEmail(db: DB, message: IncomingEmail, notify: Notify
         .first<Lead>()
         .catch(() => null)
     : null;
+  const pitch = !lead && isColdPitch(body);
   if (lead) {
     await db.prepare(`UPDATE leads SET updated_at = datetime('now') WHERE id = ?`).bind(lead.id).run();
   } else {
@@ -115,9 +130,12 @@ export async function handleEmail(db: DB, message: IncomingEmail, notify: Notify
       .run()) as { meta?: { last_row_id?: number } };
     const id = res?.meta?.last_row_id;
     if (!id) return;
-    lead = { id, name, ai: 'on' };
-    await logEvent(db, id, 'system', 'note', `Request received by email${trusted ? '' : aligned ? ' (sender not verified — replies stay in the HQ)' : ' (From differs from the real sender — not verified, replies stay in the HQ)'}`);
-    await notify(`🆕 #${id} ${name} (${from}) написал на почту: ${body.slice(0, 300)}`);
+    lead = { id, name, ai: pitch ? 'off' : 'on' };
+    if (pitch) {
+      await db.prepare(`UPDATE leads SET ai = 'off', status = 'archived' WHERE id = ?`).bind(id).run().catch(() => null);
+      await logEvent(db, id, 'system', 'note', 'Cold sales pitch to Vaxo (vendor offer) — archived, Vax does not answer');
+    } else await logEvent(db, id, 'system', 'note', `Request received by email${trusted ? '' : aligned ? ' (sender not verified — replies stay in the HQ)' : ' (From differs from the real sender — not verified, replies stay in the HQ)'}`);
+    if (!pitch) await notify(`🆕 #${id} ${name} (${from}) написал на почту: ${body.slice(0, 300)}`);
   }
   if (!body) return;
   const recent = await db
@@ -128,7 +146,7 @@ export async function handleEmail(db: DB, message: IncomingEmail, notify: Notify
   const att = mail.attachments?.length ? `\n\n[${mail.attachments.length} attachment(s) in the email — ask the client to send a link]` : '';
   await addMessage(db, lead.id, 'client', 'text', body + att);
   if (lead.ai === 'on') onClient(lead.id, false);
-  else await notify(`💬 #${lead.id} ${lead.name} (почта): ${body.slice(0, 300)}`);
+  else if (!pitch) await notify(`💬 #${lead.id} ${lead.name} (почта): ${body.slice(0, 300)}`);
 }
 
 /** Called for every new message in a project chat: client-visible replies go to the client's email (when enabled). */
