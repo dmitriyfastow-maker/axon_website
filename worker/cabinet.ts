@@ -454,6 +454,7 @@ export async function handleCabinet(db: DB, env: CabinetEnv, request: Request, p
     await db.prepare('UPDATE reviews SET client_id = NULL WHERE client_id = ?').bind(me.id).run();
     await db.prepare('DELETE FROM ws_msgs WHERE chat_id IN (SELECT id FROM ws_chats WHERE client_id = ?)').bind(me.id).run().catch(() => {});
     await db.prepare('DELETE FROM ws_chats WHERE client_id = ?').bind(me.id).run().catch(() => {});
+    await db.prepare('DELETE FROM settings WHERE key = ?').bind(`agentrun_${me.id}`).run().catch(() => {});
     await db.prepare('DELETE FROM ws_memory WHERE client_id = ?').bind(me.id).run().catch(() => {});
     await db.prepare('DELETE FROM biz_pages WHERE biz_id IN (SELECT id FROM biz WHERE owner_id = ?)').bind(me.id).run().catch(() => {});
     // GDPR art. 17: the rest of the account. Payment/referral records stay (tax law) but lose the link to the person.

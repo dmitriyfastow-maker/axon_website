@@ -16,6 +16,7 @@ import { addRef, markRefPaid, cleanSite, deployModule, liveSite, moduleAccess, m
 import { handleDomain, type Cf } from './domains.js';
 import { ensureReviews, listReviews, setReview } from './reviews.js';
 import { agentStep } from './agent.js';
+import { logAgentStep } from './agentlog.js';
 import { getVersion, keepVersion, listVersions } from './versions.js';
 import type { DB } from './partner.js';
 import { claudeReply, routeFor, taskLevel } from './router.js';
@@ -1012,6 +1013,8 @@ export async function handleWorkspace(db: DB, ai: AiBinding | undefined, request
       const routeA = await routeFor(db, { leadId: leadIdsA[0] ?? null, clientId: me.id, plan: alA?.plan ?? 'start', trial: !!alA?.trial, level: 1, ipKey: await ipKey(request.headers.get('CF-Connecting-IP') || 'local') }).catch(() => null);
       const brain = routeA ? async (sys: string, content: unknown[]) => { const t = await claudeReply(db, routeA, sys, [{ role: 'user', content: content as unknown as string }]); return t; } : null;
       const r = await agentStep(db, ai, me.id, b, brain);
+      // 15.12: the task is kept in the person's chats, like any other conversation (worker/agentlog.ts).
+      if (r.status === 200) await logAgentStep(db, me.id, b, r.body as Parameters<typeof logAgentStep>[3]).catch((e) => console.log('[agentlog]', String(e).slice(0, 200)));
       return out(r.status, r.body);
     }
     if (path === '' && m === 'GET') {
