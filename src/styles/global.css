@@ -169,3 +169,5 @@ textarea[rows="1"]::placeholder { white-space: nowrap; overflow: hidden; text-ov
 /* Speed: sections below the first screen are laid out and painted only when they come near the screen
    (Lighthouse 29.10: 1 227 elements, ~4 s of style & layout on a phone before the first paint). */
 main > section:not(:first-child), main > div > section:not(:first-child) { content-visibility: auto; contain-intrinsic-size: auto 900px; }
+/* A jump to #section needs real heights (class set by Home.astro). */
+html.laid main > section, html.laid main > div > section { content-visibility: visible !important; }
