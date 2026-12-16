@@ -13,6 +13,7 @@ export interface IncomingEmail {
   raw: ReadableStream;
   headers: Headers;
   setReject(reason: string): void;
+  forward?(to: string): Promise<unknown>;
 }
 
 let resendKey = '';
@@ -86,12 +87,22 @@ const PITCH = [
 ];
 export const isColdPitch = (t: string) => PITCH.filter((r) => r.test(t)).length >= 1 && !/\b(my (site|website|shop|business|project)|I need|we need|can you (make|build|create)|order|invoice|refund|password|sign in|log in)\b/i.test(t.slice(0, 600));
 
+/** 16.12: letters the HQ does not keep (no-reply senders, auto-generated, lists) were dropped without a trace: an answer
+ *  of a payment provider or a Google notice sent from noreply@ would be lost. A copy now goes to the team's Gmail (an
+ *  address verified in Cloudflare Email Routing). Bounces stay out. */
+export const TEAM_INBOX = 'groupvaxo@gmail.com';
+export async function keepCopy(message: IncomingEmail): Promise<boolean> {
+  const from = message.from.trim().toLowerCase();
+  if (!message.forward || !from || /^(mailer-daemon|postmaster|bounce)/i.test(from) || from === TEAM_INBOX) return false;
+  return message.forward(TEAM_INBOX).then(() => true, (e) => { console.error('[mail copy]', e); return false; });
+}
+
 /** email() handler: one incoming letter → the client's project chat. onClient(leadId, greet) asks Vax to answer. */
 export async function handleEmail(db: DB, message: IncomingEmail, notify: Notify, onClient: (leadId: number, greet: boolean) => void) {
   const h = (k: string) => message.headers.get(k) || '';
   const from = message.from.trim().toLowerCase();
   // Bounces, auto-replies and mailing lists never become leads (no reply loops).
-  if (!from || AUTO.test(from) || /auto-(replied|generated)/i.test(h('Auto-Submitted')) || h('List-Id') || /bulk|junk|list/i.test(h('Precedence'))) return;
+  if (!from || AUTO.test(from) || /auto-(replied|generated)/i.test(h('Auto-Submitted')) || h('List-Id') || /bulk|junk|list/i.test(h('Precedence'))) { await keepCopy(message); return; }
   const mail = await PostalMime.parse(message.raw);
   const text = freshText(mail.text || (mail.html || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ')).slice(0, 4000);
   const subject = (mail.subject || '').trim().slice(0, 200);
