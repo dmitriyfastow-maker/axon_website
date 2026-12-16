@@ -23,7 +23,7 @@ async function open(signed) {
   return { ctx, id };
 }
 async function panel(ctx, id, targetMatch) {
-  const p = await ctx.newPage({ viewport: { width: 400, height: 800 } });
+  const p = await ctx.newPage(); await p.setViewportSize({ width: 400, height: 800 });
   // The side panel cannot be opened by automation, so panel.html runs in a tab: «active tab» is pointed at the target page.
   await p.addInitScript((m) => { const q = chrome.tabs.query.bind(chrome.tabs); chrome.tabs.query = (o) => (o && o.active ? q({ url: m }) : q(o)); }, targetMatch);
   await p.goto(`chrome-extension://${id}/panel.html`);
