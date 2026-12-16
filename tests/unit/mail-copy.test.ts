@@ -9,6 +9,14 @@ describe('copies of letters the HQ does not keep', () => {
       expect(l.forward).toHaveBeenCalledWith(TEAM_INBOX);
     }
   });
+  it('a service with a technical envelope address and a partner company are copied, never a lead', async () => {
+    const seen: string[] = [];
+    for (const l of [letter('0106-abc@send.service.com', { From: 'Service <no-reply@service.com>', Subject: 'Code' }), letter('anna@payproglobal.com', { From: 'Anna <anna@payproglobal.com>', Subject: 'Your application' })]) {
+      await handleEmail({} as never, l as never, async (t: string) => { seen.push(t); }, () => { throw new Error('lead'); });
+      expect(l.forward).toHaveBeenCalledWith(TEAM_INBOX);
+    }
+    expect(seen).toHaveLength(1); expect(seen[0]).toContain('payproglobal.com');
+  });
   it('bounces are not, and a failed forward does not break the mail', async () => {
     const b = letter('mailer-daemon@x.com'); expect(await keepCopy(b as never)).toBe(false); expect(b.forward).not.toHaveBeenCalled();
     const f = letter('noreply@x.com'); f.forward = vi.fn(async () => { throw new Error('no'); }); expect(await keepCopy(f as never)).toBe(false);

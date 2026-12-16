@@ -91,6 +91,32 @@ export const isColdPitch = (t: string) => PITCH.filter((r) => r.test(t)).length 
  *  of a payment provider or a Google notice sent from noreply@ would be lost. A copy now goes to the team's Gmail (an
  *  address verified in Cloudflare Email Routing). Bounces stay out. */
 export const TEAM_INBOX = 'groupvaxo@gmail.com';
+/** Companies we write to ourselves (payments, stores, banks): their answer is for the team, never a client request. */
+const PARTNERS = /(^|[.@])(payproglobal\.com|freemius\.com|whop\.com|digistore24\.com|clickbank\.com|hotmart\.com|fastspring\.com|2checkout\.com|verifone\.com|payoneer\.com|monobank\.ua|google\.com|anthropic\.com|cloudflare\.com|resend\.com|vodafone\.ua)$/i;
+export const SELF_TEST = 'VAXO mail self-check';
+const visibleFrom = (h: string) => (h.match(/<([^<>]+)>\s*$/)?.[1] || h).trim().toLowerCase();
+export const logMail = (db: DB, sender: string, subject: string, result: string) =>
+  Promise.resolve().then(() => db.prepare('INSERT INTO mail_log (sender, subject, result) VALUES (?, ?, ?)').bind(sender.slice(0, 200), subject.slice(0, 200), result).run()).catch(() => null);
+
+/** Weekly: a letter from noreply@ goes to hello@; its copy must reach the team inbox. checkMail() raises an alarm if not. */
+export async function mailSelfTest(db: DB, notify: Notify): Promise<string> {
+  const get = async (k: string) => (await db.prepare('SELECT value FROM settings WHERE key = ?').bind(k).first<{ value: string }>().catch(() => null))?.value || '';
+  const put = (k: string, v: string) => db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value').bind(k, v).run();
+  const [state, id, at] = (await get('mail_selftest')).split('|');
+  const age = at ? Date.now() - Date.parse(at) : Infinity;
+  if (state === 'sent' && age > 30 * 60_000) {
+    const ok = await db.prepare(`SELECT id FROM mail_log WHERE subject = ? AND result = 'copied'`).bind(`${SELF_TEST} ${id}`).first().catch(() => null);
+    await put('mail_selftest', `${ok ? 'ok' : 'failed'}|${id}|${at}`);
+    if (!ok) await notify('⚠️ Проверка почты hello@: контрольное письмо не дошло до groupvaxo@gmail.com. Claude, проверь Email Routing и Resend.');
+    return ok ? 'ok' : 'failed';
+  }
+  if (age < (state === 'failed' ? 1 : 7) * 86_400_000) return 'idle';
+  const n = String(Date.now());
+  const sent = await sendMail('hello@vaxogroup.com', `${SELF_TEST} ${n}`, 'Automatic check: a copy of this letter must reach the team inbox. No answer needed.', undefined, 'Vaxo <noreply@vaxogroup.com>');
+  await put('mail_selftest', `${sent ? 'sent' : 'failed'}|${n}|${new Date().toISOString()}`);
+  if (!sent) await notify('⚠️ Проверка почты hello@: контрольное письмо не отправилось (Resend).');
+  return sent ? 'sent' : 'failed';
+}
 export async function keepCopy(message: IncomingEmail): Promise<boolean> {
   const from = message.from.trim().toLowerCase();
   if (!message.forward || !from || /^(mailer-daemon|postmaster|bounce)/i.test(from) || from === TEAM_INBOX) return false;
@@ -102,7 +128,18 @@ export async function handleEmail(db: DB, message: IncomingEmail, notify: Notify
   const h = (k: string) => message.headers.get(k) || '';
   const from = message.from.trim().toLowerCase();
   // Bounces, auto-replies and mailing lists never become leads (no reply loops).
-  if (!from || AUTO.test(from) || /auto-(replied|generated)/i.test(h('Auto-Submitted')) || h('List-Id') || /bulk|junk|list/i.test(h('Precedence'))) { await keepCopy(message); return; }
+  // 17.12: services send with a technical envelope address, so the visible From decides too.
+  const shown = visibleFrom(h('From'));
+  const subj = h('Subject').slice(0, 200);
+  const partner = PARTNERS.test(shown.split('@')[1] || '') || PARTNERS.test(from.split('@')[1] || '');
+  if (!from || AUTO.test(from) || AUTO.test(shown) || partner || /auto-(replied|generated)/i.test(h('Auto-Submitted')) || h('List-Id') || /bulk|junk|list/i.test(h('Precedence'))) {
+    const ok = await keepCopy(message);
+    await logMail(db, shown || from, subj, ok ? 'copied' : 'not copied');
+    if (partner) await notify(`📨 Письмо от ${shown || from}: «${subj}». ${ok ? 'Копия в groupvaxo@gmail.com.' : '⚠️ Копия НЕ дошла до Gmail.'}`);
+    else if (!ok && message.forward && from && !/^(mailer-daemon|postmaster|bounce)/i.test(from)) await notify(`⚠️ Письмо от ${shown || from} («${subj}») не удалось переслать в Gmail.`);
+    return;
+  }
+  await logMail(db, shown || from, subj, 'hq');
   const mail = await PostalMime.parse(message.raw);
   const text = freshText(mail.text || (mail.html || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ')).slice(0, 4000);
   const subject = (mail.subject || '').trim().slice(0, 200);
@@ -184,13 +221,13 @@ export function brandHtml(text: string): string {
     `<div style="padding:14px 24px;background:#faf7f1;color:#8a8372;font-size:12px;text-align:center">Vaxo · <a href="https://vaxogroup.com" style="color:#8a8372">vaxogroup.com</a></div></div></div>`;
 }
 
-export async function sendMail(to: string, subject: string, text: string, html?: string): Promise<boolean> {
+export async function sendMail(to: string, subject: string, text: string, html?: string, sender = fromAddr): Promise<boolean> {
   if (!resendKey || !fromAddr) return false;
   html = html ?? brandHtml(text);
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${resendKey}` },
-    body: JSON.stringify({ from: fromAddr, to: [to], subject, text, html }),
+    body: JSON.stringify({ from: sender, to: [to], subject, text, html }),
   }).catch(() => null);
   return !!r?.ok;
 }
