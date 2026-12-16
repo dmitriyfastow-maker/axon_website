@@ -3225,9 +3225,9 @@ const ico = {
     G = d?.game || null; drawGame();
     drawWho(); drawMode(); drawChats(); drawEmpty(); teamWork();
     // Old cabinet addresses (/me/#plan, #invite…) land here: open the same thing in its new place.
-    const q = h.match(/^#q=(.+)$/), dep = h.match(/^#deploy=(crm|partner|site)$/);
+    const q = h.match(/^#q=(.+)$/), dep = h.match(/^#deploy=(crm|partner|site)$/), toChat = h.match(/^#chat=(\d+)$/); // #chat=12: «Open in Vaxo» in Vax for Chrome
     const go: R = { '#plan': () => openProf('plan'), '#profile': () => openProf('plan'), '#memory': () => openProf('memory'), '#account': () => openProf('account'), '#projects': () => openProf('projects'), '#modules': () => panel('site'), '#site': () => panel('site'), '#biz': () => panel('crm'), '#crm': () => panel('crm'), '#invite': () => panel('partner'), '#partner': () => panel('partner') };
-    if (q || dep || go[h] || h === '#signin') history.replaceState(null, '', location.pathname + (room ? location.search : ''));
+    if (q || dep || toChat || go[h] || h === '#signin') history.replaceState(null, '', location.pathname + (room ? location.search : ''));
     let pend = ''; try { pend = sessionStorage.getItem(PEND) || ''; sessionStorage.removeItem(PEND); } catch {}
     let draft: { site: Site; at: number } | null = null; try { draft = JSON.parse(localStorage.getItem(SITE_PEND) || 'null'); } catch {}
     if (S.signed && draft && Date.now() - draft.at < 864e5) {
@@ -3245,6 +3245,7 @@ const ico = {
     else if (room && S.signed && (ME.projects || []).length) openProf('projects');
     else if (q) ask(decodeURIComponent(q[1]));
     else if (dep) panel(dep[1]);
+    else if (toChat) { const id = Number(toChat[1]); if (!S.signed) openSign(); else if (S.chats.some((c) => c.id === id)) await openChat(id); }
     else if (go[h]) S.signed || !/^#(plan|profile|memory|account|projects)$/.test(h) ? go[h]() : openSign();
     else if (pend) panel(pend);
     else if (h === '#signin' && !S.signed) openSign();
