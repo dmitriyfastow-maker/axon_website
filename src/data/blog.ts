@@ -14,6 +14,60 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'valentines-day-small-business-simple-plan',
+    date: '2026-12-16',
+    t: {
+      en: {
+        title: 'Valentine’s Day for a small business: a simple plan to start in January', seo: 'Valentine’s Day for a small business: a simple plan',
+        desc: 'How to prepare for 14 February without a rush: one clear offer, dates, photos, pre-orders, reminders for late buyers and a plan for the day after.',
+        body: [
+          ['Why start in January', ['Valentine’s Day comes six weeks after the New Year, when everyone is still getting back to work. If the offer, photos and dates are ready in January, February is only about taking orders.']],
+          ['1. Decide who buys from you', ['Not only couples. People buy for a friend, for mum, for themselves, or look for something to do together. Pick one or two groups and make the offer for them — “for everyone” is hard to notice.']],
+          ['2. Make one clear offer', ['A set, a visit for two, a gift voucher, a class, a dinner with a fixed menu. Say what is included, the price and how to get it. One good offer is easier to sell and to deliver than ten.']],
+          ['3. Not a “romantic” business? Still fine', ['A car wash can offer “a clean car before the date”, a cleaning service — “a free evening together”, a repair shop — “we fix the thing you have both been putting off”. Keep it light, and skip it if it feels forced.']],
+          ['4. Count how many you can really do', ['Count the hours, materials and delivery for 13 and 14 February, then set a limit. When the places are gone, say so honestly and offer another day. Never write “only 3 left” if it is not true.']],
+          ['5. Put three dates in the calendar', ['The day you show the offer, the last day for orders with delivery, and the last day for pickup or a voucher. Write these dates everywhere you sell: website, Instagram, maps profile.']],
+          ['6. Take photos now', ['Make the set once and photograph it by a window in daylight. You need one main photo, one close-up and one that shows the size. The same photos work for the website, posts and messages.']],
+          ['7. Help those who remember late', ['Many people remember at the last moment. Keep something for them that needs no delivery: an electronic voucher, a booking for the next weekend, a set ready for pickup.']],
+          ['8. Plan the 15th too', ['Thank the buyers, ask for a short review, and write down what sold, what was left and what people asked for. Next year half of the work is already done.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Small flower studio, two people — make a Valentine’s Day plan: one offer, order dates, a page, five posts and a reply for late buyers” — Vax will prepare the plan and texts in your languages. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'День святого Валентина для малого бизнеса: простой план, который начинают в январе', seo: '14 февраля для малого бизнеса: простой план',
+        desc: 'Как подготовиться к 14 февраля без спешки: одно понятное предложение, даты, фото, предзаказ, вариант для опоздавших и план на следующий день.',
+        body: [
+          ['Почему начинать в январе', ['День святого Валентина наступает через шесть недель после Нового года, когда все ещё входят в рабочий ритм. Если предложение, фото и даты готовы в январе, в феврале остаётся только принимать заказы.']],
+          ['1. Решите, кто у вас покупает', ['Не только пары. Люди покупают подруге, маме, себе или ищут, чем заняться вдвоём. Выберите одну-две группы и сделайте предложение для них — «для всех» трудно заметить.']],
+          ['2. Одно понятное предложение', ['Набор, визит для двоих, подарочный сертификат, мастер-класс, ужин с готовым меню. Напишите, что входит, сколько стоит и как получить. Одно хорошее предложение легче продать и выполнить, чем десять.']],
+          ['3. Бизнес не «романтический»? Ничего страшного', ['Автомойка может предложить «чистую машину перед свиданием», клининг — «свободный вечер вдвоём», мастерская — «починим то, что вы оба откладывали». Говорите легко, а если выходит натянуто — лучше пропустить.']],
+          ['4. Посчитайте, сколько реально успеете', ['Посчитайте часы, материалы и доставку на 13 и 14 февраля и поставьте предел. Когда места закончились, честно скажите об этом и предложите другой день. Не пишите «осталось 3», если это неправда.']],
+          ['5. Три даты в календарь', ['День, когда вы показываете предложение, последний день заказа с доставкой и последний день для самовывоза или сертификата. Напишите эти даты везде, где продаёте: сайт, Instagram, профиль на картах.']],
+          ['6. Сделайте фото сейчас', ['Соберите набор один раз и снимите его у окна при дневном свете. Нужны одно главное фото, одно крупным планом и одно, где понятен размер. Эти же фото подойдут для сайта, постов и сообщений.']],
+          ['7. Помогите тем, кто вспомнил поздно', ['Многие вспоминают в последний момент. Оставьте для них то, что не нужно доставлять: электронный сертификат, запись на следующие выходные, готовый набор на самовывоз.']],
+          ['8. Запланируйте и 15-е число', ['Поблагодарите покупателей, попросите короткий отзыв и запишите, что продалось, что осталось и о чём спрашивали. В следующем году половина работы уже будет сделана.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Небольшая студия цветов, нас двое — сделай план на 14 февраля: одно предложение, даты заказов, страница, пять постов и ответ для опоздавших» — Vax подготовит план и тексты на ваших языках. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'День святого Валентина для малого бізнесу: простий план, який починають у січні', seo: '14 лютого для малого бізнесу: простий план',
+        desc: 'Як підготуватися до 14 лютого без поспіху: одна зрозуміла пропозиція, дати, фото, передзамовлення, варіант для тих, хто запізнився, і план на наступний день.',
+        body: [
+          ['Чому починати в січні', ['День святого Валентина настає через шість тижнів після Нового року, коли всі ще входять у робочий ритм. Якщо пропозиція, фото й дати готові в січні, у лютому залишається тільки приймати замовлення.']],
+          ['1. Вирішіть, хто у вас купує', ['Не тільки пари. Люди купують подрузі, мамі, собі або шукають, чим зайнятися вдвох. Виберіть одну-дві групи й зробіть пропозицію для них — «для всіх» важко помітити.']],
+          ['2. Одна зрозуміла пропозиція', ['Набір, візит для двох, подарунковий сертифікат, майстер-клас, вечеря з готовим меню. Напишіть, що входить, скільки коштує і як отримати. Одну добру пропозицію легше продати й виконати, ніж десять.']],
+          ['3. Бізнес не «романтичний»? Нічого страшного', ['Автомийка може запропонувати «чисту машину перед побаченням», клінінг — «вільний вечір удвох», майстерня — «полагодимо те, що ви обоє відкладали». Говоріть легко, а якщо виходить штучно — краще пропустити.']],
+          ['4. Порахуйте, скільки справді встигнете', ['Порахуйте години, матеріали й доставку на 13 і 14 лютого та поставте межу. Коли місця закінчилися, чесно скажіть про це й запропонуйте інший день. Не пишіть «залишилося 3», якщо це неправда.']],
+          ['5. Три дати в календар', ['День, коли ви показуєте пропозицію, останній день замовлення з доставкою й останній день для самовивозу чи сертифіката. Напишіть ці дати всюди, де продаєте: сайт, Instagram, профіль на картах.']],
+          ['6. Зробіть фото зараз', ['Складіть набір один раз і зніміть його біля вікна при денному світлі. Потрібні одне головне фото, одне великим планом і одне, де зрозумілий розмір. Ці ж фото підійдуть для сайту, дописів і повідомлень.']],
+          ['7. Допоможіть тим, хто згадав пізно', ['Багато хто згадує в останню мить. Залиште для них те, що не потрібно доставляти: електронний сертифікат, запис на наступні вихідні, готовий набір на самовивіз.']],
+          ['8. Заплануйте й 15-те число', ['Подякуйте покупцям, попросіть короткий відгук і запишіть, що продалося, що залишилося й про що питали. Наступного року половину роботи вже буде зроблено.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Невелика студія квітів, нас двоє — зроби план на 14 лютого: одна пропозиція, дати замовлень, сторінка, п’ять дописів і відповідь для тих, хто запізнився» — Vax підготує план і тексти вашими мовами. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'corporate-gift-orders-small-business-holidays',
     date: '2026-12-13',
     t: {
