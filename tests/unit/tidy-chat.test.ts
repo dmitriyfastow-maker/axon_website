@@ -31,3 +31,12 @@ describe('the asked text is the result', () => {
   });
   it('italics in documents', () => { expect(md('*Цель: люди.*')).toContain('<i>Цель: люди.</i>'); expect(md('2 * 3 * 4')).not.toContain('<i>'); });
 });
+
+it('a choice without its keyword still becomes buttons, stars do not show', () => {
+  const r = tidyChat('*Цель: уют.*\n\n*   Касса\n*   Витрина\n\n[[ВЫСТРОИТЬ СИСТЕМУ|Только объявление]]');
+  expect(r).toContain('[[CHOICE:ВЫСТРОИТЬ СИСТЕМУ|Только объявление]]');
+  expect(r).toContain('• Касса\n• Витрина');
+  expect(r).not.toContain('*');
+  expect(tidyChat('[[Выбрать:Создать план|Только пост]]')).toBe('[[CHOICE:Создать план|Только пост]]');
+  expect(tidyChat('[[LIST: a|b;c]] 2 * 3')).toBe('[[LIST: a|b;c]] 2 * 3');
+});
