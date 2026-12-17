@@ -14,6 +14,60 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'ask-for-deposit-prepayment-without-losing-customers',
+    date: '2026-12-17',
+    t: {
+      en: {
+        title: 'How to ask for a deposit without scaring customers away', seo: 'How to ask customers for a deposit, simply',
+        desc: 'When a deposit makes sense, how much to ask, how to say it in one message, and what to do when someone cancels — a calm, fair setup for a small business.',
+        body: [
+          ['Why a deposit helps both sides', ['A deposit turns “maybe” into a real booking. You stop holding a slot or buying materials for someone who disappears, and the customer knows their date is truly theirs.']],
+          ['1. Decide when you ask for it', ['Not every order needs one. Ask when you block time that nobody else can take, buy materials for one person, or make something to order. Small, quick and regular orders can stay without a deposit.']],
+          ['2. Choose a size that feels fair', ['The deposit should cover what you lose if the person does not come: the time, the materials, the slot. Keep it the same for similar orders, so you never have to invent a number in the middle of a chat.']],
+          ['3. Say it in one calm message', ['Name the date, the amount, how to pay, and what it gives the customer. For example: “To hold Saturday 10:00 for you, we take a deposit of X. It is counted in the total price. Here is the link to pay.” No apologies, no long explanations.']],
+          ['4. Write the cancellation rules before anyone pays', ['Until when the deposit comes back in full, when it can move to another date, and when it stays with you. Put the same words on your website, in the booking message and on the receipt.']],
+          ['5. Make paying take one minute', ['One link or one clear set of details, nothing to download. Send a short confirmation right after the payment: date, time, amount paid and what is left to pay.']],
+          ['6. Remind before the date', ['A message a day before saves most forgotten bookings. Repeat the time, the address and how to move the booking if plans change.']],
+          ['7. Be human when something goes wrong', ['If a regular customer is ill or there is a real emergency, offer another date. The rules protect your time; they are not a trap. One kind exception often brings a customer for years.']],
+          ['What not to do', ['Do not ask for a deposit only from some customers without a clear reason, do not change the rules after payment, and do not keep money for a booking that you cancelled yourself.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Hair salon, two masters — write a deposit message for long services, cancellation rules for the website and a reminder a day before” — Vax will prepare the texts in your languages. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Как попросить предоплату и не отпугнуть клиента', seo: 'Как попросить у клиента предоплату — просто',
+        desc: 'Когда нужна предоплата, какую сумму просить, как сказать об этом одним сообщением и что делать при отмене — спокойная и честная схема для малого бизнеса.',
+        body: [
+          ['Почему предоплата полезна обеим сторонам', ['Предоплата превращает «может быть» в настоящую запись. Вы больше не держите время и не покупаете материалы под человека, который пропадёт, а клиент знает, что его дата точно за ним.']],
+          ['1. Решите, когда её просить', ['Не каждый заказ нужно оплачивать заранее. Просите, когда занимаете время, которое никто другой уже не возьмёт, покупаете материалы под одного человека или делаете вещь на заказ. Небольшие, быстрые и постоянные заказы могут остаться без предоплаты.']],
+          ['2. Выберите честный размер', ['Предоплата должна покрывать то, что вы теряете, если человек не придёт: время, материалы, место в графике. Сделайте её одинаковой для похожих заказов — тогда не придётся придумывать сумму посреди переписки.']],
+          ['3. Скажите об этом одним спокойным сообщением', ['Назовите дату, сумму, способ оплаты и что это даёт клиенту. Например: «Чтобы закрепить за вами субботу 10:00, берём предоплату X. Она входит в общую стоимость. Вот ссылка для оплаты». Без извинений и длинных объяснений.']],
+          ['4. Напишите правила отмены до оплаты', ['До какого момента предоплата возвращается полностью, когда её можно перенести на другую дату и когда она остаётся у вас. Одни и те же слова — на сайте, в сообщении о записи и в чеке.']],
+          ['5. Оплата — за одну минуту', ['Одна ссылка или понятные реквизиты, ничего не нужно скачивать. Сразу после оплаты отправьте короткое подтверждение: дата, время, сколько оплачено и сколько осталось.']],
+          ['6. Напомните накануне', ['Сообщение за день до визита спасает большинство забытых записей. Повторите время, адрес и как перенести запись, если планы изменились.']],
+          ['7. Оставайтесь человеком, если что-то случилось', ['Если постоянный клиент заболел или случилось что-то серьёзное, предложите другую дату. Правила защищают ваше время, а не ловят людей. Одно доброе исключение часто приносит клиента на годы.']],
+          ['Чего не делать', ['Не просите предоплату только у части клиентов без понятной причины, не меняйте правила после оплаты и не оставляйте себе деньги за запись, которую отменили вы сами.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Салон красоты, два мастера — напиши сообщение о предоплате для долгих услуг, правила отмены для сайта и напоминание за день» — Vax подготовит тексты на ваших языках. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Як попросити передоплату й не відлякати клієнта', seo: 'Як попросити в клієнта передоплату — просто',
+        desc: 'Коли потрібна передоплата, яку суму просити, як сказати про це одним повідомленням і що робити при скасуванні — спокійна й чесна схема для малого бізнесу.',
+        body: [
+          ['Чому передоплата корисна обом сторонам', ['Передоплата перетворює «можливо» на справжній запис. Ви більше не тримаєте час і не купуєте матеріали під людину, яка зникне, а клієнт знає, що його дата точно за ним.']],
+          ['1. Вирішіть, коли її просити', ['Не кожне замовлення треба оплачувати наперед. Просіть, коли займаєте час, якого вже ніхто інший не візьме, купуєте матеріали під одну людину або робите річ на замовлення. Невеликі, швидкі й постійні замовлення можуть залишитися без передоплати.']],
+          ['2. Виберіть чесний розмір', ['Передоплата має покривати те, що ви втрачаєте, якщо людина не прийде: час, матеріали, місце в графіку. Зробіть її однаковою для схожих замовлень — тоді не доведеться вигадувати суму посеред листування.']],
+          ['3. Скажіть про це одним спокійним повідомленням', ['Назвіть дату, суму, спосіб оплати й що це дає клієнту. Наприклад: «Щоб закріпити за вами суботу 10:00, беремо передоплату X. Вона входить у загальну вартість. Ось посилання для оплати». Без вибачень і довгих пояснень.']],
+          ['4. Напишіть правила скасування до оплати', ['До якого моменту передоплата повертається повністю, коли її можна перенести на іншу дату і коли вона залишається у вас. Ті самі слова — на сайті, у повідомленні про запис і в чеку.']],
+          ['5. Оплата — за одну хвилину', ['Одне посилання або зрозумілі реквізити, нічого не треба завантажувати. Одразу після оплати надішліть коротке підтвердження: дата, час, скільки сплачено і скільки залишилося.']],
+          ['6. Нагадайте напередодні', ['Повідомлення за день до візиту рятує більшість забутих записів. Повторіть час, адресу і як перенести запис, якщо плани змінилися.']],
+          ['7. Залишайтеся людиною, якщо щось сталося', ['Якщо постійний клієнт захворів або сталося щось серйозне, запропонуйте іншу дату. Правила захищають ваш час, а не ловлять людей. Один добрий виняток часто приносить клієнта на роки.']],
+          ['Чого не робити', ['Не просіть передоплату лише в частини клієнтів без зрозумілої причини, не змінюйте правила після оплати й не залишайте собі гроші за запис, який скасували ви самі.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Салон краси, два майстри — напиши повідомлення про передоплату для довгих послуг, правила скасування для сайту й нагадування за день» — Vax підготує тексти вашими мовами. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'valentines-day-small-business-simple-plan',
     date: '2026-12-16',
     t: {
