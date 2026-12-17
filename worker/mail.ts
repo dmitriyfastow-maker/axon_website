@@ -92,7 +92,7 @@ export const isColdPitch = (t: string) => PITCH.filter((r) => r.test(t)).length 
  *  address verified in Cloudflare Email Routing). Bounces stay out. */
 export const TEAM_INBOX = 'groupvaxo@gmail.com';
 /** Companies we write to ourselves (payments, stores, banks): their answer is for the team, never a client request. */
-const PARTNERS = /(^|[.@])(payproglobal\.com|freemius\.com|whop\.com|digistore24\.com|clickbank\.com|hotmart\.com|fastspring\.com|2checkout\.com|verifone\.com|payoneer\.com|monobank\.ua|google\.com|anthropic\.com|cloudflare\.com|resend\.com|vodafone\.ua)$/i;
+const PARTNERS = /(^|[.@])(payproglobal\.com|freemius\.com|whop\.com|digistore24\.com|clickbank\.com|hotmart\.com|copecart\.com|affonso\.io|creem\.io|fastspring\.com|2checkout\.com|verifone\.com|payoneer\.com|monobank\.ua|google\.com|anthropic\.com|cloudflare\.com|resend\.com|vodafone\.ua)$/i;
 export const SELF_TEST = 'VAXO mail self-check';
 const visibleFrom = (h: string) => (h.match(/<([^<>]+)>\s*$/)?.[1] || h).trim().toLowerCase();
 export const logMail = (db: DB, sender: string, subject: string, result: string) =>
