@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { guard, cleanEls } from '../../worker/agent';
+import { guard, cleanEls, bareGoal } from '../../worker/agent';
 
 const els = cleanEls([
   { i: 1, tag: 'input', type: 'text', label: 'Search' },
@@ -54,5 +54,17 @@ describe('Vax for Chrome guard', () => {
     expect(guard({ act: { t: 'go', url: 'javascript:alert(1)' } }, els, '', 'en').act.t).toBe('ask');
     expect(guard({ act: { t: 'go', url: 'https://example.com' } }, els, '', 'en').act.t).toBe('go');
     expect(guard(null, els, '', 'en').act.t).toBe('ask');
+  });
+});
+
+describe('a very short goal is about the open page (17.12, a real person: «explain» ×4 → «too vague»)', () => {
+  it('adds the note for 1–3 words, also as an answer to a question', () => {
+    expect(bareGoal('explain', false)).toContain('CURRENT PAGE');
+    expect(bareGoal('что это такое', false)).toContain('CURRENT PAGE');
+    expect(bareGoal('explain\nThe person answered: this page', false)).toContain('CURRENT PAGE');
+  });
+  it('stays out of the way of full tasks and tasks already running', () => {
+    expect(bareGoal('find the cheapest flight to Rome', false)).toBe('');
+    expect(bareGoal('explain', true)).toBe('');
   });
 });
