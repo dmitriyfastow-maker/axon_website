@@ -22,6 +22,19 @@ export function isEmptyPromise(reply: string): boolean {
 const CLAIM = /(готово|сделал|обновил|добавил|изменил|внес|внёс|применил|применено|собрал|оформил|настроил|зробив|оновив|додав|змінив|застосовано|зібрав|налаштував|done|updated|added|changed|applied)[^.!?\n]{0,90}(холст|полотн|canvas|вкладк|в настройках|на сайте|на сайті|сайт[еау]?(?![а-яёіїє])|on (the|your) site|\btab\b)|что я сделал|що я зробив|what i (did|changed)/i;
 export const isFalseClaim = (reply: string) => CLAIM.test(reply.replace(/\s+/g, ' '));
 
+// 17.12 (seen live): «напиши объявление» → the ad was written, one phrase of it looked like a promise, the repair turn
+// threw the ad away and told the client «Принял, исправляюсь…». A text that was asked for and is there is the result.
+const WRITE_WISH = /(напиш|написать|состав|сочин|придума|перепиш|перевед|текст|пост|объявлен|письм|ответ|напис|склад|вигад|оголошен|лист|відпов|переклад|\bwrite\b|\bdraft\b|\brewrite\b|\btranslate\b|\bpost\b|\bletter\b|\bemail\b|\bad\b|\bcaption\b)/i;
+export function hasText(said: string, reply: string): boolean {
+  if (!WRITE_WISH.test(said) || /(сайт|холст|полотн|лендинг|\bsite\b|\bcanvas\b)/i.test(said)) return false; // edits of a page need a real change
+  const lines = reply.replace(/\[\[[^\]]*\]\]/g, '').split(/\n+/).map((l) => l.trim()).filter((l) => l && !PROMISE.test(l));
+  return lines.length >= 3 && lines.join(' ').length >= 160;
+}
+
+/** The repair turn is our own check: its apologies («Принял, исправляюсь») are about a reply the person never saw. */
+const SORRY = /^\s*(?:(?:принял[а]?|понял[а]?|зрозумі[а-яіїє]+|прийнято|принято|извин[а-яё]+|вибач[а-яіїє]+|прошу прощения|вы правы|ви праві|you(?:'|’)re right|sorry|my apologies|i apologi[sz]e|understood|got it)[^.!?\n]*[.!?]+\s*)?(?:[^.!?\n]*(?:исправляюсь|виправляюс[ья]|не должен был|не повинен був|в прошлом ответе|у минулій відповіді|предыдущ[а-яё]+ ответ|попередн[а-яіїє]+ відповід|should(?:n(?:'|’)t| not) have|(?:my )?(?:last|previous) reply)[^.!?\n]*[.!?]+\s*)+/i;
+export const dropSorry = (reply: string) => reply.replace(SORRY, '').trim() || reply;
+
 export const NOT_MADE: Record<string, string> = {
   ru: 'Честно: в этом ответе я ещё ничего не сделал, хотя написал, что сделаю. Напишите «сделай сейчас» — соберу результат прямо в следующем ответе. Если это то, чего Vax сам не умеет (ролик, бронирование, оплата), скажу прямо и предложу, как сделать.',
   ua: 'Чесно: у цій відповіді я ще нічого не зробив, хоча написав, що зроблю. Напишіть «зроби зараз» — зберу результат просто в наступній відповіді. Якщо це те, чого Vax сам не вміє (ролик, бронювання, оплата), скажу прямо й запропоную, як зробити.',

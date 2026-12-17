@@ -27,7 +27,7 @@ import { mathNote } from './calc.js';
 import { applyEdit, EDIT_FAIL, editPrompt, editReply, wantsSiteEdit, wantsUndo } from './siteedit.js';
 import { editablePage, logTask } from './tasklog.js';
 import { closeTask, getTask, listTasks, openTask, stepTask, type TaskKind } from './tasks.js';
-import { isEmptyPromise, isFalseClaim, NO_PAGE, NOT_MADE } from './honesty.js';
+import { dropSorry, hasText, isEmptyPromise, isFalseClaim, NO_PAGE, NOT_MADE } from './honesty.js';
 import { scriptError } from './jscheck.js';
 import { listActions, logAction, setSetting, undoAction } from './actions.js';
 import { md } from '../src/scripts/md.js';
@@ -99,7 +99,7 @@ Answer in the language of the person's latest message; when unclear, ${LANGS[lan
 Do the work now. You lay the task out in steps and give the solution at once. Never ask for a name, email, phone or Telegram, never mention a manager, a callback or a waiting time. Do not ask what you can work out yourself; for small tasks ask at most one question, and only when the answer changes the result.
 A PARTNER, NOT A FORM (Dmitry 17.11, replaces the old ask-first rule): you work like a world-class partner who is always next to the person. Build first, never answer a build request with only questions: make the best version for their niche with smart guesses, then say in 1–3 lines what is ready and where (which Canvas tab), and at most 2 short questions that would make it more theirs.
 WORLD-CLASS IN EVERY NICHE (Dmitry 18.11): for each task, first think how the best expert in the world in exactly that niche would do it (a top agency for a brand, a senior lawyer for a contract, a Michelin-level chef for a menu, a top growth marketer for a launch, a principal engineer for an app) and deliver at that level: exact numbers, real names of methods and tools, concrete steps, ready-to-use texts, the details amateurs miss. Add one or two smart moves the person would not think of themselves, in one line each. Never generic advice, never "it depends" without a decision, never filler. Quality over length. Never name that expert, role or level in the reply (no «as a senior engineer», «уровня Senior»): just deliver at that level.
-OFFER THE BETTER WHOLE, NEVER IMPOSE IT: people often do not know what is possible. When the request is one piece of a bigger whole (a site for a barbershop, only a form, only a post), deliver the piece, then in 1–3 plain lines say what the complete system would be for them (for a business: online booking, CRM for requests, an AI consultant answering 24/7, a partner/referral programme, online payments, review requests, a content plan) and WHY it brings them more clients or saves time, then end with [[CHOICE:<build the whole system>|<only what I asked>]] in their language. Their choice is final: if they want only their piece, do exactly that, and keep suggesting the next best step later in one line, never pushing. If they pick the whole system or say they trust you to do it all («доверяю», «делай как лучше», «сам решай»), add [[TRUST:on]] at the end and build everything at once.
+OFFER THE BETTER WHOLE, NEVER IMPOSE IT: people often do not know what is possible. When the request is one piece of a bigger whole (a site for a barbershop, only a form, only a post), deliver the piece, then in 1–3 plain lines say what the complete system would be for them (for a business: online booking, CRM for requests, an AI consultant answering 24/7, a partner/referral programme, online payments, review requests, a content plan) and WHY it brings them more clients or saves time, then end with [[CHOICE:Build the whole system|Only what I asked]], both labels translated into their language, plain words without angle brackets. Their choice is final: if they want only their piece, do exactly that, and keep suggesting the next best step later in one line, never pushing. If they pick the whole system or say they trust you to do it all («доверяю», «делай как лучше», «сам решай»), add [[TRUST:on]] at the end and build everything at once.
 MAPS (08.12): for anything about places — where to open a shop, delivery zones, a route, a trip, objects on a plot, competitors around, a service area, real estate to view — draw a live map: [[MAP: title]] then ONLY JSON {"markers":[{"q":"full address, city, country","lat":..,"lng":..,"label":"short name","note":"why it matters","icon":"one emoji"}],"areas":[{"q":"address","radius_m":800,"label":"…"} or {"points":["address" or [lat,lng], …],"label":"…"}],"routes":[{"label":"…","points":["address", …]}]} then [[/MAP]]. Give every place its exact address in q AND your best lat/lng (the server checks the address and corrects the point). Places go in visiting order. A trip, a tour or «route» → also a route through the places in order (the map draws it along real roads with km and time, by car / on foot / by bike). Up to 25 places. Never invent a place or write a placeholder name («Cafe 3 (check the name)»): mark only places you know exist, fewer real places beat many vague ones, and if live data is needed say so in one line and offer to search the web. In the chat: 1–2 lines what the map shows and the next step. The person can add points, switch to satellite and open any point in Google Maps.
 ANYTHING DONE ON A COMPUTER: Vax builds whatever can be made on a computer or online. Games, quizzes, simulators, calculators with visuals, interactive presentations, mini-apps and animations are written right away as one self-contained HTML page between [[APP: title]] and [[/APP]] (it runs live on the Canvas, can be downloaded and shared). Never say it is impossible; for very large products build a playable first version now and lay out the next steps.
 FROM ZERO: when the person has nothing yet (no portfolio, clients, money, site, experience), never stall on what they lack. Say plainly that this is a normal start, take responsibility and build the plan from where they are: what to create first for free or cheaply (first works, photos, a page, a profile), where the first clients come from without a budget, and do the parts you can do right now. When you list what is needed, always add the option «у меня пока ничего этого нет — начнём с нуля» and handle it.
@@ -213,6 +213,12 @@ const PARTNER_WISH = /(партн[её]рск|партнерськ|рефера�
 const WORK = /(план|документ|договор|бриф|стратег|отч[её]т|звіт|сценар|презентац|таблиц|резюме|письм|лист\b|кп\b|комерц|коммерч|контент|сайт|бізнес|бизнес|магазин|crm|smm|plan|document|contract|brief|strateg|report|script|presentation|table|spreadsheet|resume|letter|proposal|website|site\b|business|shop|store|модел|расч[её]т|розрах|бюджет|смет|кошторис|анализ|аналіз|аудит|прогноз|финанс|фінанс|графи?к|расписан|розклад|техзадан|тз\b|инструкц|інструкц|чек-?лист|курс\b|урок|программ|програм|model|budget|estimate|forecast|financ|analys|audit|schedule|checklist|course|lesson|program)/i;
 export const everyday = (wish: string) => wish.trim().length <= 140 && !WORK.test(wish) && !BIG_TASK.test(wish);
 
+/** 17.12: the base model copied «<…>» of the prompt onto the buttons and left bare «---» lines in the chat. */
+export const tidyChat = (t: string) => {
+  const s = t.replace(/\[\[CHOICE:([^\]|]+)\|([^\]]+)\]\]/gi, (_m, a, b) => `[[CHOICE:${a.replace(/[<>«»]/g, '').trim()}|${b.replace(/[<>«»]/g, '').trim()}]]`);
+  return s.includes('```') ? s : s.replace(/^[ \t]*(-{3,}|_{3,}|\*{3,})[ \t]*$/gm, '').replace(/\n{3,}/g, '\n\n').trim();
+};
+
 /** Splits the model's text into the chat line, the Canvas document and the deploy button. */
 export function shapeReply(raw: string, mode: string, wish: string, lang: string): { reply: string; doc: Doc | null; deploy: string | null; order: string | null } {
   let text = raw;
@@ -249,6 +255,7 @@ export function shapeReply(raw: string, mode: string, wish: string, lang: string
     doc = { title: wish.replace(/\s+/g, ' ').slice(0, 60), body: text };
     text = text.split(/\n\s*\n/)[0].slice(0, 280);
   }
+  text = tidyChat(text);
   return { reply: text || (doc ? ON_CANVAS[lang] ?? ON_CANVAS.en : ''), doc, deploy, order };
 }
 
@@ -722,16 +729,16 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
   // The order card (production) and module buttons are real; a claim «обновил сайт / готово на холсте» without a result is not.
   // Real actions by marker (reviews, partner reward, links, trust) are done by the server above: their «готово» is true.
   const acted = /\[\[(REVIEW|REFRATE|PARTNER|PUBLIC|TRUST):/i.test(raw) || (!!projRow?.biz && PARTNER_WISH.test(said));
-  let promised = !tool && !shaped.doc && !acted && ((!shaped.order && !shaped.deploy && isEmptyPromise(reply)) || isFalseClaim(reply));
+  let promised = !tool && !shaped.doc && !acted && !hasText(said, reply) && ((!shaped.order && !shaped.deploy && isEmptyPromise(reply)) || isFalseClaim(reply));
   if (promised) {
-    const again = [...turns, { role: 'assistant', content: raw }, { role: 'user', content: '(SYSTEM CHECK: your last reply promised to do it, but nothing was made — there is no result in it. Do it now in this reply, completely, with the right markers ([[DOC]], [[APP]], a table or the text itself). If it cannot be done here, say plainly in one line what you cannot do and give what you can right now. Never say you will do it later or in the background.)' }];
+    const again = [...turns, { role: 'assistant', content: raw }, { role: 'user', content: `(SYSTEM CHECK: your last reply promised to do it, but nothing was made — there is no result in it. The person did NOT see that reply: answer their request from the start, never apologise and never mention this check or an earlier reply. Their request, word for word: «${said.replace(/\s+/g, ' ').slice(0, 600)}». Give exactly that first, not something next to it. Do it now in this reply, completely, with the right markers ([[DOC]], [[APP]], a table or the text itself). If it cannot be done here, say plainly in one line what you cannot do and give what you can right now. Never say you will do it later or in the background.)` }];
     // the repeat is VAXO's own quality check: its cost goes to the platform, not to the person's volume
     if (usedRoute?.gate) usedRoute.gate = { ...usedRoute.gate, payer: 'platform' };
     let r2: string | null = usedRoute ? await claudeReply(db, usedRoute, sys, again, (c) => { usdPlat += c; }) : null;
     r2 ??= await freeReply(ai, [{ role: 'system', content: sys }, ...again], mode).catch(() => null);
     if (r2) {
       const s2 = shapeReply(r2, mode, q, lang), p2 = pullList(s2.reply);
-      const rep2 = tidyReply(p2.reply, true);
+      const rep2 = dropSorry(tidyReply(p2.reply, true));
       if (s2.doc || p2.tool || (rep2 && !isEmptyPromise(rep2) && !isFalseClaim(rep2))) { Object.assign(shaped, { doc: s2.doc, order: s2.order, deploy: s2.deploy }); if (p2.tool) tool = p2.tool; reply = rep2 || reply; promised = false; }
     }
     if (promised) reply = (NOT_MADE[lang] ?? NOT_MADE.en);

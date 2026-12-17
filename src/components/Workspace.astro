@@ -919,7 +919,7 @@ const ico = {
     // Vax's tables and [text](link) read as a table and links, not as raw | and brackets.
     if (m.role === 'assistant' && /^\s*\|.*\|\s*$|\]\(https?:/m.test(pc) && !/📎 /.test(pc)) { t.classList.add('mdx'); t.innerHTML = chatMd(pc); } else t.innerHTML = linkify(pc); d.append(t);
     // Vax offers a choice before a big build: answer questions first, or build now. One tap answers.
-    const ch = m.role === 'assistant' ? m.content.match(/\[\[CHOICE:([^\]|]+)\|([^\]]+)\]\]/) : null;
+    const ch = m.role === 'assistant' ? m.content.replace(/(\[\[CHOICE:)([^\]]+)/, (_x, p, q) => p + q.replace(/[<>]/g, '')).match(/\[\[CHOICE:([^\]|]+)\|([^\]]+)\]\]/) : null;
     if (ch && m === S.msgs[S.msgs.length - 1]) { const row = el('div', 'choice'); row.append(btn('pri sm', ch[1].trim(), () => { row.remove(); ask(ch[1].trim()); }), btn('sec sm', ch[2].trim(), () => { row.remove(); ask(ch[2].trim()); })); d.append(row); }
     nodes.set(m, d);
     if (m.site) d.append(acard(T.open, m.site.title || T.siteCard, () => showArt(m)));

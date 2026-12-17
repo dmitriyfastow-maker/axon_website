@@ -6,7 +6,7 @@ const href = (u: string) => u.replace(/&#38;/g, '&').replace(/"/g, '%22');
 const links = (s: string) => s
   .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_m, t, u) => `<a href="${href(u)}" target="_blank" rel="noopener">${t}</a>`)
   .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, (_m, pre, u) => `${pre}<a href="${href(u)}" target="_blank" rel="noopener">${u}</a>`);
-const inline = (s: string) => links(esc(s)).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
+const inline = (s: string) => links(esc(s)).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[\s(«])\*([^\s*][^*\n]*[^\s*])\*(?=$|[\s).,!?:;»])/g, '$1<i>$2</i>').replace(/`([^`]+)`/g, '<code>$1</code>');
 /** Chat replies are joined with blank lines; a table split that way is put back together first. */
 const LIST = String.raw`\s*(?:[-*•]|\d+[.)])\s`;
 const joinList = (t: string) => t.replace(new RegExp(`(^|\\n)(${LIST}[^\\n]*)\\n\\n(?=${LIST})`, 'g'), '$1$2\n');
@@ -22,6 +22,8 @@ export function md(text: string): string {
       const code: string[] = [];
       for (i++; i < lines.length && !lines[i].startsWith('```'); i++) code.push(lines[i]);
       out.push(`<pre><code>${esc(code.join('\n'))}</code></pre>`);
+    } else if (/^\s*(-{3,}|_{3,}|\*{3,})\s*$/.test(l)) {
+      out.push('<hr>');
     } else if (/^#{1,4}\s/.test(l)) {
       const n = Math.min(3, l.match(/^#+/)![0].length);
       out.push(`<h${n}>${inline(l.replace(/^#+\s*/, ''))}</h${n}>`);
