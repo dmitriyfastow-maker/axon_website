@@ -14,6 +14,60 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'sort-receipts-and-expenses-for-the-year-one-evening',
+    date: '2026-12-18',
+    t: {
+      en: {
+        title: 'Sort your receipts and expenses for the year in one evening', seo: 'Sort business receipts and expenses for the year in one evening',
+        desc: 'A calm way to gather the year’s receipts, invoices and payments, put them in simple groups and hand a clear folder to yourself or your accountant.',
+        body: [
+          ['Why do it now', ['At the end of the year receipts are spread across email, bags, phone photos and bank apps. In a few months half of them will be lost. One evening now saves days of searching later and helps you see where the money really went.']],
+          ['1. Make one folder', ['Create one folder for the year — on your computer or in cloud storage — with sub-folders by month. Everything goes there: photos of paper receipts, PDF invoices, bank statements.']],
+          ['2. Gather from every place', ['Search your email for “invoice”, “receipt”, “order” and “payment”. Download bank and card statements for the year. Take photos of paper receipts from your wallet, car and drawers — flat, on a plain background, so the text is readable.']],
+          ['3. Give files clear names', ['One simple rule: date – who you paid – amount, for example “2026-03-14 Printshop 120”. Then any file can be found in seconds, even by someone else.']],
+          ['4. Put expenses into a few groups', ['Do not invent twenty categories. Five or six are enough: goods and materials, rent and utilities, advertising, software and subscriptions, transport, other. Write the totals for each group in a simple table.']],
+          ['5. Match with the bank', ['Go through the statement line by line and tick what has a receipt. What is left without one — find the email, ask the seller for a copy, or at least write a note of what it was.']],
+          ['6. Separate personal from business', ['If personal and business payments are mixed on one card, mark the personal ones now. From January, a separate card or account for the business makes next year much easier.']],
+          ['7. Look at the numbers once', ['Which group grew the most? Which subscriptions do you no longer use? Ten minutes with the totals often shows money you can save next year.']],
+          ['What not to do', ['Do not throw away originals your local rules require you to keep, do not guess amounts, and for tax questions check with the official tax service or a qualified specialist in your country — rules differ.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Help me sort my business expenses for 2026: make a folder plan, a naming rule and a table with six groups” — Vax will prepare the structure and the table in your language. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Разобрать чеки и расходы за год за один вечер', seo: 'Чеки и расходы бизнеса за год: разобрать за один вечер',
+        desc: 'Спокойный способ собрать чеки, счета и платежи за год, разложить по простым группам и получить понятную папку для себя или бухгалтера.',
+        body: [
+          ['Зачем делать сейчас', ['К концу года чеки разбросаны по почте, сумкам, фото в телефоне и банковским приложениям. Через пару месяцев половина потеряется. Один вечер сейчас экономит дни поисков потом и показывает, куда на самом деле ушли деньги.']],
+          ['1. Заведите одну папку', ['Одна папка на год — на компьютере или в облаке — с подпапками по месяцам. Туда идёт всё: фото бумажных чеков, счета в PDF, выписки из банка.']],
+          ['2. Соберите из всех мест', ['Поищите в почте «счёт», «чек», «заказ», «оплата» (и то же по-английски: invoice, receipt). Скачайте выписки по счетам и картам за год. Сфотографируйте бумажные чеки из кошелька, машины и ящиков — ровно, на однотонном фоне, чтобы текст читался.']],
+          ['3. Назовите файлы понятно', ['Одно простое правило: дата – кому платили – сумма, например «2026-03-14 Типография 120». Тогда любой файл находится за секунды, даже другим человеком.']],
+          ['4. Разложите расходы на несколько групп', ['Не придумывайте двадцать категорий. Хватит пяти-шести: товар и материалы, аренда и коммунальные, реклама, программы и подписки, транспорт, прочее. Запишите суммы по каждой группе в простую таблицу.']],
+          ['5. Сверьте с банком', ['Пройдите выписку строка за строкой и отметьте, на что есть чек. Что осталось без чека — найдите письмо, попросите копию у продавца или хотя бы запишите, что это было.']],
+          ['6. Отделите личное от бизнеса', ['Если личные и рабочие платежи смешаны на одной карте, отметьте личные сейчас. С января отдельная карта или счёт для бизнеса сильно упростят следующий год.']],
+          ['7. Один раз посмотрите на цифры', ['Какая группа выросла сильнее всего? Какими подписками вы уже не пользуетесь? Десять минут с итогами часто показывают деньги, которые можно сэкономить в следующем году.']],
+          ['Чего не делать', ['Не выбрасывайте оригиналы, которые по правилам вашей страны нужно хранить, не придумывайте суммы, а по налоговым вопросам сверяйтесь с официальной налоговой службой или квалифицированным специалистом — правила в разных странах разные.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Помоги разобрать расходы бизнеса за 2026: план папок, правило названий и таблицу из шести групп» — Vax подготовит структуру и таблицу на вашем языке. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Розібрати чеки й витрати за рік за один вечір', seo: 'Чеки й витрати бізнесу за рік: розібрати за один вечір',
+        desc: 'Спокійний спосіб зібрати чеки, рахунки й платежі за рік, розкласти за простими групами й отримати зрозумілу теку для себе чи бухгалтера.',
+        body: [
+          ['Навіщо робити зараз', ['До кінця року чеки розкидані по пошті, сумках, фото в телефоні й банківських застосунках. За кілька місяців половина загубиться. Один вечір зараз заощаджує дні пошуків потім і показує, куди насправді пішли гроші.']],
+          ['1. Заведіть одну теку', ['Одна тека на рік — на комп’ютері або в хмарі — з підтеками за місяцями. Туди йде все: фото паперових чеків, рахунки в PDF, виписки з банку.']],
+          ['2. Зберіть з усіх місць', ['Пошукайте в пошті «рахунок», «чек», «замовлення», «оплата» (і те саме англійською: invoice, receipt). Завантажте виписки за рахунками й картками за рік. Сфотографуйте паперові чеки з гаманця, авто й шухляд — рівно, на однотонному тлі, щоб текст читався.']],
+          ['3. Назвіть файли зрозуміло', ['Одне просте правило: дата – кому платили – сума, наприклад «2026-03-14 Друкарня 120». Тоді будь-який файл знаходиться за секунди, навіть іншою людиною.']],
+          ['4. Розкладіть витрати на кілька груп', ['Не вигадуйте двадцять категорій. Вистачить п’яти-шести: товар і матеріали, оренда й комунальні, реклама, програми й підписки, транспорт, інше. Запишіть суми за кожною групою в просту таблицю.']],
+          ['5. Звірте з банком', ['Пройдіть виписку рядок за рядком і позначте, на що є чек. Що лишилося без чека — знайдіть лист, попросіть копію в продавця або хоча б запишіть, що це було.']],
+          ['6. Відокремте особисте від бізнесу', ['Якщо особисті й робочі платежі змішані на одній картці, позначте особисті зараз. Із січня окрема картка чи рахунок для бізнесу дуже спростять наступний рік.']],
+          ['7. Один раз подивіться на цифри', ['Яка група зросла найбільше? Якими підписками ви вже не користуєтеся? Десять хвилин із підсумками часто показують гроші, які можна заощадити наступного року.']],
+          ['Чого не робити', ['Не викидайте оригінали, які за правилами вашої країни треба зберігати, не вигадуйте сум, а з податкових питань звіряйтеся з офіційною податковою службою або кваліфікованим фахівцем — правила в різних країнах різні.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Допоможи розібрати витрати бізнесу за 2026: план тек, правило назв і таблицю з шести груп» — Vax підготує структуру й таблицю вашою мовою. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'clear-leftover-stock-after-holidays-without-cheapening-brand',
     date: '2026-12-18',
     t: {
