@@ -49,6 +49,11 @@ export async function waiRoom(db: DB, est = 0.0005): Promise<boolean> {
   return w + est <= free || (d + est <= cap && w + est <= share);
 }
 
+/** 18.12: Cloudflare itself refused: the account's free 10,000 neurons of the day are gone (error 4006). Our own estimate
+ *  had not noticed, the chat went silent for every free visitor and nobody was told. Resets at 00:00 UTC. */
+export const freeOut = (e: unknown) => /\b4006\b|daily free allocation/i.test(String((e as Error)?.message ?? e));
+export const nextUtcDay = (now = Date.now()) => new Date((Math.floor(now / 864e5) + 1) * 864e5).toISOString();
+
 const WRAPPED = Symbol.for('vaxo.meteredAI');
 /** USD per 1M tokens (in, out). Cloudflare Workers AI price page, 18.11.2026; unknown text models use the dearest row. */
 const TEXT: Record<string, [number, number]> = {
@@ -87,7 +92,16 @@ export function meteredAI(ai: AiBinding | undefined, db: DB | undefined): AiBind
       }
       let out: unknown;
       try { out = await ai.run(model, input); }
-      catch (e) { await release(db, h, 'wai_error').catch(() => {}); throw e; }
+      catch (e) {
+        await release(db, h, 'wai_error').catch(() => {});
+        if (freeOut(e)) {
+          const day = new Date().toISOString().slice(0, 10);
+          await db.prepare(`INSERT INTO settings (key, value) VALUES ('wai_out_day', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value`).bind(day).run().catch(() => {});
+          const { raise } = await import('./monitor.js');
+          await raise(db, 'wai_free_out', 'critical', 'Бесплатный дневной запас ИИ в Cloudflare (10 000 нейронов) закончился: бесплатный чат Vax не отвечает до 00:00 UTC. Людям показано время, когда он вернётся.', 'Cloudflare → Workers Paid ($5 в месяц) снимает остановку: сверх запаса $0,011 за 1 000 нейронов.', 'workers_ai').catch(() => {});
+        }
+        throw e;
+      }
       await settle(db, h, estimateUsd(model, input, out)).catch(() => {});
       return out as never;
     },

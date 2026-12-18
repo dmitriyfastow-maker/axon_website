@@ -137,6 +137,8 @@ export async function monitor(db: DB, notify: (t: string) => Promise<void>, now 
   // 10.12: a new UTC day reopens paid AI — close the day-cap problem once today is back under the cap
   if (await (await import('./gate.js')).dayRoom(db).catch(() => false)) await resolve(db, 'ai_day_cap').catch(() => {});
   if (await (await import('./meter.js')).waiRoom(db).catch(() => false)) await resolve(db, 'ai_day_cap_wai').catch(() => {});
+  // the free Workers AI allocation returns at 00:00 UTC: the alarm of an earlier day closes by itself
+  if ((await db.prepare(`SELECT value FROM settings WHERE key = 'wai_out_day'`).first<{ value: string }>().catch(() => null))?.value !== new Date().toISOString().slice(0, 10)) await resolve(db, 'wai_free_out').catch(() => {});
 
   // 2. spending spikes (whole platform and single clients)
   const today = await num(`SELECT COALESCE(SUM(usd), 0) AS v FROM ledger WHERE status = 'charged' AND at >= date('now')`);
