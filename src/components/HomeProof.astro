@@ -1,0 +1,76 @@
+---
+// Right after the first screen: what people get, shown with real answers of the live free plan, then the three steps.
+import type { Lang } from '../i18n';
+import { PROOF } from '../data/home-proof';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const R = PROOF[lang];
+const cards = [['site', R.site], ['calc', R.calc], ['letter', R.letter], ['plan', R.plan]] as const;
+---
+<section class="pf" id="get">
+  <div class="w">
+    <h2>{R.h}</h2>
+    <p class="sub">{R.p}</p>
+    <div class="cards">
+      {cards.map(([k, c]) => (
+        <article class={`c ${k}`}>
+          <div class="q"><small>{R.you}</small><span class="t">{c.t}</span><p>{c.q}</p></div>
+          <div class="r">
+            {k === 'site' && <img src={`/home/real-site-${lang}.webp`} alt={R.site.alt} width="960" height="600" loading="lazy" decoding="async" />}
+            {k === 'calc' && <dl>{R.calc.rows.map(([a, b]) => <div><dt>{a}</dt><dd>{b}</dd></div>)}</dl>}
+            {k === 'letter' && <blockquote>{R.letter.x}</blockquote>}
+            {k === 'plan' && <ol>{R.plan.rows.map(([a, b]) => <li><b>{a}</b><span>{b}</span></li>)}</ol>}
+          </div>
+          <p class="b">{c.b}</p>
+          <button type="button" data-chip={c.q}>{R.ask}</button>
+        </article>
+      ))}
+    </div>
+    <p class="note">{R.note}</p>
+    <h3 class="sh">{R.stepsH}</h3>
+    <ol class="steps">{R.steps.map(([h, x], i) => <li><i>{i + 1}</i><div><b>{h}</b><p>{x}</p></div></li>)}</ol>
+  </div>
+</section>
+
+<style>
+  .pf { padding: clamp(48px, 7vw, 96px) 0; background: var(--bg); color: var(--ink); scroll-margin-top: 60px; }
+  .w { max-width: 1180px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px); }
+  h2, h3, p, ol, dl, dd, blockquote { margin: 0; padding: 0; }
+  h2 { font-weight: 600; font-size: clamp(30px, 4.6vw, 58px); line-height: 1.04; letter-spacing: -0.035em; max-width: 18ch; hyphens: manual; }
+  .sub { margin-top: 14px; color: var(--mut); font-size: clamp(16px, 1.6vw, 19px); line-height: 1.45; max-width: 60ch; }
+  .cards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; margin-top: 32px; }
+  .c { grid-column: span 3; display: flex; flex-direction: column; gap: 14px; padding: 20px; border: 1px solid var(--line); border-radius: 20px; background: var(--surf); min-width: 0; }
+  .c.site, .c.calc { grid-column: span 3; }
+  .q { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 10px; }
+  .q p { grid-column: 1 / -1; }
+  .q small { display: block; font-size: 13px; color: var(--mut); }
+  .q p { font-size: 17px; font-weight: 600; line-height: 1.35; }
+  .r { position: relative; flex: 1; min-height: 150px; border-radius: 14px; background: var(--surf2); border: 1px solid var(--line); overflow: hidden; display: grid; align-items: center; }
+  .r img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; }
+  .t { padding: 5px 10px; border-radius: 999px; background: var(--acc); color: #1a1408; font-size: 13px; font-weight: 700; }
+  dl { display: grid; gap: 14px; padding: 18px; }
+  dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; }
+  dt { color: var(--mut); font-size: 15px; line-height: 1.35; }
+  dd { font-size: clamp(28px, 3.2vw, 42px); font-weight: 600; letter-spacing: -0.02em; }
+  blockquote { padding: 18px; font-size: 17px; line-height: 1.5; }
+  .plan ol { list-style: none; display: grid; gap: 8px; padding: 18px; }
+  .plan li { display: grid; grid-template-columns: 74px 1fr; gap: 10px; font-size: 15px; line-height: 1.4; }
+  .plan li b { color: var(--accText); font-weight: 600; }
+  .b { color: var(--mut); font-size: 15px; line-height: 1.45; }
+  .c button { align-self: flex-start; min-height: 44px; padding: 0 18px; border: 1px solid var(--line2, var(--line)); border-radius: 999px; background: none; color: var(--ink); font: 600 15px var(--font, inherit); cursor: pointer; }
+  .c button:hover { border-color: var(--acc); }
+  .note { margin-top: 14px; color: var(--mut); font-size: 14px; line-height: 1.45; max-width: 80ch; }
+  .sh { margin-top: clamp(44px, 6vw, 72px); font-size: clamp(22px, 2.6vw, 30px); font-weight: 600; letter-spacing: -0.02em; }
+  .steps { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 18px; }
+  .steps li { display: flex; gap: 14px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .steps i { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--acc); color: #1a1408; font: 700 14px var(--font, inherit); }
+  .steps b { display: block; font-size: 18px; margin-bottom: 4px; }
+  .steps p { color: var(--mut); font-size: 15px; line-height: 1.5; }
+  @media (max-width: 760px) {
+    /* a phone shows the cards as a row to swipe: the edge of the next one is visible */
+    .cards { display: flex; gap: 12px; margin: 22px calc(-1 * clamp(16px, 4vw, 40px)) 0; padding: 0 clamp(16px, 4vw, 40px) 6px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-left: 16px; scrollbar-width: none; }
+    .cards::-webkit-scrollbar { display: none; }
+    .c { flex: 0 0 84%; scroll-snap-align: start; padding: 16px; gap: 12px; } .r { min-height: 190px; }
+    .steps { grid-template-columns: 1fr; gap: 14px; }
+  }
+</style>

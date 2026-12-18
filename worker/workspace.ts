@@ -9,7 +9,7 @@ import { createInvoice } from './invoices.js';
 import { sessionClient } from './cabinet.js';
 import { type AiBinding } from './chat.js';
 import { describeImage, filesForAi, readText } from './files.js';
-import { feedUrl, upcoming } from './booking.js';
+import { cleanBook, feedUrl, upcoming } from './booking.js';
 import { drawImage, heroImage, IMG_CAP, sitePhotos, WANTS_IMAGE } from './images.js';
 import type { Notify } from './deals.js';
 import { addRef, markRefPaid, cleanSite, deployModule, liveSite, moduleAccess, modulesState, saveSite, sitePreview, slugOf, startTrial, updateLiveSite, writeSite, type Site } from './modules.js';
@@ -86,8 +86,9 @@ export function speaks(t: string): string {
 const WS_FACTS = `ABOUT VAXO (use only these facts about Vaxo itself; if something is not here, say you are not sure and offer hello@vaxogroup.com):
 - Vaxo is a product for everyone, from everyday tasks to companies: a person writes a task in their own words and Vax does it here: sites with booking and payments, a CRM, an AI consultant, a partner programme, texts, plans, calculations, pictures, documents.
 - Pricing is only the plans described above; there are no separate Vaxo build fees, staged payments or paid strategy sessions. The plan renews by itself, a reminder comes 3 days before, cancel with one button in the profile; changed your mind within 14 days of the first payment: the price back minus the days already used, no fees deducted; during those 14 days half of the month's volume is open (vaxogroup.com/refunds/).
-- Partner programme (18+, vaxogroup.com/partners/): 50% of a client's whole first payment, 30% of every later payment, plus 10% of what partners you invited earn; money is released after 14 days.
+- Partner programme (18+, vaxogroup.com/partners/): 50% of a client's whole first payment, 30% of every later payment. One level only: nothing is paid for inviting other partners. Shares are counted from the payment after tax and the card fee; a commission becomes payable after the 14-day refund window; the payout method and dates are not set yet, so never promise them.
 - Real cases only: AiPro Partners, TrichoTech. Never invent other clients, numbers, reviews or guarantees.
+- In a letter, complaint, contract or message written for the person, state ONLY the facts they gave. Never add earlier calls or letters, temperatures, damage, dates, laws or promises they did not mention; where a fact would help, leave a [bracket] for them to fill.
 - Shop (vaxogroup.com/shop/): ready templates and AI kits; free calculators at vaxogroup.com/tools/.`;
 
 function system(lang: string, memory: Memory, mode: string): string {
@@ -281,7 +282,8 @@ export function shapeReply(raw: string, mode: string, wish: string, lang: string
       if (!CHOICE_RE.test(tidyMarker(text))) text = `${text.trim() || (ON_CANVAS[lang] ?? ON_CANVAS.en)}\n\n${ch}`;
     }
   }
-  text = tidyChat(text);
+  // 18.12 (seen live): an opening «[[APP: …]]» without a page stayed in the chat as raw text
+  text = tidyChat(text.replace(/\[\[\/?APP[^\]]*\]\]/gi, ''));
   return { reply: text || (doc ? ON_CANVAS[lang] ?? ON_CANVAS.en : ''), doc, deploy, order };
 }
 
@@ -526,6 +528,8 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
     const sl = !/[а-яёіїєґ]/i.test(said) ? 'en' : /[іїєґ]/i.test(said) ? 'ua' : /[ыэъё]/i.test(said) ? 'ru' : lang;
     await stepTask(db, taskId, 'write');
     const { photos, ...site } = await writeSite(ai, sl, known);
+    // 18.12 (seen live): a cafe in Cork got Kyiv booking hours. The owner's own time zone is the default; they can change it.
+    if (site.book) site.book = cleanBook({ ...site.book, tz: cut(b.tz, 40) || site.book.tz });
     await stepTask(db, taskId, 'photos');
     // Three photos for the page; if the writer gave no prompts, one picture from the wish itself.
     const imgs = photos?.length ? await sitePhotos(ai, db, me ? 'c' + me.id : ip, photos) : [await heroImage(ai, db, me ? 'c' + me.id : ip, said)].filter((x): x is string => !!x);

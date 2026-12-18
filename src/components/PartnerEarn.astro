@@ -2,49 +2,50 @@
 // What a partner gets, for what and when (Decision 29 prices × partner rates). One block for the
 // partner landing and the cabinet, so the numbers never disagree. Numbers come from src/data/partners.ts.
 import type { Lang } from '../i18n';
-import { PRICES, RATES } from '../data/partners';
+import { NET_SHARE, PRICES, RATES, payoutLine } from '../data/partners';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const r = RATES;
-const pct = (v: number, rate: number) => `$${((v * rate) / 100).toFixed(2).replace(/\.00$/, '')}`;
+// What really reaches the partner: the share is taken from the payment after tax and the card fee.
+const pct = (v: number, rate: number) => `$${((v * NET_SHARE * rate) / 100).toFixed(2).replace(/\.00$/, '')}`;
 
 const C = {
   en: {
     h: 'What you get — and for what',
-    sub: 'The same terms for every partner from day one. You are paid only for clients who actually paid.',
+    sub: 'The same terms for every partner. The sums below are already after tax and the card fee (6.5% today), which is how commissions are counted.',
     cols: ['The client buys', 'Price', `You, first payment (${r.agencyOwn}%)`, `You, every later payment (${r.agencyRenewal}%)`],
     month: '/mo', once: 'one-off', vax: 'Vax names the price', year: 'Max paid for a year', next: 'then 30% of renewals', custom: 'Custom: app, bot, integration', tpl: 'Templates',
     example: (n: number) => `Example: ${n} clients on Max = ${pct(PRICES.growth * n, r.agencyOwn)} at once, then ${pct(PRICES.growth * n, r.agencyRenewal)} every month while they pay. Example math, not a promise.`,
-    free: 'You get 50% of the client\'s first payment, whether it is for a month or a year, and 30% of every later payment. The money becomes yours 14 days after the payment, once the refund window has passed.',
+    free: 'You get 50% of the first payment, for a month or a year, and 30% of every later one. If the client takes the money back, the commission is cancelled.',
     stepsH: 'How it works',
-    steps: ['A client comes through your link — they are yours forever (the first link counts).', 'The client pays — the commission appears in your cabinet.', `After the ${r.holdDays}-day refund window the commission becomes payable. It is paid to you directly by our payment provider — payout methods, schedule and minimum are shown in your partner cabinet.`],
+    steps: ['A client comes through your link — they are linked to you (the first link counts).', 'The client pays — the commission appears in your cabinet.', payoutLine(lang)],
     noH: 'Not paid',
     no: ['Your own purchases through your own link', 'Refunded payments', 'Clicks, views and sign-ups without a payment', 'Sales that break the partner rules'],
     terms: 'Full partner terms →',
   },
   ru: {
     h: 'Сколько вы получаете — и за что',
-    sub: 'Одни условия для всех партнёров с первого дня. Деньги — только за клиентов, которые реально оплатили.',
+    sub: 'Одни условия для всех партнёров. Суммы ниже — уже после налога и комиссии карты (сейчас 6,5%): именно так считается комиссия.',
     cols: ['Что купил клиент', 'Цена', `Вам с первой оплаты (${r.agencyOwn}%)`, `Вам с каждой следующей (${r.agencyRenewal}%)`],
     month: '/мес', once: 'разово', vax: 'цену называет Vax', year: 'Макс на год сразу', next: 'дальше 30% с продлений', custom: 'Кастом: приложение, бот, интеграция', tpl: 'Шаблоны',
     example: (n: number) => `Пример: ${n} клиентов на Макс = ${pct(PRICES.growth * n, r.agencyOwn)} сразу, потом ${pct(PRICES.growth * n, r.agencyRenewal)} каждый месяц, пока они платят. Это расчёт, а не обещание.`,
-    free: 'Вы получаете 50% первой оплаты клиента — хоть за месяц, хоть за год — и 30% каждой следующей. Деньги становятся вашими через 14 дней после оплаты, когда проходит срок возврата.',
+    free: 'Вы получаете 50% первой оплаты клиента — хоть за месяц, хоть за год — и 30% каждой следующей. Если клиент вернул деньги, комиссия отменяется.',
     stepsH: 'Как это работает',
-    steps: ['Клиент пришёл по вашей ссылке — он ваш навсегда (считается первая ссылка).', 'Клиент оплатил — начисление появляется в кабинете.', `Через ${r.holdDays} дней (срок возврата) комиссия становится доступной. Её выплачивает вам напрямую наш платёжный сервис — способы, график и минимум выплат указаны в вашем кабинете партнёра.`],
+    steps: ['Клиент пришёл по вашей ссылке — он закреплён за вами (считается первая ссылка).', 'Клиент оплатил — начисление появляется в кабинете.', payoutLine(lang)],
     noH: 'Не оплачивается',
     no: ['Ваши собственные покупки по своей ссылке', 'Оплаты, которые вернули', 'Клики, просмотры и регистрации без оплаты', 'Продажи с нарушением правил'],
     terms: 'Полные условия партнёрской программы →',
   },
   ua: {
     h: 'Скільки ви отримуєте — і за що',
-    sub: 'Однакові умови для всіх партнерів з першого дня. Гроші — лише за клієнтів, які справді оплатили.',
+    sub: 'Однакові умови для всіх партнерів. Суми нижче — вже після податку й комісії картки (зараз 6,5%): саме так рахується комісія.',
     cols: ['Що купив клієнт', 'Ціна', `Вам з першої оплати (${r.agencyOwn}%)`, `Вам з кожної наступної (${r.agencyRenewal}%)`],
     month: '/міс', once: 'разово', vax: 'ціну називає Vax', year: 'Макс на рік одразу', next: 'далі 30% з продовжень', custom: 'Кастом: застосунок, бот, інтеграція', tpl: 'Шаблони',
     example: (n: number) => `Приклад: ${n} клієнтів на Макс = ${pct(PRICES.growth * n, r.agencyOwn)} одразу, потім ${pct(PRICES.growth * n, r.agencyRenewal)} щомісяця, поки вони платять. Це розрахунок, а не обіцянка.`,
-    free: 'Ви отримуєте 50% першої оплати клієнта — хоч за місяць, хоч за рік — і 30% кожної наступної. Гроші стають вашими через 14 днів після оплати, коли минає строк повернення.',
+    free: 'Ви отримуєте 50% першої оплати клієнта — хоч за місяць, хоч за рік — і 30% кожної наступної. Якщо клієнт повернув гроші, комісія скасовується.',
     stepsH: 'Як це працює',
-    steps: ['Клієнт прийшов за вашим посиланням — він ваш назавжди (рахується перше посилання).', 'Клієнт оплатив — нарахування зʼявляється в кабінеті.', `Через ${r.holdDays} днів (строк повернення) комісія стає доступною. Її виплачує вам напряму наш платіжний сервіс — способи, графік і мінімум виплат указані у вашому кабінеті партнера.`],
+    steps: ['Клієнт прийшов за вашим посиланням — він закріплений за вами (рахується перше посилання).', 'Клієнт оплатив — нарахування зʼявляється в кабінеті.', payoutLine(lang)],
     noH: 'Не оплачується',
     no: ['Ваші власні покупки за своїм посиланням', 'Оплати, які повернули', 'Кліки, перегляди й реєстрації без оплати', 'Продажі з порушенням правил'],
     terms: 'Повні умови партнерської програми →',

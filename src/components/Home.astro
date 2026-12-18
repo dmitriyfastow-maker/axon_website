@@ -3,6 +3,9 @@
 // Then the product itself (real Vax answers, shortened), what is instant and what is real work, the four sections of
 // Vaxo with interface mock-ups, plans with one focus offer, questions. Only promises that work today.
 import type { Lang } from '../i18n';
+import HomeProof from './HomeProof.astro';
+import HomeCases from './HomeCases.astro';
+import { PAY_LIVE, PROOF } from '../data/home-proof';
 import EcoShow from './EcoShow.astro';
 import { PRICES } from '../data/partners';
 
@@ -204,6 +207,9 @@ const T = {
     dnote: 'Рахунок прийде в особистий чат одразу. Поки його не сплачено, працює безкоштовний рівень. Повернення 14 днів.', demail: 'Ваша пошта', dgo: 'Почати безкоштовно', dbad: 'Введіть справжню пошту.', dfail: 'Щось пішло не так — спробуйте ще раз.',
   },
 }[lang];
+const R = PROOF[lang];
+const PAYQ = /How is the plan paid|Как оплач|Як оплач/i;
+const FAQ = T.faq.map(([q, a]) => [q, !PAY_LIVE && PAYQ.test(q) ? R.payFaq : a]);
 const ava = '/mascot/vax-talk.webp';
 // 09.12 (audit P2-2): structured data for search — the six plans with their real monthly prices (from data/partners.ts
 // PRICES, the same numbers the worker charges) and the questions shown in the FAQ block below. Nothing that isn't on the page.
@@ -230,7 +236,7 @@ const appLd = {
 const faqLd = {
   '@context': 'https://schema.org',
   '@type': 'FAQPage',
-  mainEntity: T.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+  mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
 };
 const ldJson = (o: unknown) => JSON.stringify(o).replace(/</g, '\\u003c');
 ---
@@ -252,12 +258,7 @@ const ldJson = (o: unknown) => JSON.stringify(o).replace(/</g, '\\u003c');
     </div>
   </section>
 
-  <section class="sec p3" id="get">
-    <div class="w">
-      <div class="g3">{T.p3.map(([h, x], i) => <div class="c"><span>0{i + 1}</span><b>{h}</b><p>{x}</p></div>)}</div>
-      <ul class="outs">{T.outs.map((x) => <li>{x}</li>)}</ul>
-    </div>
-  </section>
+  <HomeProof lang={lang} />
 
   <EcoShow lang={lang} />
 
@@ -265,9 +266,11 @@ const ldJson = (o: unknown) => JSON.stringify(o).replace(/</g, '\\u003c');
     <div class="w">
       <h2>{T.whyH}</h2>
       <p class="ps">{T.whyS}</p>
-      <div class="wg">{T.why.map(([i, h, x]) => <div class="wc"><i aria-hidden="true">{i}</i><b>{h}</b><p>{x}</p></div>)}</div>
+      <div class="wg">{T.why.slice(0, 3).map(([i, h, x]) => <div class="wc"><i aria-hidden="true">{i}</i><b>{h}</b><p>{x}</p></div>)}</div>
     </div>
   </section>
+
+  <HomeCases lang={lang} />
 
   <section class="sec alt" id="pricing">
     <div class="w">
@@ -317,14 +320,14 @@ const ldJson = (o: unknown) => JSON.stringify(o).replace(/</g, '\\u003c');
         </article>
       </div>
       <p class="allin">{T.allIn}</p>
-      <p class="pn">{T.prN}</p>
+      <p class="pn">{PAY_LIVE ? T.prN : R.payNote}</p>
     </div>
   </section>
 
   <section class="sec" id="faq">
     <div class="w nar">
       <h2>{T.faqH}</h2>
-      <div class="faq">{T.faq.map(([q, a]) => <details><summary>{q}</summary><p>{a}</p></details>)}</div>
+      <div class="faq">{FAQ.map(([q, a]) => <details><summary>{q}</summary><p>{a}</p></details>)}</div>
     </div>
   </section>
   <script type="application/ld+json" set:html={ldJson(appLd)} />
@@ -333,7 +336,7 @@ const ldJson = (o: unknown) => JSON.stringify(o).replace(/</g, '\\u003c');
   <section class="sec end">
     <div class="w">
       <img src={ava} alt="Vax" width="150" height="171" loading="lazy" />
-      <q>{T.endQ}</q>
+      <q>{R.endQ}</q>
       <h2>{T.endH}</h2>
       <form class="ask" data-ask2>
         <input name="q" type="text" maxlength="400" autocomplete="off" placeholder={T.askL} aria-label={T.askL} />
@@ -349,10 +352,10 @@ const ldJson = (o: unknown) => JSON.stringify(o).replace(/</g, '\\u003c');
     <form data-pform novalidate data-bad={T.dbad} data-fail={T.dfail}>
       <button type="button" class="x" data-pclose aria-label="×">×</button>
       <h3 data-pname></h3>
-      <p>{T.dnote}</p>
+      <p>{PAY_LIVE ? T.dnote : R.payDlg}</p>
       <input type="email" name="email" required autocomplete="email" placeholder={T.demail} aria-label={T.demail} />
       <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
-      <button class="pb main" type="submit">{T.dgo}</button>
+      <button class="pb main" type="submit">{PAY_LIVE ? T.dgo : R.payGo}</button>
       <p class="pm" data-pmsg role="status"></p>
     </form>
   </dialog>
@@ -756,7 +759,7 @@ const ldJson = (o: unknown) => JSON.stringify(o).replace(/</g, '\\u003c');
   .plans.p5 ul { font-size: 14px; }
   @media (max-width: 1100px) { .plans.p5 { grid-template-columns: repeat(3, 1fr); } }
   @media (max-width: 760px) { .plans.p5 { grid-template-columns: 1fr; } }
-  .why .wg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 26px; }
+  .why .wg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 26px; }
   @media (max-width: 1100px) { .why .wg { grid-template-columns: repeat(2, 1fr); } }
   @media (max-width: 620px) { .why .wg { grid-template-columns: 1fr; } }
   .why .wc { position: relative; border: 1px solid var(--ln); border-radius: 18px; padding: 22px; background: linear-gradient(180deg, rgba(242,169,59,.07), transparent 60%); overflow: hidden; }
@@ -821,4 +824,16 @@ const ldJson = (o: unknown) => JSON.stringify(o).replace(/</g, '\\u003c');
   .freebar2 em { font-style: normal; font-size: 13px; color: var(--dm); padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--dm) 12%, transparent); }
   .freebar2 .pb { width: auto; padding: 10px 18px; margin: 0; }
   .plans.p5 .pl li:last-child { font-weight: 700; }
+
+  /* 18.12: a shorter phone page. Every plan does the same things, so the repeated lines stay only on the highlighted one. */
+  h2 { hyphens: manual; }
+  @media (max-width: 620px) {
+    .sec { padding: 48px 0; }
+    .why .wg { gap: 0; margin-top: 14px; }
+    .why .wc { display: grid; grid-template-columns: 34px 1fr; padding: 14px 0; border: 0; border-top: 1px solid var(--ln); border-radius: 0; background: none; }
+    .why .wc i { font-size: 20px; margin: 0; grid-row: 1 / 3; }
+    .why .wc b { margin-bottom: 4px; }
+    .plans .pl:not(.focus) ul li:first-child, .plans .pl:not(.focus) ul li:last-child { display: none; }
+    .plans .pl { padding-top: 18px; padding-bottom: 18px; }
+  }
 </style>

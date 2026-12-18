@@ -4,48 +4,26 @@
 import Base from '../layouts/Base.astro';
 import Header from './Header.astro';
 import Footer from './Footer.astro';
-import VaxSays from './VaxSays.astro';
 import PartnerEarn from './PartnerEarn.astro';
 import { getDict, langPath, type Lang } from '../i18n';
-import { CALC, PARTNERS_TEXT, RATES } from '../data/partners';
+import { CALC, NET_SHARE, PARTNERS_TEXT, PAYOUT, RATES } from '../data/partners';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = getDict(lang);
-// Vax reacts to the calculator total: [from $, image, line].
-const VAXCALC = {
-  en: [[0, 'coin', 'Zero so far. Not even enough for a bun — move the sliders 👀'], [1, 'coin', 'Coffee and a donut are covered. Nice start ☕'], [100, 'cash', 'That’s a month of rent for my latest business!'], [500, 'rain', 'Wait, wait — I’m already picking a new oven!'], [1500, 'rich', 'Sunglasses on. Time to call an accountant 😎']],
-  ru: [[0, 'coin', 'Пока ноль. Даже на булочку не хватит — двигайте ползунки 👀'], [1, 'coin', 'На кофе с пончиком уже хватает. Неплохое начало ☕'], [100, 'cash', 'Это месячная аренда моего нового бизнеса!'], [500, 'rain', 'Стоп-стоп, я уже выбираю новую печь!'], [1500, 'rich', 'Я надел очки. Пора звать бухгалтера 😎']],
-  ua: [[0, 'coin', 'Поки нуль. Навіть на булочку не вистачить — рухайте повзунки 👀'], [1, 'coin', 'На каву з пончиком уже вистачає. Непоганий початок ☕'], [100, 'cash', 'Це місячна оренда мого нового бізнесу!'], [500, 'rain', 'Стоп-стоп, я вже обираю нову піч!'], [1500, 'rich', 'Я вдягнув окуляри. Час кликати бухгалтера 😎']],
-}[lang];
-const AG = {
-  en: { h: 'Agencies and freelancers: grow with Vaxo', p: 'You already have clients and want to give them more? Offer Vaxo as the AI platform behind your service. Individual terms for teams that bring several clients.', li: ['Same transparent rates, a personal manager for your team', 'Your clients stay your clients; we do the work with AI behind the scenes', 'Priority support and early access to new features', 'White-label by default: on any paid plan the client’s site has no Vaxo logo — only your client’s brand and their own domain'], cta: 'Tell us about your agency' },
-  ru: { h: 'Агентствам и фрилансерам: растите вместе с Vaxo', p: 'У вас уже есть клиенты, и вы хотите дать им больше? Предложите Vaxo как ИИ-платформу за вашим сервисом. Индивидуальные условия для команд, которые приводят несколько клиентов.', li: ['Те же прозрачные ставки и персональный менеджер для вашей команды', 'Ваши клиенты остаются вашими; мы делаем работу с ИИ за кадром', 'Приоритетная поддержка и ранний доступ к новым функциям', 'Белая этикетка по умолчанию: на любом платном тарифе на сайте клиента нет логотипа Vaxo — только бренд вашего клиента на его собственном домене'], cta: 'Расскажите о вашем агентстве' },
-  ua: { h: 'Агентствам і фрилансерам: ростіть разом із Vaxo', p: 'У вас уже є клієнти, і ви хочете дати їм більше? Запропонуйте Vaxo як ШІ-платформу за вашим сервісом. Індивідуальні умови для команд, які приводять кількох клієнтів.', li: ['Ті самі прозорі ставки й персональний менеджер для вашої команди', 'Ваші клієнти лишаються вашими; ми робимо роботу з ШІ за кадром', 'Пріоритетна підтримка та ранній доступ до нових функцій', 'Біла етикетка за замовчуванням: на будь-якому платному тарифі на сайті клієнта немає логотипа Vaxo — лише бренд вашого клієнта на його власному домені'], cta: 'Розкажіть про ваше агентство' },
-}[lang];
-const M = {
-  en: { h: 'How the money works', p: 'Clear levels and no ranks: the same transparent terms for every partner from day one.', cards: [[`${RATES.agencyOwn}%`, 'Of the first payment', 'A client signs up by your link and pays — half of that whole payment is yours, a month or a year, paid in one go once the 14-day refund window has passed.'], [`${RATES.agencyRenewal}%`, 'Of every later payment', 'While the client keeps paying, you keep earning. The client stays yours for life.'], [`${RATES.viral}%`, 'From your clients’ friends', 'When your client invites a friend by their own link, you get 10% of every payment of that friend, for life.'], [`${RATES.viral}%`, 'С друзей ваших клиентов', 'Ваш клиент пригласил друга по своей ссылке — вы получаете 10% каждой оплаты этого друга пожизненно.'], [`${RATES.viral}%`, 'З друзів ваших клієнтів', 'Ваш клієнт запросив друга за своїм посиланням — ви отримуєте 10% кожної оплати цього друга довічно.']], pay: [['14 days', 'after the client pays, the money is free to withdraw (the refund window)'], ['0%', 'Vaxo fee on payouts'], ['FOP account', 'payouts go to a Ukrainian FOP account under the partner agreement']], note: 'Figures in the calculator are an example, not a promise of income. Partners must mark their posts as advertising.' },
-  ru: { h: 'Как устроены деньги', p: 'Понятные уровни и никаких рангов: одинаковые прозрачные условия для каждого партнёра с первого дня.', cards: [[`${RATES.agencyOwn}%`, 'С первой оплаты', 'Клиент пришёл по вашей ссылке и оплатил — половина всей этой оплаты ваша — за месяц или сразу за год — одной выплатой, как только прошли 14 дней на возврат.'], [`${RATES.agencyRenewal}%`, 'С каждой следующей оплаты', 'Пока клиент платит, вы зарабатываете. Клиент закрепляется за вами навсегда.']], pay: [['14 дней', 'после оплаты клиента деньги можно выводить (столько длится право на возврат)'], ['0%', 'комиссия Vaxo за выплату'], ['Счёт ФОП', 'выплаты на счёт ФОП по партнёрскому договору']], note: 'Цифры в калькуляторе — пример расчёта, а не обещание дохода. Посты партнёров должны быть помечены как реклама.' },
-  ua: { h: 'Як влаштовані гроші', p: 'Зрозумілі рівні й жодних рангів: однакові прозорі умови для кожного партнера з першого дня.', cards: [[`${RATES.agencyOwn}%`, 'З першої оплати', 'Клієнт прийшов за вашим посиланням і оплатив — половина всієї цієї оплати ваша — за місяць чи одразу за рік — однією виплатою, щойно минули 14 днів на повернення.'], [`${RATES.agencyRenewal}%`, 'З кожної наступної оплати', 'Поки клієнт платить, ви заробляєте. Клієнт закріплюється за вами назавжди.']], pay: [['14 днів', 'після оплати клієнта гроші можна виводити (стільки триває право на повернення)'], ['0%', 'комісія Vaxo за виплату'], ['Рахунок ФОП', 'виплати на рахунок ФОП за партнерським договором']], note: 'Цифри в калькуляторі — приклад розрахунку, а не обіцянка доходу. Пости партнерів мають бути позначені як реклама.' },
-}[lang];
-// 09.12 (audit P2-6): the payment provider is not chosen yet, so the two payout answers on this page stay provider-neutral:
-// no weekly promise, no named services, no crypto/USDC. The cabinet shows the real methods and minimum once connected.
-const PAY_A = {
-  en: { paid: `A commission becomes payable ${RATES.holdDays} days after the client's payment (the refund window). It is paid to you directly by our payment provider; payout methods, schedule and minimums are shown in your partner cabinet.`, crypto: 'Not at the moment. Payout methods depend on our payment provider and the law; the ones available to you are shown in your partner cabinet.' },
-  ru: { paid: `Комиссия становится доступной через ${RATES.holdDays} дней после оплаты клиента (срок возврата). Её выплачивает вам напрямую наш платёжный сервис; способы, график и минимум выплат указаны в вашем кабинете партнёра.`, crypto: 'Пока нет. Способы выплат зависят от нашего платёжного сервиса и закона; доступные вам указаны в кабинете партнёра.' },
-  ua: { paid: `Комісія стає доступною через ${RATES.holdDays} днів після оплати клієнта (строк повернення). Її виплачує вам напряму наш платіжний сервіс; способи, графік і мінімум виплат указані у вашому кабінеті партнера.`, crypto: 'Поки що ні. Способи виплат залежать від нашого платіжного сервісу й закону; доступні вам указані в кабінеті партнера.' },
+// Where the programme stands today, said before anyone signs up. `PAYOUT.provider` switches the second half off.
+const NOW = {
+  en: { h: 'Where the programme stands', ok: 'Works now', okL: ['Sign-up and partner cabinet', 'Your personal link and click tracking', 'Free training and text prompts', 'Client pages and a free plan to show people'], no: 'Being connected', noL: ['Card payment for Vaxo plans', 'The payout service: method, dates, minimum sum'], x: 'You can learn and share your link today. Commissions start when paid plans open.' },
+  ru: { h: 'Что уже готово, а что нет', ok: 'Работает сейчас', okL: ['Регистрация и кабинет партнёра', 'Ваша личная ссылка и счётчик переходов', 'Бесплатное обучение и готовые промпты', 'Бесплатный тариф, который можно показать людям'], no: 'Ещё подключаем', noL: ['Оплата тарифов Vaxo картой', 'Сервис выплат: способ, даты, минимальная сумма'], x: 'Учиться и делиться ссылкой можно уже сегодня. Комиссии начнутся, когда откроются платные тарифы.' },
+  ua: { h: 'Що вже готово, а що ні', ok: 'Працює зараз', okL: ['Реєстрація й кабінет партнера', 'Ваше особисте посилання та лічильник переходів', 'Безкоштовне навчання й готові промпти', 'Безкоштовний тариф, який можна показати людям'], no: 'Ще підключаємо', noL: ['Оплата тарифів Vaxo карткою', 'Сервіс виплат: спосіб, дати, мінімальна сума'], x: 'Навчатися й ділитися посиланням можна вже сьогодні. Комісії почнуться, коли відкриються платні тарифи.' },
 }[lang];
 const p0 = PARTNERS_TEXT[lang];
-const p = {
-  ...p0,
-  faq: p0.faq.map(([q, a]: [string, string]) => [q, /crypto|крипт/i.test(q) ? PAY_A.crypto : /get paid|выплаты\?|виплати\?/i.test(q) ? PAY_A.paid : a] as [string, string]),
-};
+const p = p0;
 const home = langPath(lang);
 const cab = lang === 'en' ? '/partner/' : `/${lang}/partner/`;
 const alts = { en: '/partners/', ua: '/ua/partners/', ru: '/ru/partners/' };
-const calc = { ...CALC, own: RATES.agencyOwn, renewal: RATES.agencyRenewal, products: RATES.products };
-const chips = ['Vaxo', 'TikTok', 'Instagram', 'YouTube', 'Reels', 'Shorts', 'Telegram', 'Reddit', 'Facebook', 'LinkedIn'];
-const payout = Math.round(CALC.packages[1] * RATES.agencyOwn) / 100;
+const calc = { ...CALC, net: NET_SHARE, own: RATES.agencyOwn, renewal: RATES.agencyRenewal, products: RATES.products };
+const payout = Math.round(CALC.packages[1] * NET_SHARE * RATES.agencyOwn) / 100;
 ---
 
 <Base lang={lang} title={p.meta.title} description={p.meta.description} path={alts[lang]} alts={alts}>
@@ -82,8 +60,18 @@ const payout = Math.round(CALC.packages[1] * RATES.agencyOwn) / 100;
           ))}
         </div>
       </div>
-      <div class="marquee" aria-hidden="true"><div>{[...chips, ...chips].map((c) => <span>{c}</span>)}</div></div>
     </section>
+
+    {!PAYOUT.provider && <section class="now">
+      <div class="in">
+        <h2>{NOW.h}</h2>
+        <div class="nowg">
+          <div><h3>{NOW.ok}</h3><ul>{NOW.okL.map((x) => <li>{x}</li>)}</ul></div>
+          <div class="wait"><h3>{NOW.no}</h3><ul>{NOW.noL.map((x) => <li>{x}</li>)}</ul></div>
+        </div>
+        <p class="lead">{NOW.x}</p>
+      </div>
+    </section>}
 
     <section class="rv">
       <div class="in">
@@ -129,17 +117,12 @@ const payout = Math.round(CALC.packages[1] * RATES.agencyOwn) / 100;
               </div>
             ))}
           </div>
-          <div class="calc-out" data-vaxcalc={JSON.stringify(VAXCALC)}>
-            <div class="vaxcalc">
-              <p class="vc-say" data-vc-say>{VAXCALC[2][2]}</p>
-              <img src="/mascot/vax-money-cash.webp" alt="Vax" width="242" height="360" data-vc-img data-vax-poke />
-            </div>
+          <div class="calc-out">
             <div class="big">$<span data-total>0</span></div>
             <div class="per">{p.calcMonth}</div>
             <div class="bars" aria-hidden="true">
               {p.calcRows.map((row) => <i data-bar={row.id}></i>)}
             </div>
-            <div class="year">≈ $<span data-year>0</span> {p.calcYear}</div>
             <p class="note">{p.calcNote}</p>
             <a class="btn" href={cab}>{p.join}</a>
           </div>
@@ -218,13 +201,13 @@ const payout = Math.round(CALC.packages[1] * RATES.agencyOwn) / 100;
         });
         io.unobserve(e.target);
       }),
-    { threshold: 0.15 },
+    { threshold: 0.02 },
   );
   document.querySelectorAll('.rv, .stats').forEach((s) => io.observe(s));
 
   const box = document.querySelector<HTMLElement>('[data-calc]');
   if (box) {
-    const c = JSON.parse(box.dataset.calc!) as { packages: number[]; project: number; template: number; bundle: number; support: number; own: number; renewal: number; products: number };
+    const c = JSON.parse(box.dataset.calc!) as { net: number; packages: number[]; project: number; template: number; bundle: number; support: number; own: number; renewal: number; products: number };
     let pkg = c.packages[1];
     const val = (k: string) => Number(box.querySelector<HTMLInputElement>(`[data-in="${k}"]`)!.value);
     const rows = () => ({
@@ -238,24 +221,13 @@ const payout = Math.round(CALC.packages[1] * RATES.agencyOwn) / 100;
       const all = rows();
       let total = 0;
       for (const [k, [n, price, rate]] of Object.entries(all)) {
-        const sum = (n * price * rate) / 100;
+        const sum = (n * price * c.net * rate) / 100;
         total += sum;
         box.querySelector(`[data-out="${k}"]`)!.textContent = String(n);
-        box.querySelector(`[data-f="${k}"]`)!.textContent = `${n} × $${price} × ${rate}% = $${fmt(sum)}`;
+        box.querySelector(`[data-f="${k}"]`)!.textContent = `${n} × $${(price * c.net).toFixed(2)} × ${rate}% = $${fmt(sum)}`;
         box.querySelector<HTMLElement>(`[data-bar="${k}"]`)!.style.flexGrow = String(sum);
       }
       roll(box.querySelector('[data-total]')!, total);
-      roll(box.querySelector('[data-year]')!, Math.round(total) * 12);
-      // Vax's reaction: the highest tier the total reached.
-      const out = box.querySelector<HTMLElement>('[data-vaxcalc]');
-      if (out) {
-        const tiers = JSON.parse(out.dataset.vaxcalc!) as [number, string, string][];
-        const [, img, say] = [...tiers].reverse().find(([from]) => total >= from) ?? tiers[0];
-        const im = out.querySelector<HTMLImageElement>('[data-vc-img]')!;
-        const src = `/mascot/vax-money-${img}.webp`;
-        if (!im.src.endsWith(src)) { im.src = src; im.classList.remove('vax-wiggle'); void im.offsetWidth; im.classList.add('vax-wiggle'); }
-        out.querySelector('[data-vc-say]')!.textContent = say;
-      }
     };
     box.querySelectorAll('input').forEach((i) => i.addEventListener('input', update));
     box.querySelectorAll<HTMLButtonElement>('[data-pkg]').forEach((b) =>
@@ -277,7 +249,7 @@ const payout = Math.round(CALC.packages[1] * RATES.agencyOwn) / 100;
   .pl section.alt { background: var(--surf2); }
   .pl .hero { padding: clamp(96px, 12vw, 150px) 0 clamp(48px, 6vw, 72px); position: relative; overflow: hidden; }
   .eyebrow { font: 500 12px/1 var(--mono, 'JetBrains Mono', monospace); letter-spacing: 0.06em; text-transform: uppercase; color: var(--accText); }
-  h1 { font-weight: 600; font-size: clamp(36px, 4.6vw, 60px); line-height: 1.02; letter-spacing: -0.035em; margin: 18px 0 22px; }
+  h1 { font-weight: 600; font-size: clamp(36px, 4.6vw, 60px); line-height: 1.02; letter-spacing: -0.035em; margin: 18px 0 22px; hyphens: manual; }
   h2 { font-weight: 600; font-size: clamp(30px, 4.2vw, 54px); line-height: 1.05; letter-spacing: -0.03em; margin: 0 0 18px; }
   h3 { font-weight: 600; font-size: 19px; line-height: 1.25; letter-spacing: -0.01em; margin: 0 0 6px; }
   .sub, .lead { color: var(--mut); font-size: 18px; max-width: 62ch; margin: 0 0 24px; }
@@ -307,6 +279,15 @@ const payout = Math.round(CALC.packages[1] * RATES.agencyOwn) / 100;
   .marquee div { display: flex; gap: 10px; width: max-content; animation: slide 40s linear infinite; }
   .marquee span { border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; font-family: var(--mono); font-size: 13px; color: var(--mut); white-space: nowrap; }
   @keyframes slide { to { transform: translateX(-50%); } }
+
+  .now .nowg { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; margin: 10px 0 18px; }
+  .nowg > div { padding: 20px 22px; border: 1px solid var(--line); border-radius: 18px; background: var(--surf); }
+  .nowg ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+  .nowg li { position: relative; padding-left: 26px; line-height: 1.45; }
+  .nowg li::before { content: '✓'; position: absolute; left: 0; color: var(--accText); font-weight: 700; }
+  .nowg .wait li::before { content: '…'; color: var(--mut); }
+  .pl .now { padding-top: 0; }
+  @media (max-width: 760px) { .now .nowg { grid-template-columns: 1fr; } }
 
   /* reveal on scroll */
   :global(.js-rv) .rv { opacity: 0; transform: translateY(28px); transition: opacity 0.7s ease, transform 0.7s ease; }
@@ -351,14 +332,9 @@ const payout = Math.round(CALC.packages[1] * RATES.agencyOwn) / 100;
   .bars { display: flex; gap: 3px; height: 10px; margin: 24px 0 12px; background: var(--deepLine); border-radius: 99px; overflow: hidden; }
   .bars i { flex: 0 1 0; background: var(--acc); transition: flex-grow 0.4s; }
   .bars i:nth-child(2) { opacity: 0.8; } .bars i:nth-child(3) { opacity: 0.6; } .bars i:nth-child(4) { opacity: 0.45; } .bars i:nth-child(5) { opacity: 0.3; }
-  .year { font-size: 20px; font-weight: 600; }
   .note { color: var(--deepMut); font-size: 13px; margin: 16px 0 20px; }
   .calc-out .btn { align-self: flex-start; }
   .calc-out { position: relative; }
-  .vaxcalc { position: absolute; top: 18px; right: 18px; width: 150px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-  .vaxcalc img { width: 118px; height: auto; filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.35)); }
-  .vc-say { margin: 0; background: var(--acc); color: var(--dark-ink); font-size: 13px; font-weight: 700; line-height: 1.3; padding: 8px 11px; border-radius: 14px 14px 4px 14px; max-width: 180px; text-align: left; }
-  @media (max-width: 900px) { .vaxcalc { position: static; flex-direction: row-reverse; align-items: center; width: auto; margin-bottom: 12px; } .vaxcalc img { width: 84px; } .vc-say { max-width: none; } }
 
   /* academy */
   .modules { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }

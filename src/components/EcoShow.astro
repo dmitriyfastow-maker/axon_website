@@ -15,8 +15,7 @@ const app = (q: string) => `${P('/app/')}#q=${encodeURIComponent(q)}`;
 
 const TX = {
   ru: {
-    why: { h: 'Что вы получаете на самом деле', cards: [['🌍', 'Уровень мировых компаний', 'Под каждую задачу Vax думает как лучший эксперт именно вашей ниши: проверенные методы, точные цифры, сильные тексты, которые продают.'], ['✨', 'Решение только под вас', 'Никаких шаблонов на всех: дизайн, функции и тексты собираются под вашу цель, ваших клиентов и ваш стиль.'], ['🤝', 'Партнёр, а не исполнитель', 'Vax предложит лучший путь, честно скажет о рисках и альтернативах и объяснит почему. Решаете вы — а сделает он.'], ['🧩', 'Целые экосистемы', 'Сайт, запись, CRM, ИИ-консультант, реклама, приложение, партнёрка — связаны в одну систему и работают вместе на результат.']], line: 'Любая ваша идея — от личного дела до компании — превращается в работающую систему. Если нужного ещё нет — Vax это создаст.' },
-    tag: 'Что вы получите', h: 'Одно слово — и у вас работает всё', p: 'Напишите, чем занимаетесь. Vax сам продумает, что нужно, чтобы стать первым в нише, и за минуту соберёт всё вместе: сайт, запись, CRM для вашей команды, ИИ-консультанта и партнёров.',
+    tag: 'Что вы получите', h: 'Для бизнеса — одна связанная система', p: 'Напишите, чем занимаетесь. Vax сделает сайт, а запись, заявки в CRM, ответы клиентам и партнёры подключаются к нему в том же кабинете.',
     words: ['Барбершоп', 'Стоматология', 'Кофейня', 'Фитнес-студия', 'Онлайн-школа'],
     parts: ['Сайт с фото', 'Онлайн-запись', 'Заявки в CRM', 'ИИ-консультант', 'Партнёры'],
     go: 'Собрать своё за минуту', all: 'Все работы',
@@ -48,8 +47,7 @@ const TX = {
     auto: { flow: [["10:02", "Клиент оставил заявку на сайте"], ["10:02", "Заявка уже в CRM, менеджеру — задача"], ["10:02", "Вам сообщение в Telegram"], ["за 2 часа", "Клиенту напоминание о визите"], ["через день", "Просьба оставить отзыв"]], note: "Всё это происходит само. Вы только видите результат." },
   },
   ua: {
-    why: { h: 'Що ви отримуєте насправді', cards: [['🌍', 'Рівень світових компаній', 'Під кожне завдання Vax думає як найкращий експерт саме вашої ніші: перевірені методи, точні цифри, сильні тексти, що продають.'], ['✨', 'Рішення лише під вас', 'Жодних шаблонів на всіх: дизайн, функції й тексти збираються під вашу мету, ваших клієнтів і ваш стиль.'], ['🤝', 'Партнер, а не виконавець', 'Vax запропонує найкращий шлях, чесно скаже про ризики й альтернативи та пояснить чому. Вирішуєте ви — а зробить він.'], ['🧩', 'Цілі екосистеми', 'Сайт, запис, CRM, ШІ-консультант, реклама, застосунок, партнерка — пов’язані в одну систему й працюють разом на результат.']], line: 'Будь-яка ваша ідея — від особистої справи до компанії — стає робочою системою. Якщо потрібного ще немає — Vax це створить.' },
-    tag: 'Що ви отримаєте', h: 'Одне слово — і у вас працює все', p: 'Напишіть, чим займаєтеся. Vax сам продумає, що потрібно, щоб стати першим у ніші, і за хвилину збере все разом: сайт, запис, CRM для вашої команди, ШІ-консультанта й партнерів.',
+    tag: 'Що ви отримаєте', h: 'Для бізнесу — одна повʼязана система', p: 'Напишіть, чим займаєтеся. Vax зробить сайт, а запис, заявки в CRM, відповіді клієнтам і партнери підключаються до нього в тому ж кабінеті.',
     words: ['Барбершоп', 'Стоматологія', 'Кавʼярня', 'Фітнес-студія', 'Онлайн-школа'],
     parts: ['Сайт із фото', 'Онлайн-запис', 'Заявки в CRM', 'ШІ-консультант', 'Партнери'],
     go: 'Зібрати своє за хвилину', all: 'Усі роботи',
@@ -81,8 +79,7 @@ const TX = {
     auto: { flow: [["10:02", "Клієнт залишив заявку на сайті"], ["10:02", "Заявка вже в CRM, менеджеру — завдання"], ["10:02", "Вам повідомлення в Telegram"], ["за 2 години", "Клієнту нагадування про візит"], ["через день", "Прохання залишити відгук"]], note: "Усе це відбувається само. Ви лише бачите результат." },
   },
   en: {
-    why: { h: 'What you really get', cards: [['🌍', 'World-class level', 'For every task Vax thinks like the best expert in your exact niche: proven methods, precise numbers, strong copy that sells.'], ['✨', 'Built only for you', 'No one-size-fits-all templates: design, features and copy are shaped around your goal, your customers and your style.'], ['🤝', 'A partner, not a contractor', 'Vax suggests the best route, is honest about risks and alternatives and explains why. You decide — Vax does it.'], ['🧩', 'Whole ecosystems', 'Website, booking, CRM, AI assistant, ads, app, referral program — linked into one system that works together for the result.']], line: "Any idea — from a personal task to a company — becomes a working system. If what you need doesn't exist yet, Vax builds it." },
-    tag: 'What you get', h: 'One word, and everything works for you', p: 'Say what you do. Vax works out what it takes to lead your niche and puts it all together in a minute: the site, booking, a CRM for your team, an AI consultant and partners.',
+    tag: 'What you get', h: 'For a business: one connected system', p: 'Say what you do. Vax makes the site; booking, requests in a CRM, answers to customers and partners connect to it in the same workspace.',
     words: ['Barbershop', 'Dental clinic', 'Coffee shop', 'Fitness studio', 'Online school'],
     parts: ['Site with photos', 'Online booking', 'Requests in CRM', 'AI consultant', 'Partners'],
     go: 'Build yours in a minute', all: 'All works',
@@ -137,6 +134,8 @@ const ICO: Record<string, string> = {
   vid: 'M3 6h13v12H3zM16 10l5-3v10l-5-3', auto: 'M4 12h4l2-5 4 10 2-5h4',
   app: 'M8 3h8v18H8zM11 18h2', life: 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h6M9 16h4',
 };
+// The section speaks to businesses: the site comes first, personal tasks last.
+(T.tabs as string[][]).sort((a, b) => Number(a[0] === 'life') - Number(b[0] === 'life'));
 ---
 
 <section class="sec eco" id="eco" data-eco>
@@ -264,11 +263,6 @@ const ICO: Record<string, string> = {
       </div>
     </div>
     <p class="only">ⓘ {T.only}</p>
-    <div class="why">
-      <h3>{T.why.h}</h3>
-      <div class="whyg">{T.why.cards.map(([i, h, d]) => <article><span>{i}</span><b>{h}</b><p>{d}</p></article>)}</div>
-      <p class="whyl">{T.why.line}</p>
-    </div>
     <div class="end"><a class="big" href={P('/app/')}>{T.go} →</a><a class="all" href={P('/examples/')}>{T.all}</a></div>
   </div>
 </section>
@@ -573,4 +567,5 @@ const ICO: Record<string, string> = {
   .whyg article { background: var(--surf); border: 1px solid var(--line2); border-radius: 18px; padding: 18px; display: grid; gap: 6px; align-content: start; }
   .whyg span { font-size: 26px; } .whyg b { font-size: 17px; } .whyg p { margin: 0; color: var(--mut); font-size: 15px; line-height: 1.5; }
   .whyl { margin: 0; font-weight: 600; font-size: 16.5px; }
+  h2 { hyphens: manual; }
 </style>

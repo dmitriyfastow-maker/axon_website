@@ -1,0 +1,38 @@
+---
+// Two real client projects (the only ones that may be named on the site).
+import type { Lang } from '../i18n';
+import { PROOF } from '../data/home-proof';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const R = PROOF[lang];
+const all = lang === 'en' ? '/examples/' : `/${lang}/examples/`;
+---
+<section class="cs" id="cases">
+  <div class="w">
+    <h2>{R.caseH}</h2>
+    <p class="sub">{R.caseP}</p>
+    <div class="g">
+      {R.cases.map(([n, tag, x, img]) => (
+        <article><img src={`/home/${img}.webp`} alt={n} width="1000" height="440" loading="lazy" decoding="async" /><div><small>{tag}</small><h3>{n}</h3><p>{x}</p></div></article>
+      ))}
+    </div>
+    <a href={all}>{R.caseAll} →</a>
+  </div>
+</section>
+
+<style>
+  .cs { padding: clamp(48px, 7vw, 96px) 0; background: var(--bg); color: var(--ink); }
+  .w { max-width: 1180px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px); }
+  h2, h3, p { margin: 0; }
+  h2 { font-weight: 600; font-size: clamp(30px, 4.2vw, 52px); line-height: 1.05; letter-spacing: -0.03em; hyphens: manual; }
+  .sub { margin-top: 12px; color: var(--mut); font-size: 17px; }
+  .g { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 28px 0 18px; }
+  article { border: 1px solid var(--line); border-radius: 20px; overflow: hidden; background: var(--surf); }
+  img { display: block; width: 100%; height: auto; aspect-ratio: 1000 / 440; object-fit: cover; }
+  article div { padding: 18px 20px 22px; }
+  small { color: var(--accText); font-size: 14px; }
+  h3 { font-size: 22px; font-weight: 600; letter-spacing: -0.015em; margin: 2px 0 6px; }
+  article p { color: var(--mut); font-size: 15.5px; line-height: 1.5; }
+  a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accText); font-weight: 600; text-decoration: none; }
+  @media (max-width: 760px) { .g { grid-template-columns: 1fr; gap: 12px; } article { display: grid; grid-template-columns: 112px 1fr; } article img { height: 100%; aspect-ratio: auto; } article div { padding: 14px 16px 16px; } }
+</style>

@@ -4,11 +4,11 @@
 // Every partner gets the same rates (31.10.2026): the old content plans are no longer applied.
 // Single tier: only the partner whose link the client signed up and bought by earns. No sponsor or viral share.
 import type { DB } from './partner.js';
-import { RATES } from '../src/data/partners.js';
+import { NET_SHARE, RATES } from '../src/data/partners.js';
 import { firstReferral } from './referrals.js';
 
 /** Commissions are counted from the net payment: minus the 5% single tax and the card fee (industry standard, Decision 52). */
-export const NET = 0.935;
+export const NET = NET_SHARE;
 
 /** Test and internal data never create partner obligations (owner, 30.11.2026): a lead marked as test, a buyer or a partner
  *  on the team's own domain, or an owner-controlled account. */
