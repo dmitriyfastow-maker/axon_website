@@ -14,6 +14,60 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'clear-leftover-stock-after-holidays-without-cheapening-brand',
+    date: '2026-12-18',
+    t: {
+      en: {
+        title: 'Leftover stock after the holidays: sell it without cheapening your brand', seo: 'Sell leftover holiday stock without cheapening your brand',
+        desc: 'How to see what is left after the holidays, choose the right way to sell it — bundles, a short sale or a gift — and keep regular prices respected.',
+        body: [
+          ['Why leftovers need a plan', ['Holiday packaging, seasonal flavours and gift sets lose value every week after the holidays. Money stays frozen on the shelf, and the space is needed for new goods. A calm plan in early January is better than a panic sale in March.']],
+          ['1. Count what is left', ['Make a simple list: item, how many, what you paid, the expiry date if there is one. Mark what is truly seasonal (only sells in December) and what simply sold slower than expected.']],
+          ['2. Sort into three groups', ['Seasonal items that will not sell later — sell them first. Normal items with a holiday wrapper — repack them and return them to regular sale. Items you can keep until next year without damage — store them carefully and write down where.']],
+          ['3. Choose how to sell, not only how much to cut', ['A discount is only one tool. Put a slow item in a set with a popular one, give a small gift with orders above a set amount, or offer leftovers to regular customers first. These keep your usual prices respected.']],
+          ['4. Keep the sale short and clear', ['One week, clear dates, a clear reason: “Holiday collection — last pieces.” A sale without an end teaches customers to wait for discounts. Never mark down your main products just to empty the shelf.']],
+          ['5. Tell the right people', ['A short message to regulars, a sign near the till, one post with a photo of what is left. Show real items and real quantities — “12 gift boxes left” works better than “huge sale”.']],
+          ['6. What does not sell — give it a second life', ['Use it as samples, a small thank-you for loyal customers, a prize for a local event, or a donation where it is allowed. That is still better than throwing it away in spring.']],
+          ['7. Write down the lesson for next year', ['Which items ran out early, which stayed, and by how much. Next autumn this short note will help you order better — the cheapest way to have fewer leftovers.']],
+          ['What not to do', ['Do not sell expired goods, do not raise the “old price” to make the discount look bigger, and do not promise sizes or colours you no longer have.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “After the holidays I have 30 gift boxes and 50 seasonal candles left — suggest how to sell them in one week without a big discount, a message for regulars and a sign” — Vax will prepare a plan and texts in your languages. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Остатки после праздников: продать и не удешевить бренд', seo: 'Остатки после праздников: продать без удешевления бренда',
+        desc: 'Как посчитать, что осталось после праздников, выбрать способ продать — наборы, короткая распродажа или подарок — и сохранить уважение к обычным ценам.',
+        body: [
+          ['Зачем остаткам план', ['Праздничная упаковка, сезонные вкусы и подарочные наборы теряют ценность с каждой неделей после праздников. Деньги заморожены на полке, а место нужно для нового товара. Спокойный план в начале января лучше панической распродажи в марте.']],
+          ['1. Посчитайте, что осталось', ['Простой список: товар, сколько штук, сколько вы заплатили, срок годности, если он есть. Отметьте, что действительно сезонное (продаётся только в декабре), а что просто шло медленнее, чем ждали.']],
+          ['2. Разделите на три группы', ['Сезонное, которое потом не продастся, — продавайте первым. Обычный товар в праздничной обёртке — переупакуйте и верните в обычную продажу. То, что спокойно пролежит до следующего года, — аккуратно уберите и запишите, где лежит.']],
+          ['3. Выбирайте, как продать, а не только сколько скинуть', ['Скидка — лишь один инструмент. Соберите медленный товар в набор с популярным, дайте небольшой подарок к заказу от определённой суммы или сначала предложите остатки постоянным клиентам. Так ваши обычные цены остаются уважаемыми.']],
+          ['4. Распродажа — короткая и понятная', ['Одна неделя, чёткие даты, понятная причина: «Праздничная коллекция — последние штуки». Распродажа без конца приучает клиентов ждать скидок. Не снижайте цену на главные товары только чтобы освободить полку.']],
+          ['5. Скажите нужным людям', ['Короткое сообщение постоянным клиентам, табличка у кассы, один пост с фото того, что осталось. Показывайте настоящие товары и настоящее количество — «осталось 12 подарочных коробок» работает лучше, чем «огромная распродажа».']],
+          ['6. Что не продалось — дайте вторую жизнь', ['Пробники, небольшое «спасибо» постоянным клиентам, приз на местном мероприятии или пожертвование там, где это разрешено. Это всё равно лучше, чем выбросить весной.']],
+          ['7. Запишите урок на следующий год', ['Что закончилось рано, что осталось и сколько. Следующей осенью эта короткая заметка поможет заказать точнее — самый дешёвый способ иметь меньше остатков.']],
+          ['Чего не делать', ['Не продавайте просроченное, не завышайте «старую цену», чтобы скидка казалась больше, и не обещайте размеры или цвета, которых уже нет.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «После праздников осталось 30 подарочных коробок и 50 сезонных свечей — предложи, как продать за неделю без большой скидки, сообщение постоянным клиентам и табличку» — Vax подготовит план и тексты на ваших языках. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Залишки після свят: продати й не здешевити бренд', seo: 'Залишки після свят: продати без здешевлення бренду',
+        desc: 'Як порахувати, що лишилося після свят, обрати спосіб продати — набори, короткий розпродаж чи подарунок — і зберегти повагу до звичайних цін.',
+        body: [
+          ['Навіщо залишкам план', ['Святкове пакування, сезонні смаки й подарункові набори втрачають цінність щотижня після свят. Гроші заморожені на полиці, а місце потрібне для нового товару. Спокійний план на початку січня кращий за панічний розпродаж у березні.']],
+          ['1. Порахуйте, що лишилося', ['Простий список: товар, скільки штук, скільки ви заплатили, термін придатності, якщо він є. Позначте, що справді сезонне (продається лише в грудні), а що просто йшло повільніше, ніж чекали.']],
+          ['2. Розділіть на три групи', ['Сезонне, яке потім не продасться, — продавайте першим. Звичайний товар у святковій обгортці — перепакуйте й поверніть у звичайний продаж. Те, що спокійно пролежить до наступного року, — акуратно приберіть і запишіть, де лежить.']],
+          ['3. Обирайте, як продати, а не лише скільки знизити', ['Знижка — лише один інструмент. Зберіть повільний товар у набір із популярним, дайте невеликий подарунок до замовлення від певної суми або спершу запропонуйте залишки постійним клієнтам. Так ваші звичайні ціни лишаються шанованими.']],
+          ['4. Розпродаж — короткий і зрозумілий', ['Один тиждень, чіткі дати, зрозуміла причина: «Святкова колекція — останні штуки». Розпродаж без кінця привчає клієнтів чекати знижок. Не знижуйте ціну на головні товари лише щоб звільнити полицю.']],
+          ['5. Скажіть потрібним людям', ['Коротке повідомлення постійним клієнтам, табличка біля каси, один допис із фото того, що лишилося. Показуйте справжні товари й справжню кількість — «лишилося 12 подарункових коробок» працює краще, ніж «величезний розпродаж».']],
+          ['6. Що не продалося — дайте друге життя', ['Пробники, невелике «дякую» постійним клієнтам, приз на місцевому заході або пожертва там, де це дозволено. Це все одно краще, ніж викинути навесні.']],
+          ['7. Запишіть урок на наступний рік', ['Що скінчилося рано, що лишилося і скільки. Наступної осені ця коротка нотатка допоможе замовити точніше — найдешевший спосіб мати менше залишків.']],
+          ['Чого не робити', ['Не продавайте прострочене, не завищуйте «стару ціну», щоб знижка здавалася більшою, і не обіцяйте розмірів чи кольорів, яких уже немає.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Після свят лишилося 30 подарункових коробок і 50 сезонних свічок — запропонуй, як продати за тиждень без великої знижки, повідомлення постійним клієнтам і табличку» — Vax підготує план і тексти вашими мовами. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'team-up-with-neighbour-business-joint-promotion',
     date: '2026-12-18',
     t: {
