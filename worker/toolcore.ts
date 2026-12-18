@@ -93,3 +93,39 @@ export function sanitizeTool(x: unknown): ToolSpec | null {
   }
   return null;
 }
+
+/** Numbers written in a text, in any of our notations: «2,360», «2 360», «2360,50», «17.3». */
+export function numbersIn(text: string): number[] {
+  const out: number[] = [];
+  for (const m of text.matchAll(/\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?!\d)(?:[.,]\d+)?|\d+(?:[.,]\d+)*/g)) {
+    const t = m[0].replace(/[ \u00a0\u202f]/g, '');
+    if (/^\d{1,3}(?:[.,]\d{3})+$/.test(t)) out.push(Number(t.replace(/[.,]/g, ''))); // thousands: 2,360
+    const d = Number(t.replace(/[.,](?=.*[.,])/g, '').replace(',', '.')); // the last separator is the decimal one
+    if (Number.isFinite(d)) out.push(d);
+  }
+  return out;
+}
+const near = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.005, Math.abs(b) * 0.005);
+const has = (list: number[], v: number) => list.some((n) => near(n, Math.abs(v)));
+
+/** The calculator's results on the person's own numbers, computed by code; [] when its values are not from their message. */
+export function figuresOf(tool: ToolSpec | null, said: string): { label: string; unit: string; value: number; f: string }[] {
+  if (tool?.kind !== 'calc') return [];
+  const given = numbersIn(said), used = tool.fields.filter((f) => f.value !== 0);
+  if (used.length < 2 || !used.every((f) => has(given, f.value) || has(given, f.value * 100))) return [];
+  const vars = Object.fromEntries(tool.fields.map((f) => [f.id, f.value]));
+  return tool.outputs.map((o) => ({ label: o.label, unit: o.unit || '', value: Math.round(evalFormula(o.f, vars) * 100) / 100, f: o.f })).filter((x) => Number.isFinite(x.value));
+}
+
+/** The text argues with the calculator: one of its two main results is absent, or the model corrects itself mid-answer. */
+export function mathOff(reply: string, figs: { value: number }[]): boolean {
+  if (!figs.length) return false;
+  const n = numbersIn(reply);
+  if (!n.length) return false; // «ready, it is on the Canvas»: nothing to argue with
+  return figs.slice(0, 2).some((f) => !has(n, f.value)) || /\bwait,|\bi recalculated|let me (recalculate|correct)|пересчита(л|ем)|перерахува(в|ла|ємо)/i.test(reply);
+}
+
+export const figureLines = (figs: { label: string; unit: string; value: number }[]) => figs.map((f) => {
+  const [i, d] = String(Math.abs(f.value)).split('.'), n = (f.value < 0 ? '−' : '') + (i.length > 4 ? i.replace(/\B(?=(\d{3})+$)/g, '\u00a0') : i) + (d ? '.' + d : '');
+  return `• ${f.label}: ${/^[$€£]$/.test(f.unit) ? n.replace(/^(−?)/, `$1${f.unit}`) : `${n} ${f.unit}`.trim()}`;
+}).join('\n');

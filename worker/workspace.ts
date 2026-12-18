@@ -22,7 +22,7 @@ import type { DB } from './partner.js';
 import { claudeReply, routeFor, taskLevel } from './router.js';
 import { allotFor, fluxUsd, release, reserve, settle, toPlatform, type Hold } from './gate.js';
 import { WANTS_VIDEO, NOT_VIDEO, aspectOf } from './video.js';
-import { sanitizeTool, type ToolSpec } from './toolcore.js';
+import { figureLines, figuresOf, mathOff, sanitizeTool, type ToolSpec } from './toolcore.js';
 import { mathNote } from './calc.js';
 import { applyEdit, EDIT_FAIL, editPrompt, editReply, wantsSiteEdit, wantsUndo } from './siteedit.js';
 import { editablePage, logTask } from './tasklog.js';
@@ -215,13 +215,22 @@ const WORK = /(план|документ|договор|бриф|стратег|
 export const everyday = (wish: string) => wish.trim().length <= 140 && !WORK.test(wish) && !BIG_TASK.test(wish);
 
 /** 17.12: the base model copied «<…>» of the prompt onto the buttons and left bare «---» lines in the chat. */
+const CHOICE_RE = /\[\[CHOICE:[^\]|]+\|[^\]]+\]\]/;
+// «[[Build it|Only this]]» without the word CHOICE is the same marker, forgotten by the small model
+const tidyMarker = (t: string) => t.replace(/\[\[(?!CHOICE:)(?:[а-яёіїєґ ]{3,20}:\s*)?([^\]|:]{2,80})\|([^\]|:]{2,80})\]\]/gi, '[[CHOICE:$1|$2]]').replace(/\[\[CHOICE:([^\]|]+)\|([^\]]+)\]\]/gi, (_m, a, b) => `[[CHOICE:${a.replace(/[<>«»]/g, '').trim()}|${b.replace(/[<>«»]/g, '').trim()}]]`);
 export const tidyChat = (t: string) => {
-  // «[[Build it|Only this]]» without the word CHOICE is the same marker, forgotten by the small model
-  const s = t.replace(/\[\[(?!CHOICE:)(?:[а-яёіїєґ ]{3,20}:\s*)?([^\]|:]{2,80})\|([^\]|:]{2,80})\]\]/gi, '[[CHOICE:$1|$2]]').replace(/\[\[CHOICE:([^\]|]+)\|([^\]]+)\]\]/gi, (_m, a, b) => `[[CHOICE:${a.replace(/[<>«»]/g, '').trim()}|${b.replace(/[<>«»]/g, '').trim()}]]`);
+  const s = tidyMarker(t);
   return s.includes('```') ? s : s.replace(/^[ \t]*(-{3,}|_{3,}|\*{3,})[ \t]*$/gm, '')
     // the chat shows plain text: «*   item» becomes a bullet, «*note*» loses its stars
     .replace(/^[ \t]*\*[ \t]+/gm, '• ').replace(/(^|[\s(«])\*([^\s*][^*\n]*[^\s*])\*(?=$|[\s).,!?:;»])/gm, '$1$2')
     .replace(/\n{3,}/g, '\n\n').trim();
+};
+
+/** A name for a document the model did not name: its own first heading, or the request cut at a whole word. */
+export const autoTitle = (body: string, wish: string) => {
+  const cut = (t: string) => (t.length <= 60 ? t : t.slice(0, 61).replace(/\s+\S*$/, '').slice(0, 60).replace(/[\s,.;:–—-]+$/, ''));
+  const h = body.slice(0, 400).match(/^#{1,3}[ \t]+(.+)\n/m)?.[1].replace(/[*_`#]/g, '').trim();
+  return cut(h || wish.replace(/\s+/g, ' ').trim());
 };
 
 /** Splits the model's text into the chat line, the Canvas document and the deploy button. */
@@ -250,15 +259,24 @@ export function shapeReply(raw: string, mode: string, wish: string, lang: string
   // Decision 54: an everyday question stays in the chat; the Canvas is for work people keep, edit, send or build on.
   const daily = !order && !deploy && everyday(wish);
   if (doc && !doc.app && daily && !/\|\s*-{3}/.test(doc.body)) { text = `${text.replace(m![0], '').trim()}\n\n${doc.body.replace(/^#+\s*/gm, '')}`.trim(); doc = null; }
-  text = text.replace(/\[\[\/?DOC[^\]]*\]\]/gi, '').replace(/\*\*/g, '').trim();
+  // a «***» rule goes first: removing «**» would leave a lone «*» on the line (18.12)
+  text = text.replace(/\[\[\/?DOC[^\]]*\]\]/gi, '').replace(/^[ \t]*\*{3,}[ \t]*$/gm, '').replace(/\*\*/g, '').trim();
   if (AGENCY.test(text)) {
     text = text.split(/(?<=[.!?])\s+|\n+/).filter((x) => x.trim() && !AGENCY.test(x)).join(' ').trim();
     if (!text && doc) text = BRIEF_READY[lang] ?? BRIEF_READY.en;
   }
   // A long answer without the marker still must not become a wall of text in the chat.
   if (!doc && !daily && text.length > (mode === 'deep' ? 700 : 1400)) {
-    doc = { title: wish.replace(/\s+/g, ' ').slice(0, 60), body: text };
+    doc = { title: autoTitle(text, wish), body: text };
     text = text.split(/\n\s*\n/)[0].slice(0, 280);
+  }
+  // 18.12: the two choice buttons belong to the chat; inside the document they were lost and showed as «[[CHOICE:…]]»
+  if (doc && !doc.app) {
+    const body = tidyMarker(doc.body), ch = body.match(CHOICE_RE)?.[0];
+    if (ch) {
+      doc.body = body.replace(new RegExp(CHOICE_RE, 'g'), '').replace(/\n{3,}/g, '\n\n').trim();
+      if (!CHOICE_RE.test(tidyMarker(text))) text = `${text.trim() || (ON_CANVAS[lang] ?? ON_CANVAS.en)}\n\n${ch}`;
+    }
   }
   text = tidyChat(text);
   return { reply: text || (doc ? ON_CANVAS[lang] ?? ON_CANVAS.en : ''), doc, deploy, order };
@@ -749,6 +767,15 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
       if (s2.doc || p2.tool || (rep2 && !isEmptyPromise(rep2) && !isFalseClaim(rep2))) { Object.assign(shaped, { doc: s2.doc, order: s2.order, deploy: s2.deploy }); if (p2.tool) tool = p2.tool; reply = rep2 || reply; promised = false; }
     }
     if (promised) reply = (NOT_MADE[lang] ?? NOT_MADE.en);
+  }
+  // 18.12 (live check): the free model opened with «net profit $1,200, 30 loaves» while the calculator under it said $2,360 and
+  // 18. The calculator's figures are computed by code: the text is rewritten around them, and if it still argues, they speak alone.
+  const figs = usedRoute ? [] : figuresOf(tool, said);
+  if (mathOff(reply, figs)) {
+    const facts = figureLines(figs);
+    const r3 = await freeReply(ai, [{ role: 'system', content: `You are Vax. Answer only in ${LANGS[talk || lang] ?? LANGS.en}. The figures were computed by code and are exact:\n${facts}\nAnswer the person's question in the first sentence calmly and politely (in Russian «вы», in Ukrainian «ви», no slang), in plain words with these figures inside (never «label = number»), then 2-4 short lines: what they mean and one useful next step. Never recompute, never add another total, no markdown headings, no markers.` }, { role: 'user', content: said.slice(0, 2000) }], 'chat').catch(() => null);
+    const t3 = r3 ? tidyReply(pullList(shapeReply(r3, 'chat', q, lang).reply).reply, true) : '';
+    reply = t3 && !mathOff(t3, figs) ? t3 : figureLines(figs);
   }
   // A module button only when the person asked for that module, never added to a calculation or a plan by itself.
   const asked: Record<string, RegExp> = { crm: /crm|црм|заявк|лид|lead|request/i, site: /сайт|лендинг|страниц|сторінк|site|landing|page/i, partner: /партн|partner|реферал|referral|affiliate/i };
