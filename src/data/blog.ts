@@ -14,6 +14,60 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'january-message-bring-customers-back-after-holidays',
+    date: '2026-12-18',
+    t: {
+      en: {
+        title: 'A January message that brings customers back after the holidays', seo: 'January message to bring customers back after the holidays',
+        desc: 'How to write one short, warm message in early January that reminds past customers about you — without discounts that hurt and without sounding like spam.',
+        body: [
+          ['Why January matters', ['After the holidays people return to routines: haircuts, repairs, lessons, orders. Many of them simply forget who they used last year. One clear message in the first two weeks of January often brings back customers who would otherwise go to whoever they see first.']],
+          ['1. Choose who gets it', ['Only people who bought from you or agreed to hear from you. Make a short list: name, what they bought, when. Ten people you know are better than a thousand addresses you do not.']],
+          ['2. Pick one reason to write', ['One reason only: you are open again with new hours, a new service, free slots in the second half of January, or a reminder that it is time for a regular visit. A message with five news items gets read by nobody.']],
+          ['3. Write it like a person', ['Three or four sentences: a greeting with their name, one line about what you did for them before, the reason you write now, one simple next step. For example: “Hi Anna, we are open again from 8 January. Last time we did your winter tyres — the spring change starts in March, but January slots are free now. Reply “yes” and I will offer two times.”']],
+          ['4. Make the next step easy', ['One action: reply to this message, tap a booking link, or call. Not three choices. Give a clear time frame — “this week”, “until 20 January” — so it does not get postponed forever.']],
+          ['5. Offer value, not a big discount', ['Instead of cutting prices, add something small: a free check, a priority slot, a small extra with the order. It brings people back without teaching them to wait for sales.']],
+          ['6. Send at a good time', ['Not on 1–2 January. Usually 6–12 January works, on a weekday morning. Send personally, in small batches, in the channel the customer used with you before.']],
+          ['7. Answer fast and count the result', ['Reply to every answer the same day. After a week, write down: how many sent, how many replied, how many booked. Next time you will know what works.']],
+          ['What not to do', ['Do not write to people who never agreed to hear from you, do not hide who you are, and always let people opt out easily — rules on marketing messages differ by country, so check the ones that apply to you.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Write a short January message for my past customers: we reopen on 8 January and have free slots this month” — Vax will prepare a few versions in your language and a simple table to track replies. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Январское сообщение, которое возвращает клиентов после праздников', seo: 'Сообщение клиентам в январе: как вернуть их после праздников',
+        desc: 'Как написать одно короткое тёплое сообщение в начале января, которое напомнит прошлым клиентам о вас — без убыточных скидок и без ощущения спама.',
+        body: [
+          ['Почему январь важен', ['После праздников люди возвращаются к обычной жизни: стрижки, ремонт, занятия, заказы. Многие просто забыли, к кому ходили в прошлом году. Одно понятное сообщение в первые две недели января часто возвращает клиентов, которые иначе ушли бы к первому, кого увидят.']],
+          ['1. Выберите, кому писать', ['Только тем, кто у вас покупал или согласился получать от вас сообщения. Короткий список: имя, что покупал, когда. Десять знакомых людей лучше тысячи незнакомых адресов.']],
+          ['2. Одна причина написать', ['Только одна: вы снова работаете и у вас новые часы, новая услуга, свободные окна во второй половине января или пора на плановый визит. Сообщение с пятью новостями не читает никто.']],
+          ['3. Пишите как человек', ['Три-четыре предложения: приветствие по имени, строчка о том, что вы делали для человека раньше, причина написать сейчас, один простой следующий шаг. Например: «Анна, здравствуйте! Мы снова работаем с 8 января. В прошлый раз ставили вам зимнюю резину — весенняя замена начнётся в марте, а в январе сейчас много свободного времени. Ответьте «да», и я предложу два удобных времени».']],
+          ['4. Сделайте следующий шаг простым', ['Одно действие: ответить на сообщение, нажать ссылку записи или позвонить. Не три варианта. Дайте понятный срок — «на этой неделе», «до 20 января», — чтобы это не откладывалось навсегда.']],
+          ['5. Предложите пользу, а не большую скидку', ['Вместо снижения цены добавьте мелочь: бесплатную проверку, приоритетное время, небольшой бонус к заказу. Это возвращает людей и не приучает их ждать распродаж.']],
+          ['6. Отправьте в удачное время', ['Не 1–2 января. Обычно хорошо работает 6–12 января, утро буднего дня. Отправляйте лично, небольшими партиями, в тот канал, где клиент уже общался с вами.']],
+          ['7. Отвечайте быстро и посчитайте результат', ['Отвечайте на каждый ответ в тот же день. Через неделю запишите: сколько отправили, сколько ответили, сколько записались. В следующий раз будете знать, что работает.']],
+          ['Чего не делать', ['Не пишите тем, кто не соглашался получать от вас сообщения, не скрывайте, кто вы, и всегда давайте легко отказаться — правила рекламных сообщений в разных странах разные, проверьте те, что касаются вас.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Напиши короткое январское сообщение прошлым клиентам: мы снова работаем с 8 января и в этом месяце есть свободные окна» — Vax подготовит несколько вариантов на вашем языке и простую таблицу для учёта ответов. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Січневе повідомлення, яке повертає клієнтів після свят', seo: 'Повідомлення клієнтам у січні: як повернути їх після свят',
+        desc: 'Як написати одне коротке тепле повідомлення на початку січня, яке нагадає колишнім клієнтам про вас — без збиткових знижок і без відчуття спаму.',
+        body: [
+          ['Чому січень важливий', ['Після свят люди повертаються до звичного життя: стрижки, ремонт, заняття, замовлення. Багато хто просто забув, до кого ходив торік. Одне зрозуміле повідомлення в перші два тижні січня часто повертає клієнтів, які інакше пішли б до першого, кого побачать.']],
+          ['1. Оберіть, кому писати', ['Лише тим, хто у вас купував або погодився отримувати від вас повідомлення. Короткий список: ім’я, що купував, коли. Десять знайомих людей кращі за тисячу незнайомих адрес.']],
+          ['2. Одна причина написати', ['Лише одна: ви знову працюєте й маєте нові години, нову послугу, вільні вікна в другій половині січня або час на плановий візит. Повідомлення з п’ятьма новинами не читає ніхто.']],
+          ['3. Пишіть як людина', ['Три-чотири речення: привітання на ім’я, рядок про те, що ви робили для людини раніше, причина написати зараз, один простий наступний крок. Наприклад: «Анно, вітаю! Ми знову працюємо з 8 січня. Минулого разу ставили вам зимову гуму — весняна заміна почнеться в березні, а в січні зараз багато вільного часу. Відповідайте «так», і я запропоную два зручні часи».']],
+          ['4. Зробіть наступний крок простим', ['Одна дія: відповісти на повідомлення, натиснути посилання для запису чи зателефонувати. Не три варіанти. Дайте зрозумілий термін — «цього тижня», «до 20 січня», — щоб це не відкладалося назавжди.']],
+          ['5. Запропонуйте користь, а не велику знижку', ['Замість зниження ціни додайте дрібницю: безкоштовну перевірку, пріоритетний час, невеликий бонус до замовлення. Це повертає людей і не привчає їх чекати розпродажів.']],
+          ['6. Надішліть у вдалий час', ['Не 1–2 січня. Зазвичай добре працює 6–12 січня, ранок буднього дня. Надсилайте особисто, невеликими партіями, у той канал, де клієнт уже спілкувався з вами.']],
+          ['7. Відповідайте швидко й порахуйте результат', ['Відповідайте на кожну відповідь того ж дня. За тиждень запишіть: скільки надіслали, скільки відповіли, скільки записалися. Наступного разу знатимете, що працює.']],
+          ['Чого не робити', ['Не пишіть тим, хто не погоджувався отримувати від вас повідомлення, не приховуйте, хто ви, і завжди давайте легко відмовитися — правила рекламних повідомлень у різних країнах різні, перевірте ті, що стосуються вас.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Напиши коротке січневе повідомлення колишнім клієнтам: ми знову працюємо з 8 січня й цього місяця є вільні вікна» — Vax підготує кілька варіантів вашою мовою та просту таблицю для обліку відповідей. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'sort-receipts-and-expenses-for-the-year-one-evening',
     date: '2026-12-18',
     t: {
