@@ -14,6 +14,60 @@ export const BLOG_UI: Record<Lang, { h: string; title: string; desc: string; bac
 
 export const POSTS: Post[] = [
   {
+    slug: 'team-up-with-neighbour-business-joint-promotion',
+    date: '2026-12-18',
+    t: {
+      en: {
+        title: 'Team up with a neighbouring business: a simple joint promotion', seo: 'Joint promotion with a neighbouring business, simply',
+        desc: 'How to find a partner business nearby, agree on a fair offer in one meeting, and run a joint promotion that brings new customers to both of you.',
+        body: [
+          ['Why a partner next door helps', ['A café, a flower shop and a hair salon on the same street serve the same people. When you recommend each other, a customer who already trusts one of you hears about the other — no ad budget needed.']],
+          ['1. Look for the same customers, not the same product', ['A good partner sells something different to the same people: a bakery and a coffee shop, a gym and a healthy food store, a photographer and a dress rental. Avoid direct competitors.']],
+          ['2. Start with a short, friendly visit', ['Come in as a customer first, then introduce yourself to the owner. Say in two sentences who you are and what you are thinking about. Ask what their customers usually ask for and what is slow for them.']],
+          ['3. Make an offer that is easy to explain', ['One simple idea works better than a clever one: “Show a receipt from the café — 10% off flowers this week”, or a shared gift set, or a small bonus for customers of the other shop. If it takes more than one sentence, simplify it.']],
+          ['4. Agree on the details on one page', ['Dates, what each side gives, who prints the cards or posts, how you count results. Write it in a short message and both say “yes” in writing. Clear words now save an awkward talk later.']],
+          ['5. Tell customers in both places', ['A small card at the till, a sign in the window, one post on each account, and one line in your messages to regulars. Use the same words and the same dates everywhere.']],
+          ['6. Count what happened', ['Ask “how did you hear about us?” or collect the receipts or codes. After the promotion, share the numbers with your partner honestly, even if they are small.']],
+          ['7. Decide together what is next', ['If it worked, repeat it for the next season or try a bigger idea. If it did not, thank the partner and keep the good relationship — neighbours help each other in many other ways.']],
+          ['What not to do', ['Do not promise discounts on behalf of your partner, do not share your customers’ contact details without their permission, and do not change the deal in the middle of the promotion.']],
+          ['How Vaxo helps', ['In Workspace write, for example, “Flower shop next to a café — propose three joint promotion ideas, a short message to the café owner and a window sign” — Vax will prepare the texts in your languages. You can start for free.']],
+        ],
+      },
+      ru: {
+        title: 'Совместная акция с соседним бизнесом: простая схема', seo: 'Совместная акция с соседним бизнесом — просто',
+        desc: 'Как найти бизнес-партнёра рядом, договориться о честном предложении за одну встречу и провести совместную акцию, которая приведёт новых клиентов вам обоим.',
+        body: [
+          ['Почему сосед-партнёр помогает', ['Кофейня, цветочный магазин и салон красоты на одной улице обслуживают одних и тех же людей. Когда вы советуете друг друга, клиент, который уже доверяет одному из вас, узнаёт о другом — без бюджета на рекламу.']],
+          ['1. Ищите тех же клиентов, а не тот же товар', ['Хороший партнёр продаёт другое, но тем же людям: пекарня и кофейня, спортзал и магазин здоровой еды, фотограф и прокат платьев. Прямых конкурентов не берите.']],
+          ['2. Начните с короткого дружеского визита', ['Сначала зайдите как покупатель, потом познакомьтесь с владельцем. В двух предложениях скажите, кто вы и что придумали. Спросите, о чём обычно просят их клиенты и что у них идёт медленно.']],
+          ['3. Сделайте предложение, которое легко объяснить', ['Одна простая идея работает лучше хитрой: «Покажите чек из кофейни — минус 10% на цветы на этой неделе», общий подарочный набор или небольшой бонус для клиентов соседа. Если объяснение не помещается в одно предложение — упростите.']],
+          ['4. Договоритесь о деталях на одной странице', ['Даты, что даёт каждая сторона, кто печатает карточки и делает посты, как считаете результат. Напишите это коротким сообщением, и пусть оба ответят «да» письменно. Понятные слова сейчас избавят от неловкого разговора потом.']],
+          ['5. Расскажите клиентам в обоих местах', ['Маленькая карточка у кассы, табличка на витрине, по одному посту в каждом аккаунте и одна строка в сообщениях постоянным клиентам. Везде одни и те же слова и даты.']],
+          ['6. Посчитайте, что получилось', ['Спрашивайте «как вы о нас узнали?» или собирайте чеки и коды. После акции честно поделитесь цифрами с партнёром, даже если они небольшие.']],
+          ['7. Вместе решите, что дальше', ['Если сработало — повторите в следующий сезон или попробуйте идею побольше. Если нет — поблагодарите партнёра и сохраните хорошие отношения: соседи помогают друг другу во многом другом.']],
+          ['Чего не делать', ['Не обещайте скидки от имени партнёра, не передавайте контакты своих клиентов без их согласия и не меняйте условия посреди акции.']],
+          ['Как помогает Vaxo', ['В Workspace напишите, например, «Цветочный магазин рядом с кофейней — предложи три идеи совместной акции, короткое сообщение владельцу кофейни и табличку на витрину» — Vax подготовит тексты на ваших языках. Начать можно бесплатно.']],
+        ],
+      },
+      ua: {
+        title: 'Спільна акція із сусіднім бізнесом: проста схема', seo: 'Спільна акція із сусіднім бізнесом — просто',
+        desc: 'Як знайти бізнес-партнера поруч, домовитися про чесну пропозицію за одну зустріч і провести спільну акцію, яка приведе нових клієнтів вам обом.',
+        body: [
+          ['Чому сусід-партнер допомагає', ['Кав’ярня, квітковий магазин і салон краси на одній вулиці обслуговують тих самих людей. Коли ви радите одне одного, клієнт, який уже довіряє одному з вас, дізнається про іншого — без бюджету на рекламу.']],
+          ['1. Шукайте тих самих клієнтів, а не той самий товар', ['Добрий партнер продає інше, але тим самим людям: пекарня й кав’ярня, спортзал і магазин здорової їжі, фотограф і прокат суконь. Прямих конкурентів не беріть.']],
+          ['2. Почніть із короткого дружнього візиту', ['Спершу зайдіть як покупець, потім познайомтеся з власником. У двох реченнях скажіть, хто ви і що придумали. Запитайте, про що зазвичай просять їхні клієнти і що в них іде повільно.']],
+          ['3. Зробіть пропозицію, яку легко пояснити', ['Одна проста ідея працює краще за хитру: «Покажіть чек із кав’ярні — мінус 10% на квіти цього тижня», спільний подарунковий набір або невеликий бонус для клієнтів сусіда. Якщо пояснення не вміщується в одне речення — спростіть.']],
+          ['4. Домовтеся про деталі на одній сторінці', ['Дати, що дає кожна сторона, хто друкує картки й робить дописи, як рахуєте результат. Напишіть це коротким повідомленням, і хай обидва відповідять «так» письмово. Зрозумілі слова зараз позбавлять незручної розмови потім.']],
+          ['5. Розкажіть клієнтам в обох місцях', ['Маленька картка біля каси, табличка на вітрині, по одному допису в кожному акаунті й один рядок у повідомленнях постійним клієнтам. Скрізь ті самі слова й дати.']],
+          ['6. Порахуйте, що вийшло', ['Питайте «як ви про нас дізналися?» або збирайте чеки й коди. Після акції чесно поділіться цифрами з партнером, навіть якщо вони невеликі.']],
+          ['7. Разом вирішіть, що далі', ['Якщо спрацювало — повторіть наступного сезону або спробуйте більшу ідею. Якщо ні — подякуйте партнерові й збережіть добрі стосунки: сусіди допомагають одне одному в багатьох інших справах.']],
+          ['Чого не робити', ['Не обіцяйте знижок від імені партнера, не передавайте контакти своїх клієнтів без їхньої згоди і не змінюйте умови посеред акції.']],
+          ['Як допомагає Vaxo', ['У Workspace напишіть, наприклад, «Квітковий магазин поруч із кав’ярнею — запропонуй три ідеї спільної акції, коротке повідомлення власникові кав’ярні й табличку на вітрину» — Vax підготує тексти вашими мовами. Почати можна безкоштовно.']],
+        ],
+      },
+    },
+  },
+  {
     slug: 'ask-for-deposit-prepayment-without-losing-customers',
     date: '2026-12-17',
     t: {
