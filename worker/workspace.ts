@@ -24,6 +24,7 @@ import { allotFor, fluxUsd, release, reserve, settle, toPlatform, type Hold } fr
 import { WANTS_VIDEO, NOT_VIDEO, aspectOf } from './video.js';
 import { figureLines, figuresOf, mathOff, sanitizeTool, type ToolSpec } from './toolcore.js';
 import { mathNote } from './calc.js';
+import { freeOut, nextUtcDay } from './meter.js';
 import { applyEdit, EDIT_FAIL, editPrompt, editReply, wantsSiteEdit, wantsUndo } from './siteedit.js';
 import { editablePage, logTask } from './tasklog.js';
 import { closeTask, getTask, listTasks, openTask, stepTask, type TaskKind } from './tasks.js';
@@ -290,7 +291,7 @@ export function shapeReply(raw: string, mode: string, wish: string, lang: string
 /** The reply opened a Canvas document but never closed it: the model ran out of tokens. */
 export const docCut = (t: string) => /\[\[DOC:/i.test(t) && !/\[\[\/DOC\]\]/i.test(t);
 
-async function freeReply(ai: AiBinding, messages: { role: string; content: string }[], mode: string): Promise<string | null> {
+async function freeReply(ai: AiBinding, messages: { role: string; content: string }[], mode: string, fail?: { out?: boolean }): Promise<string | null> {
   for (const model of MODELS) {
     try {
       const run = async (max: number) => {
@@ -314,7 +315,7 @@ async function freeReply(ai: AiBinding, messages: { role: string; content: strin
         t += more.replace(/^```\w*\n?/, '');
       }
       if (t) return t;
-    } catch (e) { console.error('[ws]', model, e); }
+    } catch (e) { console.error('[ws]', model, e); if (fail && freeOut(e)) fail.out = true; }
   }
   return null;
 }
@@ -689,6 +690,7 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
       return out(503, { ok: false, error: 'strong_down' });
     }
   }
+  const fail: { out?: boolean } = {};
   if (!raw) {
     // 27.11: the free model answered a Russian question in Ukrainian. Small models follow the last user turn better than the
     // system prompt, so the language goes there too, and a reply in the other Cyrillic language is written once more.
@@ -699,13 +701,19 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
     const ready = WANTS_TOOL.test(said) ? figuresOf(await building, said) : [];
     if (ready.length && lt?.role === 'user') lt.content += `\n\n(EXACT RESULTS for these numbers, computed by code, use them as they are and never recompute or correct them:\n${figureLines(ready)})`;
     if (want && lt?.role === 'user') lt.content += `\n\n(Answer only in ${LANGS[want]}.)`;
-    raw = await freeReply(ai, [{ role: 'system', content: sys }, ...ft], mode);
+    raw = await freeReply(ai, [{ role: 'system', content: sys }, ...ft], mode, fail);
     const got = raw ? speaks(raw.replace(/\[\[(APP|DOC):[\s\S]*$/i, '')) : '';
     if (raw && want && got && got !== want && got !== 'en') {
       if (lt?.role === 'user') lt.content += ` (IMPORTANT: ${LANGS[want]}, not ${LANGS[got]}.)`;
       const again = await freeReply(ai, [{ role: 'system', content: sys }, ...ft], mode).catch(() => null);
       if (again && speaks(again.replace(/\[\[(APP|DOC):[\s\S]*$/i, '')) !== got) raw = again;
     }
+  }
+  // 18.12: the free AI of the day is used up — say when it returns; the message leaves the chat so «repeat» does not double it
+  if (!raw && fail.out) {
+    if (uid) await db.prepare('DELETE FROM ws_msgs WHERE id = ?').bind(uid).run().catch(() => {});
+    if (taskId) await closeTask(db, taskId, { ok: false, note: 'free_out' }).catch(() => {});
+    return out(503, { ok: false, error: 'free_out', reset: nextUtcDay() });
   }
   if (!raw) return out(502, { ok: false });
 
