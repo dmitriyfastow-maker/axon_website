@@ -249,8 +249,11 @@ export function shapeReply(raw: string, mode: string, wish: string, lang: string
   if (doc) { const dm = text.match(DOC_RE); if (dm) text = text.replace(dm[0], dm[2].trim() ? `\n\n### ${dm[1].trim()}\n\n${dm[2].trim()}` : ''); }
   const ap = doc ? null : text.match(APP_RE);
   if (ap && /<(html|body|canvas|script|div)/i.test(ap[2])) {
-    const html = ap[2].trim().replace(/^```(?:html)?\s*/i, '').replace(/```\s*$/, '').trim();
-    doc = { title: ap[1].trim(), body: html, app: true }; text = text.replace(ap[0], '');
+    let html = ap[2].trim().replace(/^```(?:html)?\s*/i, '').replace(/```\s*$/, '').trim();
+    // 18.12 (seen live): the explanation and the choice buttons stood inside the page, before its code — they belong to the chat
+    const at = html.search(/<!doctype|<html[\s>]/i), lead = at > 0 ? html.slice(0, at).replace(/```(?:html)?\s*$/i, '').trim() : '';
+    if (at > 0) html = html.slice(at);
+    doc = { title: ap[1].trim(), body: html, app: true }; text = text.replace(ap[0], () => (lead && !/<\w/.test(lead) ? `\n\n${lead}\n\n` : ''));
     // Audit R1: no closing marker and no </html> — the page was cut; say so honestly instead of «done».
     if (!/\[\[\/APP\]\]/i.test(ap[0]) && !/<\/html>\s*$/i.test(html)) text = `${text.trim()}\n\n${CUT_APP[lang] ?? CUT_APP.en}`.trim();
   }
@@ -688,6 +691,9 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
     const want = talk || (lang === 'ru' || lang === 'ua' ? lang : '');
     const ft = turns.map((t) => ({ ...t }));
     const lt = ft[ft.length - 1];
+    // 18.12: the calculator is ready first, so the model writes around figures computed by code instead of its own arithmetic
+    const ready = WANTS_TOOL.test(said) ? figuresOf(await building, said) : [];
+    if (ready.length && lt?.role === 'user') lt.content += `\n\n(EXACT RESULTS for these numbers, computed by code, use them as they are and never recompute or correct them:\n${figureLines(ready)})`;
     if (want && lt?.role === 'user') lt.content += `\n\n(Answer only in ${LANGS[want]}.)`;
     raw = await freeReply(ai, [{ role: 'system', content: sys }, ...ft], mode);
     const got = raw ? speaks(raw.replace(/\[\[(APP|DOC):[\s\S]*$/i, '')) : '';
@@ -771,6 +777,8 @@ async function ask(db: DB, ai: AiBinding, request: Request, b: Record<string, un
   // 18.12 (live check): the free model opened with «net profit $1,200, 30 loaves» while the calculator under it said $2,360 and
   // 18. The calculator's figures are computed by code: the text is rewritten around them, and if it still argues, they speak alone.
   const figs = usedRoute ? [] : figuresOf(tool, said);
+  // a document that still argues with them goes: the calculator already shows the right result on the Canvas
+  if (shaped.doc && !(shaped.doc as Doc & { app?: boolean }).app && mathOff(shaped.doc.body, figs)) shaped.doc = null;
   if (mathOff(reply, figs)) {
     const facts = figureLines(figs);
     const r3 = await freeReply(ai, [{ role: 'system', content: `You are Vax. Answer only in ${LANGS[talk || lang] ?? LANGS.en}. The figures were computed by code and are exact:\n${facts}\nAnswer the person's question in the first sentence calmly and politely (in Russian «вы», in Ukrainian «ви», no slang), in plain words with these figures inside (never «label = number»), then 2-4 short lines: what they mean and one useful next step. Never recompute, never add another total, no markdown headings, no markers.` }, { role: 'user', content: said.slice(0, 2000) }], 'chat').catch(() => null);

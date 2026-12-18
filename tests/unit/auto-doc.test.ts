@@ -27,4 +27,9 @@ describe('a long answer turned into a document (live check 18.12)', () => {
     expect(r.reply).toMatch(/\S+[\s\S]*\[\[CHOICE:Всё\|Только это\]\]$/);
     expect(r.reply.startsWith('[[')).toBe(false);
   });
+  it('takes an explanation written before the page code out of the app', () => {
+    const r = shapeReply('[[APP: Calc]]\nRaise prices step by step.\n\n[[CHOICE:All|Only this]]<!DOCTYPE html>\n<html><body><script>1</script></body></html>[[/APP]]', 'chat', 'calculator', 'en');
+    expect(r.doc?.body.startsWith('<!DOCTYPE html>')).toBe(true);
+    expect(r.reply).toBe('Raise prices step by step.\n\n[[CHOICE:All|Only this]]');
+  });
 });
